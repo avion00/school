@@ -1,0 +1,62 @@
+Problems found (most important first)
+🔴 Fix before go-live
+
+No CSRF protection on cookie logins. authentication.py reads the token from the cookie but never checks a CSRF token, and the SPA doesn't send one (api.ts). SameSite=Lax protects you today. That protection is lost if the SPA ever moves to a different domain than the API (which requires SameSite=None), and it doesn't stop attacks from sibling subdomains such as school1.yourapp.com.
+Fix: check CSRF whenever the token came from the cookie, the way DRF's SessionAuthentication does, and set axios xsrfCookieName/xsrfHeaderName.
+Chat ignores signed-out sessions. messaging/auth.py:20 never calls active_session(). A device you sign out of, or a deactivated user, can still open a chat connection for up to 15 minutes, and connections already open stay live indefinitely.
+Fix: check the session when the connection opens, and close open connections when a session is revoked.
+Backups stay on the same server (./backups in docker-compose.yml). If the disk fails or the server is lost, the backups go with it.
+Fix: encrypt them and copy them off the server (S3, Backblaze B2 or similar), and practise a restore regularly.
+This folder isn't a git repository. The CI workflows in .github/ can't run, and there's no history to roll back to.
+🟡 Important design gaps
+
+Separate schools within one organization aren't separated. Every record has a school field, but viewsets.py:41 filters by organization only. rbac/services.py:25 also ignores UserRole.school, so a teacher given a role at School A can see School B's records. That's fine if one customer is always one school. If you'll sell to school groups, this needs fixing.
+One Daphne process serves all traffic. That's fine for one school but won't scale. Run gunicorn/uvicorn with several workers for normal API requests and keep Daphne only for /ws/.
+Lockout can be abused. Anyone can lock a teacher out by typing wrong passwords, and the account_locked response appears only for real emails, which reveals that an account exists (views.py:57).
+Fix: return the same response for every email and add a CAPTCHA or per-IP backoff instead of a hard lock.
+The timezone applies to the whole server. "Today" for attendance comes from one server-wide setting, not a per-school one. That will matter if you sell outside one country.
+
+
+
+🟡 Frontend
+
+No code splitting. App.tsx loads all 75 pages and three portals up front, so students and parents download the whole admin app.
+Fix: use React.lazy per route.
+No error boundary. One crashing component makes the whole page go blank.
+Every list loads fully in the browser. Pages call getAll 131 times, pulling every row 200 at a time. This will slow down badly for a large school with years of invoices and attendance.
+Fix: paginate, search and filter on the server.
+Very little test coverage. There are 5 unit tests, no browser tests (E2E) and no ESLint.
+⚪ Housekeeping
+
+ui-template/ and frontend/ui-template/ are identical copies (only a CSS comment mentions it).
+The environment setup is inconsistent. backend/venv is a Linux virtual environment (150 MB). dev.ps1 expects .venv-win and the README says .venv.
+db.sqlite3 holds demo data. Planning documents (Plan.md, the dashboard specs) sit at the root; move them to docs/.
+In active_session, the legacy branch that accepts tokens without a session id can now be removed.
+What's missing
+Based on your own Plan.md and the roadmap's known gaps:
+
+Operations modules: library, transport, hostel, inventory and assets, admissions/enquiry CRM, leave requests, certificates (transfer and character), events.
+Payments and messaging: online fee payment (for Nepal that's eSewa, Khalti and Fonepay), an SMS gateway (many parents have no email), and push notifications.
+Data: student CSV import, and server-side pagination with a statistics endpoint.
+Security: multi-factor login (MFA) for staff, Postgres row-level security as a second safety layer, and privacy tools (data export and deletion requests).
+SaaS layer: a platform super-admin console, self-serve sign-up for new schools, subscription plans and billing (BLUEPRINT-PREMIUM.md), and per-school branding.
+My recommended upgrade plan
+Phase A (1–2 weeks, before the first customer): run pytest and fix any failures, set up git, add CSRF checking, add the session check on chat connections, move backups off the server, add lazy routes and an error boundary, add ESLint.
+
+Phase B (stability at scale): server-side pagination, decide and enforce how schools are separated, multiple HTTP workers, frontend Sentry, Playwright tests for the critical flows (login, attendance, marks entry, fee payment), and MFA for principals and accountants.
+
+Phase C (product, which is what wins schools in Nepal):
+
+eSewa/Khalti fee payments with automatic receipts.
+SMS alerts for absences and fee dues.
+Bikram Sambat (B.S.) dates on report cards, attendance and invoices, plus a Nepali-language option. Schools expect these, and most foreign systems lack them.
+An installable mobile app (PWA) so teachers can take attendance on phones even with a weak connection.
+Student CSV import, so schools can bring in their existing records.
+Admissions/enquiry CRM, then transport and library.
+Phase D (SaaS): super-admin console, plans and billing, sign-up for new schools, and row-level security.
+
+I can start on Phase A now, beginning with the CSRF and chat-session fixes, or put this review on a shareable page.
+
+
+
+Problems four

@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" class="h-full">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/favicon-dark.png" media="(prefers-color-scheme: light)" />
+    <link rel="icon" type="image/png" href="/favicon-light.png" media="(prefers-color-scheme: dark)" />
+    <link rel="apple-touch-icon" href="/favicon-dark.png" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Online Dashboard</title>
+    <script>
+      // Pre-paint: set light/dark before the CSS loads (full theme is applied in main.tsx).
+      try {
+        var saved = JSON.parse(localStorage.getItem("schoolos-settings-v1") || "null");
+        var old = JSON.parse(localStorage.getItem("schoolos-theme-v2") || "{}");
+        var m = (saved && saved.state.school["appearance.mode"]) || old.mode || localStorage.getItem("schoolos-theme") || "light";
+        if (m === "system") m = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+        document.documentElement.classList.add(m);
+      } catch (e) {}
+    </script>
+  </head>
+  <body class="h-full">
+    <div id="root" class="h-full"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

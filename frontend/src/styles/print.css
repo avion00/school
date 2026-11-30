@@ -1,0 +1,87 @@
+/* Dedicated print sheets (e.g. ID cards): hidden on screen; when one is
+   mounted, printing shows only the sheet (the whole app is hidden). */
+.print-sheet {
+  display: none;
+}
+
+/* Print stylesheet — shared rules layered on top of each printable page's own
+   Tailwind `print:` utilities (print:hidden on chrome, print:block on the
+   printable body). This file covers concerns that apply everywhere printing
+   happens rather than being repeated per page. */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  /* Anything explicitly marked to never print (debug overlays, floating
+     action buttons that slipped past a page's own print:hidden). */
+  [data-print-hide] {
+    display: none !important;
+  }
+
+  /* Motion has no meaning on paper. */
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  /* Flatten elevation — shadows read as smudges on paper. */
+  [class*="shadow"] {
+    box-shadow: none !important;
+  }
+
+  body {
+    background: #fff !important;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}
+
+@media print {
+  /* Dialogs, drawers and toasts are portals beside #root: hide them as well. */
+  body.has-print-sheet > :not(.print-sheet) {
+    display: none !important;
+  }
+  body.has-print-sheet .print-sheet {
+    display: block;
+    page: sheet;
+  }
+}
+
+@page sheet {
+  size: A4;
+  margin: 10mm;
+}
+
+/* Receipts print on A5. */
+@media print {
+  body.has-print-sheet .print-sheet .print-a5 {
+    page: receipt;
+  }
+}
+
+@page receipt {
+  size: A5;
+  margin: 8mm;
+}
+
+/* Communication › Calendar: the month view prints on A4 landscape. */
+@media print {
+  body.has-print-sheet .print-sheet .print-landscape {
+    page: landscape;
+  }
+  .print-landscape [role="gridcell"] {
+    min-height: 5.5rem;
+    break-inside: avoid;
+  }
+}
+
+@page landscape {
+  size: A4 landscape;
+  margin: 8mm;
+}

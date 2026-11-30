@@ -1,0 +1,513 @@
+/* ─────────────────────────────────────────────────────────────────────────
+   Design tokens: the ONE place for every color, type, radius, spacing,
+   shadow and motion value. Components never hard-code these; they use the
+   Tailwind classes mapped to them in tailwind.config.js.
+
+   Colors are HSL channels ("150 56% 27%") so Tailwind can add alpha:
+   `hsl(var(--color-primary) / <alpha-value>)`.
+
+   Hue-dependent colors (primary tints, tinted neutrals, chart ramp) are
+   recomputed at runtime by src/theme/ThemeProvider from the chosen brand
+   color; the values below are the defaults for Emerald (#1e6b45) and match
+   src/theme/color.ts → buildPalette() exactly.
+   ───────────────────────────────────────────────────────────────────────── */
+
+:root,
+.light {
+  /* ── Brand ─────────────────────────────────────────────────────────── */
+  --color-primary: 150 56% 27%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-primary-dark: 150 60% 18%;
+  --color-primary-mid: 150 48% 44%;
+  --color-primary-light: 150 42% 70%;
+  --color-primary-soft: 150 39% 93%;
+  --color-primary-glow: 150 34% 88%;
+
+  /* ── Neutrals ──────────────────────────────────────────────────────── */
+  --color-bg: 214 24% 92%;          /* page behind the rounded app shell */
+  --color-shell: 150 14% 97%;       /* content area inside the shell */
+  --color-surface: 150 0% 100%;     /* cards, sidebar, popovers */
+  --color-surface-muted: 150 16% 96%;
+  --color-border: 150 12% 91%;
+  --color-text: 150 25% 9%;
+  --color-text-muted: 150 6% 40%;
+  --color-hatch: 150 14% 78%;
+  --color-shadow: 160 30% 15%;
+
+  /* ── Status (chip text / soft chip background) ─────────────────────── */
+  --color-success: 146 63% 30%;
+  --color-success-soft: 140 50% 92%;
+  --color-warning: 34 80% 38%;
+  --color-warning-soft: 44 92% 90%;
+  --color-danger: 0 72% 51%;
+  --color-danger-soft: 0 86% 95%;
+  --color-info: 224 76% 56%;
+  --color-info-soft: 222 90% 95%;
+  --color-violet: 262 60% 58%;
+  --color-violet-soft: 262 85% 95%;
+  --color-orange: 24 90% 55%;
+  --color-orange-soft: 28 95% 93%;
+  --color-gold: 42 92% 52%;
+
+  /* ── Attendance status: aliases of the status tokens, so a theme change
+     (or dark mode, which redefines the status tokens on the same element)
+     flows into chips, P/L/A/E switches, heatmaps, charts and the rules
+     timeline. Re-point one alias to recolour that status everywhere. ─── */
+  --color-present: var(--color-success);
+  --color-present-soft: var(--color-success-soft);
+  --color-late: var(--color-warning);
+  --color-late-soft: var(--color-warning-soft);
+  --color-absent: var(--color-danger);
+  --color-absent-soft: var(--color-danger-soft);
+  --color-excused: var(--color-info);
+  --color-excused-soft: var(--color-info-soft);
+  --color-holiday: var(--color-text-muted);
+  --color-holiday-soft: var(--color-surface-muted);
+
+  /* ── Subject colours (timetable lessons, legends): 10 bg/fg pairs.
+     Subjects carry an index 1–10; editable later in Settings. ───── */
+  --color-subject-1-bg: 214 80% 93%;
+  --color-subject-1-fg: 214 70% 30%;
+  --color-subject-2-bg: 146 50% 93%;
+  --color-subject-2-fg: 146 50% 30%;
+  --color-subject-3-bg: 40 90% 93%;
+  --color-subject-3-fg: 40 70% 30%;
+  --color-subject-4-bg: 340 75% 93%;
+  --color-subject-4-fg: 340 70% 30%;
+  --color-subject-5-bg: 24 90% 93%;
+  --color-subject-5-fg: 24 70% 30%;
+  --color-subject-6-bg: 262 70% 93%;
+  --color-subject-6-fg: 262 70% 30%;
+  --color-subject-7-bg: 178 55% 93%;
+  --color-subject-7-fg: 178 55% 30%;
+  --color-subject-8-bg: 199 85% 93%;
+  --color-subject-8-fg: 199 70% 30%;
+  --color-subject-9-bg: 84 55% 93%;
+  --color-subject-9-fg: 84 55% 30%;
+  --color-subject-10-bg: 220 15% 93%;
+  --color-subject-10-fg: 220 15% 30%;
+  /* Exam lifecycle statuses: aliases of the status tokens, so themes and dark mode follow. */
+  --color-exam-draft: var(--color-text-muted);
+  --color-exam-draft-soft: var(--color-surface-muted);
+  --color-exam-in-progress: var(--color-info);
+  --color-exam-in-progress-soft: var(--color-info-soft);
+  --color-exam-pending-review: var(--color-warning);
+  --color-exam-pending-review-soft: var(--color-warning-soft);
+  --color-exam-approved: var(--color-success);
+  --color-exam-approved-soft: var(--color-success-soft);
+  --color-exam-redo: var(--color-danger);
+  --color-exam-redo-soft: var(--color-danger-soft);
+  --color-exam-published: var(--color-primary);
+  --color-exam-published-soft: var(--color-primary-soft);
+  --color-exam-locked: var(--color-text);
+  --color-exam-locked-soft: var(--color-surface-muted);
+  /* Notification priorities: aliases of the status tokens. */
+  --color-priority-urgent: var(--color-danger);
+  --color-priority-urgent-soft: var(--color-danger-soft);
+  --color-priority-action: var(--color-warning);
+  --color-priority-action-soft: var(--color-warning-soft);
+  --color-priority-info: var(--color-info);
+  --color-priority-info-soft: var(--color-info-soft);
+  --color-priority-done: var(--color-success);
+  --color-priority-done-soft: var(--color-success-soft);
+  /* Grade colours A+ … NG: green → amber → rose ramp (charts, chips, the grade band). */
+  --color-grade-a-plus: 150 62% 26%;
+  --color-grade-a-plus-soft: 150 48% 90%;
+  --color-grade-a: 142 52% 36%;
+  --color-grade-a-soft: 140 48% 91%;
+  --color-grade-b-plus: 100 42% 36%;
+  --color-grade-b-plus-soft: 95 50% 90%;
+  --color-grade-b: 75 55% 32%;
+  --color-grade-b-soft: 70 60% 88%;
+  --color-grade-c-plus: 45 85% 36%;
+  --color-grade-c-plus-soft: 46 92% 88%;
+  --color-grade-c: 28 85% 44%;
+  --color-grade-c-soft: 30 95% 90%;
+  --color-grade-d: 355 70% 50%;
+  --color-grade-d-soft: 355 85% 94%;
+  --color-grade-ng: var(--color-text-muted);
+  --color-grade-ng-soft: var(--color-surface-muted);
+
+  /* ── Fees & Finance: statuses and payment methods, all aliases so themes
+     and dark mode follow. Re-point one alias to recolour it everywhere. ─── */
+  --color-fin-paid: var(--color-success);
+  --color-fin-paid-soft: var(--color-success-soft);
+  --color-fin-partial: var(--color-warning);
+  --color-fin-partial-soft: var(--color-warning-soft);
+  --color-fin-due: var(--color-info);
+  --color-fin-due-soft: var(--color-info-soft);
+  --color-fin-overdue: var(--color-danger);
+  --color-fin-overdue-soft: var(--color-danger-soft);
+  --color-fin-void: var(--color-text-muted);
+  --color-fin-void-soft: var(--color-surface-muted);
+  --color-fin-pending: var(--color-orange);
+  --color-fin-pending-soft: var(--color-orange-soft);
+  --color-pay-cash: var(--color-series-2);
+  --color-pay-esewa: var(--color-series-1);
+  --color-pay-khalti: var(--color-series-4);
+  --color-pay-fonepay: var(--color-series-3);
+  --color-pay-connectips: var(--color-series-5);
+  --color-pay-bank: var(--color-chart-5);
+  --color-pay-cheque: var(--color-text-muted);
+
+  /* ── Communication: channels, message statuses, event categories,
+     urgent / emergency. All aliases, so themes and dark mode follow. ─── */
+  --color-ch-app: var(--color-primary);
+  --color-ch-app-soft: var(--color-primary-soft);
+  --color-ch-sms: var(--color-info);
+  --color-ch-sms-soft: var(--color-info-soft);
+  --color-ch-email: var(--color-text-muted);
+  --color-ch-email-soft: var(--color-surface-muted);
+  --color-ch-voice: var(--color-danger);
+  --color-ch-voice-soft: var(--color-danger-soft);
+  --color-msg-draft: var(--color-text-muted);
+  --color-msg-draft-soft: var(--color-surface-muted);
+  --color-msg-queued: var(--color-text-muted);
+  --color-msg-queued-soft: var(--color-surface-muted);
+  --color-msg-scheduled: var(--color-info);
+  --color-msg-scheduled-soft: var(--color-info-soft);
+  --color-msg-sending: var(--color-primary-mid);
+  --color-msg-sending-soft: var(--color-primary-soft);
+  --color-msg-sent: var(--color-success);
+  --color-msg-sent-soft: var(--color-success-soft);
+  --color-msg-delivered: var(--color-success);
+  --color-msg-delivered-soft: var(--color-success-soft);
+  --color-msg-read: var(--color-primary);
+  --color-msg-read-soft: var(--color-primary-soft);
+  --color-msg-acted: var(--color-primary-dark);
+  --color-msg-acted-soft: var(--color-primary-glow);
+  --color-msg-failed: var(--color-danger);
+  --color-msg-failed-soft: var(--color-danger-soft);
+  --color-evt-academic: var(--color-info);
+  --color-evt-academic-soft: var(--color-info-soft);
+  --color-evt-exams: var(--color-violet);
+  --color-evt-exams-soft: var(--color-violet-soft);
+  --color-evt-sports: var(--color-success);
+  --color-evt-sports-soft: var(--color-success-soft);
+  --color-evt-cultural: var(--color-danger);
+  --color-evt-cultural-soft: var(--color-danger-soft);
+  --color-evt-meeting: var(--color-warning);
+  --color-evt-meeting-soft: var(--color-warning-soft);
+  --color-evt-holiday: var(--color-text-muted);
+  --color-evt-holiday-soft: var(--color-surface-muted);
+  --color-urgent: var(--color-danger);
+  --color-urgent-soft: var(--color-danger-soft);
+  --color-emergency: var(--color-danger);
+  --color-emergency-soft: var(--color-danger-soft);
+  /* Role colours (account chips, role list): aliases of the semantic tokens. */
+  --color-role-school-admin: var(--color-primary-dark);
+  --color-role-school-admin-soft: var(--color-primary-glow);
+  --color-role-principal: var(--color-primary);
+  --color-role-principal-soft: var(--color-primary-soft);
+  --color-role-accountant: var(--color-warning);
+  --color-role-accountant-soft: var(--color-warning-soft);
+  --color-role-teacher: var(--color-info);
+  --color-role-teacher-soft: var(--color-info-soft);
+  --color-role-staff: var(--color-text-muted);
+  --color-role-staff-soft: var(--color-surface-muted);
+  --color-role-student: var(--color-success);
+  --color-role-student-soft: var(--color-success-soft);
+  --color-role-parent: var(--color-orange);
+  --color-role-parent-soft: var(--color-orange-soft);
+  /* Report areas: aliases of the semantic tokens (report cards, library filters). */
+  --color-area-students: var(--color-info);
+  --color-area-students-soft: var(--color-info-soft);
+  --color-area-attendance: var(--color-success);
+  --color-area-attendance-soft: var(--color-success-soft);
+  --color-area-exams: var(--color-violet);
+  --color-area-exams-soft: var(--color-violet-soft);
+  --color-area-fees: var(--color-warning);
+  --color-area-fees-soft: var(--color-warning-soft);
+  --color-area-staff: var(--color-primary);
+  --color-area-staff-soft: var(--color-primary-soft);
+  --color-area-official: var(--color-danger);
+  --color-area-official-soft: var(--color-danger-soft);
+
+  /* ── AI accent: ONLY for AI / automation features (AI cards, ✨ buttons,
+     auto-filled tags). Recomputed at runtime from the chosen AI colour by
+     src/theme/color.ts → buildAiPalette() (defaults = #8354d4). ────────── */
+  --color-ai: 262 60% 58%;
+  --color-ai-foreground: 0 0% 100%;
+  --color-ai-light: 262 60% 95%;
+  --color-ai-gradient-from: 252 70% 97%;
+  --color-ai-gradient-to: 277 70% 94%;
+  --color-ai-glow: 262 70% 70%;
+
+  /* ── Accent surfaces (exam schedule cards) ─────────────────────────── */
+  --color-accent-yellow: 45 94% 86%;
+  --color-accent-yellow-foreground: 38 60% 20%;
+  --color-accent-pink: 330 85% 91%;
+  --color-accent-pink-foreground: 330 50% 25%;
+
+  /* ── Charts ────────────────────────────────────────────────────────── */
+  --color-chart-1: 150 60% 18%;
+  --color-chart-2: 150 56% 27%;
+  --color-chart-3: 150 48% 44%;
+  --color-chart-4: 150 42% 70%;
+  --color-chart-5: 220 60% 60%;
+  /* Categorical series for multi-series charts: fixed order, never cycled.
+     Validated with the dataviz palette checks (lightness band, chroma, CVD
+     separation, contrast) against the light surface. */
+  --color-series-1: 152 64% 34%;
+  --color-series-2: 224 76% 56%;
+  --color-series-3: 22 77% 47%;
+  --color-series-4: 262 60% 58%;
+  --color-series-5: 334 51% 51%;
+
+  /* ── Typography ────────────────────────────────────────────────────────
+     --font-size-base is the root (html) font size. Every size below is in
+     rem, so changing the base scales the whole type ramp (and spacing). */
+  --font-family: "Inter Variable", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Noto Sans Devanagari", "Nirmala UI", Mangal, sans-serif;
+  --font-size-base: 16px;
+  --text-2xs: 0.6875rem;   /* 11 — section labels (MENU) */
+  --text-xs: 0.75rem;      /* 12 — captions, chips */
+  --text-body: 0.8125rem;  /* 13 — dense body, table cells */
+  --text-sm: 0.875rem;     /* 14 — default UI text */
+  --text-base: 1rem;       /* 16 */
+  --text-title: 1.0625rem; /* 17 — card titles */
+  --text-lg: 1.125rem;     /* 18 */
+  --text-xl: 1.25rem;      /* 20 */
+  --text-2xl: 1.5rem;      /* 24 */
+  --text-3xl: 1.875rem;    /* 30 */
+  --text-kpi: 2.5rem;      /* 40 — KPI numbers */
+  --text-display: 2.625rem;/* 42 — page titles */
+
+  /* ── Radius ────────────────────────────────────────────────────────── */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;    /* cards */
+  --radius-2xl: 1.75rem;   /* app shell */
+  --radius-full: 9999px;
+
+  /* ── Spacing ───────────────────────────────────────────────────────── */
+  --space-card: 1.25rem;   /* card padding */
+  --space-grid: 1rem;      /* gap between cards */
+  --space-card-body: 1rem; /* gap between a card's header and its body */
+  --space-shell: 1.5rem;   /* inset of the app shell from the window */
+  --sidebar-width: 14rem;
+  --sidebar-width-collapsed: 4.75rem;
+  --topbar-height: 4.5rem;
+
+  /* ── Shadows ───────────────────────────────────────────────────────── */
+  --shadow-card: 0 1px 2px hsl(var(--color-shadow) / 0.04), 0 6px 20px -10px hsl(var(--color-shadow) / 0.1);
+  --shadow-card-hover: 0 2px 4px hsl(var(--color-shadow) / 0.05), 0 16px 32px -14px hsl(var(--color-shadow) / 0.2);
+  --shadow-pop: 0 4px 10px hsl(var(--color-shadow) / 0.06), 0 20px 40px -12px hsl(var(--color-shadow) / 0.22);
+  --shadow-shell: 0 30px 80px -40px hsl(var(--color-shadow) / 0.25);
+  --shadow-ai-glow: 0 10px 30px -12px hsl(var(--color-ai-glow) / 0.55);
+
+  /* ── Motion (src/lib/motion.ts mirrors these for framer-motion) ─────── */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+  --duration-theme: 200ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
+
+  /* ── Legacy shadcn names → aliases of the tokens above ─────────────── */
+  --background: var(--color-surface);
+  --foreground: var(--color-text);
+  --card: var(--color-surface);
+  --card-foreground: var(--color-text);
+  --popover: var(--color-surface);
+  --popover-foreground: var(--color-text);
+  --primary: var(--color-primary);
+  --primary-foreground: var(--color-primary-foreground);
+  --secondary: var(--color-surface-muted);
+  --secondary-foreground: var(--color-text);
+  --muted: var(--color-surface-muted);
+  --muted-foreground: var(--color-text-muted);
+  --accent: var(--color-surface-muted);
+  --accent-foreground: var(--color-text);
+  --destructive: var(--color-danger);
+  --destructive-foreground: 0 0% 100%;
+  --border: var(--color-border);
+  --input: var(--color-border);
+  --ring: var(--color-primary);
+  --radius: 0.65rem;
+  --sidebar-background: var(--color-surface);
+  --sidebar-foreground: var(--color-text);
+  --sidebar-primary: var(--color-primary);
+  --sidebar-primary-foreground: var(--color-primary-foreground);
+  --sidebar-accent: var(--color-primary-soft);
+  --sidebar-accent-foreground: var(--color-primary-dark);
+  --sidebar-border: var(--color-border);
+  --sidebar-ring: var(--color-primary);
+  --font-display: var(--font-family);
+}
+
+.dark {
+  /* The darkest brand tone is hard to read on dark surfaces. */
+  --color-role-school-admin: var(--color-primary-light);
+  --color-primary: 150 48% 42%;
+  --color-primary-foreground: 0 0% 100%;
+  --color-primary-dark: 150 56% 27%;
+  --color-primary-mid: 150 39% 44%;
+  --color-primary-light: 150 28% 33%;
+  --color-primary-soft: 150 25% 16%;
+  --color-primary-glow: 150 28% 14%;
+
+  --color-bg: 160 14% 4%;
+  --color-shell: 150 12% 8%;
+  --color-surface: 150 10% 11%;
+  --color-surface-muted: 150 9% 14%;
+  --color-border: 150 8% 18%;
+  --color-text: 150 12% 94%;
+  --color-text-muted: 150 6% 63%;
+  --color-hatch: 150 8% 30%;
+  --color-shadow: 0 0% 0%;
+
+  --color-success: 146 55% 55%;
+  --color-success-soft: 146 40% 15%;
+  --color-warning: 40 90% 60%;
+  --color-warning-soft: 38 50% 15%;
+  --color-danger: 0 80% 66%;
+  --color-danger-soft: 0 45% 17%;
+  --color-info: 222 85% 70%;
+  --color-info-soft: 224 45% 18%;
+  --color-violet: 262 80% 75%;
+  --color-violet-soft: 262 35% 19%;
+  --color-orange: 24 90% 62%;
+  --color-orange-soft: 24 45% 16%;
+
+  --color-ai: 262 54% 73%;
+  --color-ai-foreground: 262 40% 10%;
+  --color-ai-light: 262 35% 19%;
+  --color-ai-gradient-from: 252 30% 13%;
+  --color-ai-gradient-to: 277 32% 17%;
+  --color-ai-glow: 262 70% 60%;
+
+  --color-subject-1-bg: 214 45% 20%;
+  --color-subject-1-fg: 214 85% 78%;
+  --color-subject-2-bg: 146 45% 20%;
+  --color-subject-2-fg: 146 60% 78%;
+  --color-subject-3-bg: 40 45% 20%;
+  --color-subject-3-fg: 40 85% 78%;
+  --color-subject-4-bg: 340 45% 20%;
+  --color-subject-4-fg: 340 85% 78%;
+  --color-subject-5-bg: 24 45% 20%;
+  --color-subject-5-fg: 24 85% 78%;
+  --color-subject-6-bg: 262 45% 20%;
+  --color-subject-6-fg: 262 80% 78%;
+  --color-subject-7-bg: 178 45% 20%;
+  --color-subject-7-fg: 178 65% 78%;
+  --color-subject-8-bg: 199 45% 20%;
+  --color-subject-8-fg: 199 85% 78%;
+  --color-subject-9-bg: 84 45% 20%;
+  --color-subject-9-fg: 84 65% 78%;
+  --color-subject-10-bg: 220 15% 20%;
+  --color-subject-10-fg: 220 25% 78%;
+  /* Grade colours (dark). */
+  --color-grade-a-plus: 150 55% 58%;
+  --color-grade-a-plus-soft: 150 40% 16%;
+  --color-grade-a: 142 50% 62%;
+  --color-grade-a-soft: 142 35% 17%;
+  --color-grade-b-plus: 100 45% 62%;
+  --color-grade-b-plus-soft: 100 30% 17%;
+  --color-grade-b: 75 55% 60%;
+  --color-grade-b-soft: 75 35% 17%;
+  --color-grade-c-plus: 45 85% 62%;
+  --color-grade-c-plus-soft: 45 45% 17%;
+  --color-grade-c: 28 85% 64%;
+  --color-grade-c-soft: 28 45% 18%;
+  --color-grade-d: 355 80% 68%;
+  --color-grade-d-soft: 355 45% 18%;
+  --color-grade-ng: var(--color-text-muted);
+  --color-grade-ng-soft: var(--color-surface-muted);
+
+  --color-accent-yellow: 42 45% 20%;
+  --color-accent-yellow-foreground: 45 90% 85%;
+  --color-accent-pink: 330 35% 21%;
+  --color-accent-pink-foreground: 330 85% 88%;
+
+  --color-chart-1: 150 48% 60%;
+  --color-chart-2: 150 48% 42%;
+  --color-chart-3: 150 39% 44%;
+  --color-chart-4: 150 28% 33%;
+  --color-chart-5: 220 55% 62%;
+  /* Dark-mode series steps, validated against the dark surface. */
+  --color-series-1: 151 54% 40%;
+  --color-series-2: 223 77% 64%;
+  --color-series-3: 21 74% 54%;
+  --color-series-4: 261 70% 67%;
+  --color-series-5: 334 59% 59%;
+
+  --shadow-card: 0 1px 2px hsl(var(--color-shadow) / 0.4), 0 8px 24px -12px hsl(var(--color-shadow) / 0.6);
+  --shadow-card-hover: 0 2px 6px hsl(var(--color-shadow) / 0.45), 0 18px 36px -14px hsl(var(--color-shadow) / 0.7);
+  --shadow-pop: 0 6px 14px hsl(var(--color-shadow) / 0.45), 0 24px 48px -12px hsl(var(--color-shadow) / 0.7);
+  --shadow-shell: 0 30px 80px -40px hsl(var(--color-shadow) / 0.8);
+  --shadow-ai-glow: 0 10px 30px -12px hsl(var(--color-ai-glow) / 0.35);
+
+  --popover: var(--color-surface-muted);
+}
+
+/* Compact density for data-heavy pages (Examinations): tighter card padding,
+   grid gap and headline sizes inside the element that carries the class. Still
+   rem, so the base font size setting scales it. */
+/* A comfortable area inside a compact app (the theme preview). */
+.density-comfortable {
+  --space-card: 1.25rem;
+  --space-grid: 1rem;
+  --space-card-body: 1rem;
+  --text-title: 1.0625rem;
+  --text-lg: 1.125rem;
+  --text-kpi: 2.5rem;
+  --text-display: 2.625rem;
+}
+
+.density-compact {
+  --space-card: 1rem;
+  --space-grid: 0.875rem;
+  --space-card-body: 0.75rem;
+  --text-title: 1rem;
+  --text-lg: 1rem;
+  --text-kpi: 2.25rem;
+  --text-display: 2.5rem;
+}
+
+/* Corner styles (Settings › Appearance): only the radius tokens change. */
+.corners-rounded {
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.25rem;
+  --radius-2xl: 1.75rem;
+  --radius-full: 9999px;
+  --radius: 0.65rem;
+}
+:root.corners-soft,
+.corners-soft {
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius: 0.5rem;
+}
+:root.corners-sharp,
+.corners-sharp {
+  --radius-sm: 0.125rem;
+  --radius-md: 0.1875rem;
+  --radius-lg: 0.25rem;
+  --radius-xl: 0.3125rem;
+  --radius-2xl: 0.375rem;
+  --radius-full: 0.375rem;
+  --radius: 0.25rem;
+}
+
+/* Colours ease to a new theme (added by applyTheme for a moment). */
+.theme-transition,
+.theme-transition * {
+  transition-property: background-color, border-color, color, fill, stroke !important;
+  transition-duration: var(--duration-theme) !important;
+  transition-timing-function: var(--ease-out) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-theme: 0ms;
+    --duration-fast: 0ms;
+    --duration-normal: 0ms;
+    --duration-slow: 0ms;
+  }
+}

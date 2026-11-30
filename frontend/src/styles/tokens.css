@@ -1,0 +1,23 @@
+/* Legacy motion token names used by motion.css and components/motion/*.
+   They are aliases of the canonical motion tokens in theme.css, so there is
+   exactly one place that owns "what 150ms means". New code uses the
+   --duration-* / --ease-* names (or src/lib/motion.ts for framer-motion). */
+:root {
+  /* Durations */
+  --motion-fast: var(--duration-fast);
+  --motion-medium: var(--duration-normal);
+  --motion-slow: var(--duration-slow);
+
+  /* Easings */
+  --motion-ease: var(--ease-out);
+  --motion-spring: var(--ease-spring);
+  --motion-ease-standard: var(--motion-ease);
+  --motion-ease-spring: var(--motion-spring);
+
+  /* Blur (de-blur-in effect) */
+  --motion-blur: 2px;
+
+  /* Travel distances */
+  --motion-distance-sm: 6px;
+  --motion-distance-md: 12px;
+}

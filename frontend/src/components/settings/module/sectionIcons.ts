@@ -1,0 +1,40 @@
+import {
+  Bell,
+  Blocks,
+  Building2,
+  CalendarRange,
+  CircleUser,
+  DatabaseBackup,
+  Globe2,
+  History,
+  Info,
+  KeyRound,
+  ListChecks,
+  MessagesSquare,
+  Palette,
+  Plug,
+  SlidersHorizontal,
+  UsersRound,
+  type LucideIcon,
+} from "lucide-react";
+
+import type { SettingsSectionId } from "@/types/settings";
+
+export const SECTION_ICON: Record<SettingsSectionId, LucideIcon> = {
+  profile: CircleUser,
+  security: KeyRound,
+  notifications: Bell,
+  preferences: SlidersHorizontal,
+  setup: ListChecks,
+  "school-profile": Building2,
+  academic: CalendarRange,
+  regional: Globe2,
+  appearance: Palette,
+  "role-preferences": UsersRound,
+  messaging: MessagesSquare,
+  integrations: Plug,
+  modules: Blocks,
+  data: DatabaseBackup,
+  history: History,
+  system: Info,
+};

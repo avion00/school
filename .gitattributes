@@ -1,0 +1,19 @@
+# Store text with LF line endings in the repository.
+* text=auto
+
+# These run inside Linux containers: a CRLF checkout on Windows would break
+# them ("/bin/sh^M: not found"), so keep them LF in every working copy.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.Dockerfile text eol=lf
+Caddyfile   text eol=lf
+*.yml       text eol=lf
+
+# Windows-only scripts
+*.ps1       text eol=crlf
+
+*.sqlite3   binary
+*.png       binary
+*.jpg       binary
+*.ico       binary
+*.woff2     binary
