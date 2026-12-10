@@ -193,6 +193,7 @@ export function ProfileOverviewTab({ profile }: { profile: TeacherProfile }) {
         <StaggerItem>
           <Card title="Syllabus Progress" icon={BookOpen} className="h-full" arrow={tab("classes")}>
             <ul className="space-y-3">
+              {!profile.syllabus.length && <li className="text-sm text-fg-muted">No syllabus entered for these classes.</li>}
               {profile.syllabus.slice(0, 6).map((s) => {
                 const behind = s.percent < s.expected - 5;
                 return (

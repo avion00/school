@@ -150,12 +150,12 @@ export function HelpDeskPage() {
       />
 
       <div>
-        <h2 className="mb-3 text-[14px] font-semibold text-foreground">Help by Category</h2>
+        <h2 className="mb-3 text-[0.875rem] font-semibold text-foreground">Help by Category</h2>
         {stats.data && <TicketCategoryCards stats={stats.data} />}
       </div>
 
       <div>
-        <h2 className="mb-3 text-[14px] font-semibold text-foreground">Support Analytics</h2>
+        <h2 className="mb-3 text-[0.875rem] font-semibold text-foreground">Support Analytics</h2>
         {stats.data && <SupportAnalytics stats={stats.data} />}
       </div>
 

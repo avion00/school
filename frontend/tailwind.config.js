@@ -175,6 +175,13 @@ export default {
           4: token("chart-4"),
           5: token("chart-5"),
         },
+        house: {
+          1: token("house-1"),
+          2: token("house-2"),
+          3: token("house-3"),
+          4: token("house-4"),
+          5: token("house-5"),
+        },
         series: {
           1: token("series-1"),
           2: token("series-2"),
@@ -239,6 +246,10 @@ export default {
         lg: "var(--radius)",
         md: "calc(var(--radius) - 2px)",
         sm: "calc(var(--radius) - 4px)",
+        /* Tailwind's larger radii, tied to the tokens so Corner style reaches them. */
+        xl: "var(--radius-md)",
+        "2xl": "var(--radius-lg)",
+        "3xl": "calc(var(--radius-md) * 2)",
         control: "var(--radius-md)",
         tile: "var(--radius-lg)",
         card: "var(--radius-xl)",

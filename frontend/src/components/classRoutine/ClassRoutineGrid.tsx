@@ -108,11 +108,11 @@ export function ClassRoutineGrid() {
           <table className="w-full min-w-[700px] border-collapse">
             <thead>
               <tr>
-                <th className="w-32 py-2 pr-3 text-left text-[11px] font-semibold text-muted-foreground">Period / Time</th>
+                <th className="w-32 py-2 pr-3 text-left text-[0.6875rem] font-semibold text-muted-foreground">Period / Time</th>
                 {SCHOOL_DAYS.map((d) => (
                   <th key={d} className="py-2 px-1 text-center">
-                    <div className="text-[12px] font-bold text-foreground">{DAY_SHORT[d]}</div>
-                    <div className="text-[10px] text-muted-foreground">{d}</div>
+                    <div className="text-[0.75rem] font-bold text-foreground">{DAY_SHORT[d]}</div>
+                    <div className="text-[0.625rem] text-muted-foreground">{d}</div>
                   </th>
                 ))}
               </tr>
@@ -123,7 +123,7 @@ export function ClassRoutineGrid() {
                   return (
                     <tr key={`break-${ri}`}>
                       <td colSpan={7} className="py-1">
-                        <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
+                        <div className="flex items-center gap-2 text-[0.625rem] text-muted-foreground">
                           <div className="h-px flex-1 bg-border/40" />
                           <span className="rounded-full bg-muted px-2 py-0.5 font-medium">{row.label}</span>
                           <div className="h-px flex-1 bg-border/40" />
@@ -139,8 +139,8 @@ export function ClassRoutineGrid() {
                     {/* period header */}
                     <td className="py-1 pr-3 align-top">
                       <div className="rounded-lg bg-muted/50 px-2 py-1.5">
-                        <p className="text-[11px] font-bold text-foreground">P{periodNo}</p>
-                        <p className="text-[9px] text-muted-foreground leading-tight">{timeLabel}</p>
+                        <p className="text-[0.6875rem] font-bold text-foreground">P{periodNo}</p>
+                        <p className="text-[0.5625rem] text-muted-foreground leading-tight">{timeLabel}</p>
                       </div>
                     </td>
 
@@ -157,13 +157,13 @@ export function ClassRoutineGrid() {
                               {hasConflict && (
                                 <AlertTriangle className="absolute right-1 top-1 h-3 w-3 text-rose-500" />
                               )}
-                              <p className={`text-[11px] font-bold leading-tight ${c.text}`}>{entry.subject}</p>
-                              <p className="mt-0.5 text-[10px] text-muted-foreground leading-tight">{entry.teacher.split(" ")[0] || "—"}</p>
-                              <p className="text-[9px] text-muted-foreground">{entry.room}</p>
+                              <p className={`text-[0.6875rem] font-bold leading-tight ${c.text}`}>{entry.subject}</p>
+                              <p className="mt-0.5 text-[0.625rem] text-muted-foreground leading-tight">{entry.teacher.split(" ")[0] || "—"}</p>
+                              <p className="text-[0.5625rem] text-muted-foreground">{entry.room}</p>
                             </div>
                           ) : (
                             <div className="min-h-[60px] rounded-lg border border-dashed border-border/40 bg-muted/10 flex items-center justify-center">
-                              <span className="text-[10px] text-muted-foreground/50">Free</span>
+                              <span className="text-[0.625rem] text-muted-foreground/50">Free</span>
                             </div>
                           )}
                         </td>
@@ -178,7 +178,7 @@ export function ClassRoutineGrid() {
 
         {/* legend */}
         <div className="mt-4 flex flex-wrap items-center gap-3 px-4">
-          <span className="text-[10px] text-muted-foreground font-medium">Legend:</span>
+          <span className="text-[0.625rem] text-muted-foreground font-medium">Legend:</span>
           {[
             { label: "English", color: "bg-blue-200 dark:bg-blue-800" },
             { label: "Math",    color: "bg-indigo-200 dark:bg-indigo-800" },
@@ -187,11 +187,11 @@ export function ClassRoutineGrid() {
             { label: "Social",  color: "bg-amber-200 dark:bg-amber-800" },
             { label: "CS",      color: "bg-slate-200 dark:bg-slate-700" },
           ].map(({ label, color }) => (
-            <span key={label} className="flex items-center gap-1 text-[10px] text-muted-foreground">
+            <span key={label} className="flex items-center gap-1 text-[0.625rem] text-muted-foreground">
               <span className={`h-2.5 w-2.5 rounded-sm ${color}`} />{label}
             </span>
           ))}
-          <span className="flex items-center gap-1 text-[10px] text-rose-600 dark:text-rose-400">
+          <span className="flex items-center gap-1 text-[0.625rem] text-rose-600 dark:text-rose-400">
             <AlertTriangle className="h-3 w-3" />Conflict
           </span>
         </div>

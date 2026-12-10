@@ -7,7 +7,7 @@ import { samplePeople } from "@/services/platform/sample";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { motion } from "framer-motion";
-import { Banknote, BarChart3, Bell, CalendarDays, ClipboardList, Clock3, CornerDownLeft, FileText, GraduationCap, History, Layers, Megaphone, Search, Settings, UserRound, UsersRound, Wand2, X, type LucideIcon } from "lucide-react";
+import { Banknote, BarChart3, BadgeCheck, CalendarClock, HandCoins, HeartHandshake, Bell, BookOpen, CalendarDays, ClipboardList, Clock3, CornerDownLeft, FileText, Flag, GraduationCap, History, Layers, Megaphone, Search, Settings, UserRound, UsersRound, Wand2, X, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { useSession } from "@/components/access/useAccess";
@@ -28,6 +28,8 @@ const ICON: Record<SearchKind, LucideIcon> = {
   teacher: UserRound,
   staff: UserRound,
   class: Layers,
+  subject: BookOpen,
+  house: Flag,
   receipt: Banknote,
   invoice: FileText,
   exam: ClipboardList,
@@ -37,6 +39,10 @@ const ICON: Record<SearchKind, LucideIcon> = {
   setting: Settings,
   page: FileText,
   action: Wand2,
+  appointment: CalendarClock,
+  visitor: BadgeCheck,
+  volunteer: HeartHandshake,
+  aid: HandCoins,
 };
 
 const recentKey = (userId: string) => tenantKey(`recent-searches:${userId}`);

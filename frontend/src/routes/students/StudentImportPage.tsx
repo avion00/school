@@ -1,45 +1,41 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowLeft, ArrowRight, CheckCircle2, Download, Loader2, RotateCcw } from "lucide-react";
+import { ArrowRight, CheckCircle2, Columns3, Download, FileDown, Loader2, RotateCcw, Table2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/PageHeader";
-import { ImportSummaryCard, MapColumnsCard, UploadCard, type ImportTargetValue } from "@/components/students/import/ImportPanels";
-import { ReviewTable } from "@/components/students/import/ReviewTable";
+import { ImportCheckDialog, ImportSummaryCard, MapColumnsCard, UploadCard, type ImportTargetValue } from "@/components/students/import/ImportPanels";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import { StatusChip } from "@/components/ui/StatusChip";
 import { IconTile } from "@/components/ui/IconTile";
 import { ProgressBar } from "@/components/ui/ProgressBar";
-import { Stepper } from "@/components/ui/Stepper";
+import { SheetEditor, type SheetColumn, type SheetRow } from "@/components/ui/SheetEditor";
 import { useImportStudents, useStudentAcademics } from "@/hooks/students/useStudents";
-import { autoMapHeaders, downloadImportTemplate, missingRequired, parseImportFile, rowsFromTable } from "@/lib/studentImport";
-import { stepSlide } from "@/lib/motion";
+import { autoFixValues, autoMapHeaders, BLOOD_GROUPS, downloadImportRows, downloadImportTemplate, GENDER_OPTIONS, IMPORT_FIELDS, missingRequired, normalizeDate, parseImportFile, rowsFromTable } from "@/lib/studentImport";
+import { DURATION, EASE_OUT } from "@/lib/motion";
 import { studentService } from "@/services/student";
 import type { ImportField, ImportResult, ImportRow } from "@/types/student";
 
-const STEPS = [
-  { id: "upload", label: "Upload File" },
-  { id: "map", label: "Map Columns" },
-  { id: "review", label: "Review & Validate" },
-  { id: "import", label: "Import" },
-];
+const WIDTH: Partial<Record<ImportField, number>> = { name: 190, gender: 110, dateOfBirth: 150, className: 130, section: 96, guardianName: 180, phone: 160, email: 210, address: 200, bloodGroup: 110 };
+const blankValues = () => Object.fromEntries(IMPORT_FIELDS.map((f) => [f.field, ""])) as Record<ImportField, string>;
+const reveal = { initial: { opacity: 0, y: 12 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 }, transition: { duration: DURATION.normal, ease: EASE_OUT } };
 
-/** Students › Bulk Import (design image 6). */
+/** Students › Bulk Import: upload, fix in the sheet, import — all on one page. */
 export function StudentImportPage() {
   const navigate = useNavigate();
   const academics = useStudentAcademics();
   const importer = useImportStudents();
-  const [step, setStep] = useState(0);
-  const [direction, setDirection] = useState(1);
   const [file, setFile] = useState<{ name: string; size: number } | null>(null);
   const [readProgress, setReadProgress] = useState(0);
   const [table, setTable] = useState<string[][]>([]);
   const [mapping, setMapping] = useState<(ImportField | null)[]>([]);
+  const [showMapping, setShowMapping] = useState(false);
   const [rows, setRows] = useState<ImportRow[]>([]);
   const [target, setTarget] = useState<ImportTargetValue>({ yearId: "", classId: "", sectionId: "" });
-  const [skipErrors, setSkipErrors] = useState(true);
+  const [checking, setChecking] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [done, setDone] = useState(0);
   const [result, setResult] = useState<ImportResult | null>(null);
 
@@ -56,22 +52,43 @@ export function StudentImportPage() {
   );
   const errorCount = validated.filter((r) => r.errors.length).length;
   const validRows = validated.filter((r) => !r.errors.length);
-  const toImport = skipErrors ? validRows : errorCount ? [] : validated;
+  // Only valid rows are imported; rows with problems are confirmed away first.
+  const toImport = validRows;
   const targetName = academics.data?.sections.find((s) => s.id === target.sectionId);
+  const classNames = useMemo(() => (academics.data?.classes ?? []).map((c) => c.name), [academics.data]);
 
-  const go = (n: number) => {
-    setDirection(n > step ? 1 : -1);
-    setStep(n);
-  };
+  // The review sheet: one column per field, suggestions where the answer is a fixed list.
+  const sheetColumns = useMemo<SheetColumn<ImportField>[]>(
+    () =>
+      IMPORT_FIELDS.map((f) => ({
+        field: f.field,
+        header: f.label,
+        required: f.required,
+        width: WIDTH[f.field],
+        options: f.field === "gender" ? GENDER_OPTIONS : f.field === "bloodGroup" ? BLOOD_GROUPS : f.field === "className" ? classNames : undefined,
+        placeholder: f.field === "className" && targetName ? targetName.className : f.field === "section" && targetName ? targetName.name : undefined,
+        date: f.field === "dateOfBirth" ? { toIso: normalizeDate, max: new Date().toISOString().slice(0, 10) } : undefined,
+      })),
+    [classNames, targetName],
+  );
+  const sheetRows = useMemo<SheetRow<ImportField>[]>(() => validated.map((r) => ({ id: r.rowNo, values: r.values, errors: r.errors })), [validated]);
+
+  const loaded = readProgress === 100 && table.length > 1;
+  const unmapped = loaded ? missingRequired(mapping) : [];
+  const mappedCount = mapping.filter(Boolean).length;
 
   const readFile = async (f: File) => {
     setFile({ name: f.name, size: f.size });
     setReadProgress(30);
+    setResult(null);
     try {
       const data = await parseImportFile(f);
       if (data.length < 2) throw new Error("The file has no data rows.");
+      const auto = autoMapHeaders(data[0]);
       setTable(data);
-      setMapping(autoMapHeaders(data[0]));
+      setMapping(auto);
+      setRows(rowsFromTable(data, auto));
+      setShowMapping(missingRequired(auto).length > 0);
       setReadProgress(100);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "Couldn't read that file.");
@@ -80,22 +97,24 @@ export function StudentImportPage() {
     }
   };
 
-  const toReview = () => {
-    setRows(rowsFromTable(table, mapping));
-    go(2);
+  // Changing which column is which reloads the rows from the file.
+  const changeMapping = (next: (ImportField | null)[]) => {
+    setMapping(next);
+    setRows(rowsFromTable(table, next));
   };
 
   const runImport = async () => {
     if (!toImport.length) return;
     setDone(0);
-    go(3);
+    setImporting(true);
     try {
       const res = await importer.mutateAsync({ rows: toImport, target, onProgress: setDone });
       setResult({ ...res, skipped: validated.length - toImport.length });
       toast.success(`${res.imported} students imported.`);
     } catch {
       toast.error("The import stopped. Please try again.");
-      go(2);
+    } finally {
+      setImporting(false);
     }
   };
 
@@ -106,27 +125,16 @@ export function StudentImportPage() {
     setRows([]);
     setResult(null);
     setReadProgress(0);
-    go(0);
+    setShowMapping(false);
   };
 
-  const summary = (
-    <ImportSummaryCard
-      total={validated.length}
-      valid={validRows.length}
-      errors={errorCount}
-      target={target}
-      onTargetChange={setTarget}
-      academics={academics.data}
-    />
-  );
-
   return (
-    <div className="space-y-6">
+    <div className="space-y-grid">
       <PageHeader
         size="display"
         breadcrumbs={[{ label: "Students", to: "/students/list" }, { label: "Bulk Import" }]}
         title="Import Students"
-        description="Add many students at once from an Excel or CSV file."
+        description="Upload an Excel or CSV file, fix anything that's wrong right here, then import."
         actions={
           <Button variant="outline-primary" size="lg" shape="pill" onClick={() => void downloadImportTemplate()}>
             <Download aria-hidden />
@@ -135,77 +143,28 @@ export function StudentImportPage() {
         }
       />
 
-      <Card className="px-card py-6 sm:px-10">
-        <Stepper steps={STEPS} current={step} size="lg" onStepClick={(i) => (i < step && step < 3 ? go(i) : undefined)} />
-      </Card>
-
-      <AnimatePresence mode="wait" initial={false} custom={direction}>
-        <motion.div key={step} custom={direction} variants={stepSlide} initial="enter" animate="center" exit="exit" className="space-y-grid">
-          {step === 0 && (
-            <>
-              <div className="grid gap-grid xl:grid-cols-dash-3-2">
-                <UploadCard file={file} progress={readProgress} onFile={(f) => void readFile(f)} onRemove={restart} onError={(m) => toast.error(m)} />
-                {summary}
+      <div className="grid gap-grid xl:grid-cols-dash-3-2">
+        <UploadCard file={file} progress={readProgress} onFile={(f) => void readFile(f)} onRemove={restart} onError={(m) => toast.error(m)}>
+          <dl className="grid grid-cols-3 divide-x divide-border/60 rounded-tile bg-surface-muted py-3">
+            {[
+              { label: "Rows in file", value: Math.max(0, table.length - 1) },
+              { label: "Columns", value: (table[0] ?? []).length },
+              { label: "Columns matched", value: `${mappedCount}/${(table[0] ?? []).length}` },
+            ].map((f) => (
+              <div key={f.label} className="px-3 text-center">
+                <dt className="text-xs text-fg-muted">{f.label}</dt>
+                <dd className="text-lg font-semibold tabular text-fg">{f.value}</dd>
               </div>
-              <div className="flex justify-end">
-                <Button size="lg" shape="pill" disabled={readProgress < 100} onClick={() => go(1)}>
-                  Next: Map Columns
-                  <ArrowRight aria-hidden />
-                </Button>
-              </div>
-            </>
-          )}
+            ))}
+          </dl>
+          <p className="text-xs text-fg-muted">The rows are below, ready to check and fix. To use a different file, remove this one with ✕.</p>
+        </UploadCard>
+        <ImportSummaryCard total={validated.length} valid={validRows.length} errors={errorCount} target={target} onTargetChange={setTarget} academics={academics.data} />
+      </div>
 
-          {step === 1 && (
-            <>
-              <MapColumnsCard headers={table[0] ?? []} sample={table[1] ?? []} mapping={mapping} onChange={setMapping} />
-              <div className="flex justify-between">
-                <Button variant="outline" size="lg" shape="pill" onClick={() => go(0)}>
-                  <ArrowLeft aria-hidden />
-                  Back
-                </Button>
-                <Button size="lg" shape="pill" disabled={missingRequired(mapping).length > 0} onClick={toReview}>
-                  Next: Review
-                  <ArrowRight aria-hidden />
-                </Button>
-              </div>
-            </>
-          )}
-
-          {step === 2 && (
-            <>
-              <div className="grid gap-grid xl:grid-cols-dash-3-2">
-                <UploadCard file={file} progress={readProgress} onFile={(f) => void readFile(f).then(() => go(1))} onRemove={restart} onError={(m) => toast.error(m)} />
-                {summary}
-              </div>
-              <ReviewTable
-                rows={validated}
-                targetClassName={targetName ? targetName.className : ""}
-                onEdit={(rowNo, field, value) => setRows((rs) => rs.map((r) => (r.rowNo === rowNo ? { ...r, values: { ...r.values, [field]: value } } : r)))}
-                onRemove={(nos) => setRows((rs) => rs.filter((r) => !nos.includes(r.rowNo)))}
-              />
-              <Card className="sticky bottom-4 z-20 shadow-pop">
-                <div className="flex flex-wrap items-center gap-3 px-card py-3">
-                  <label className="flex items-center gap-2 text-sm text-fg">
-                    <Checkbox checked={skipErrors} onCheckedChange={(v) => setSkipErrors(v === true)} />
-                    Skip rows with errors
-                  </label>
-                  {!hasTarget && validated.some((r) => !r.values.className) && <span className="text-xs text-warning">Choose a target class for rows without a class.</span>}
-                  <div className="ml-auto flex gap-3">
-                    <Button variant="outline" size="lg" shape="pill" onClick={() => go(1)}>
-                      Back
-                    </Button>
-                    <Button size="lg" shape="pill" disabled={!toImport.length || !target.yearId} onClick={() => void runImport()}>
-                      Import {toImport.length} Students
-                      <ArrowRight aria-hidden />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            </>
-          )}
-
-          {step === 3 && (
+      <AnimatePresence mode="wait" initial={false}>
+        {importing || result ? (
+          <motion.div key="result" {...reveal}>
             <Card>
               <div className="mx-auto flex max-w-lg flex-col items-center gap-4 px-card py-12 text-center" aria-live="polite">
                 {result ? (
@@ -239,9 +198,92 @@ export function StudentImportPage() {
                 )}
               </div>
             </Card>
-          )}
-        </motion.div>
+          </motion.div>
+        ) : loaded ? (
+          <motion.div key="sheet" {...reveal} className="space-y-grid">
+            <AnimatePresence initial={false}>
+              {(showMapping || unmapped.length > 0) && (
+                <motion.div key="map" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: DURATION.normal, ease: EASE_OUT }} className="overflow-hidden">
+                  <MapColumnsCard headers={table[0] ?? []} sample={table[1] ?? []} mapping={mapping} onChange={changeMapping} />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            <Card
+              title="Review & Fix"
+              icon={Table2}
+              iconStyle="tile"
+              subtitle={
+                unmapped.length
+                  ? `Match a column to ${unmapped.map((f) => f.label).join(", ")} above to continue.`
+                  : errorCount
+                    ? `${errorCount} ${errorCount === 1 ? "row needs" : "rows need"} attention. Red cells show what to fix; every change is checked as you type.`
+                    : "Every row is ready. You can still change anything before importing."
+              }
+            >
+              <SheetEditor
+                caption="Rows to import"
+                columns={sheetColumns}
+                rows={sheetRows}
+                onChange={(next) => setRows(next.map((r) => ({ rowNo: r.id, values: r.values })))}
+                autoFix={(values) => autoFixValues(values, classNames)}
+                newRow={blankValues}
+                actions={
+                  <>
+                    <Button variant={showMapping ? "soft" : "outline"} size="sm" shape="pill" onClick={() => setShowMapping((v) => !v)} aria-expanded={showMapping}>
+                      <Columns3 aria-hidden /> Columns {mappedCount}/{(table[0] ?? []).length}
+                    </Button>
+                    <Button variant="outline" size="sm" shape="pill" onClick={() => void downloadImportRows(rows)}>
+                      <FileDown aria-hidden /> Download
+                    </Button>
+                  </>
+                }
+              />
+            </Card>
+
+            <Card className="sticky bottom-4 z-20 shadow-pop">
+              <div className="flex flex-wrap items-center gap-3 px-card py-3">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <StatusChip tone="success" dot>
+                    {validRows.length} ready
+                  </StatusChip>
+                  {errorCount > 0 && (
+                    <StatusChip tone="danger" dot>
+                      {errorCount} to fix
+                    </StatusChip>
+                  )}
+                </div>
+                {!hasTarget && validated.some((r) => !r.values.className) && <span className="text-xs text-warning">Choose a target class for rows without a class.</span>}
+                <div className="ml-auto flex gap-3">
+                  <Button variant="outline" size="lg" shape="pill" onClick={restart}>
+                    Start over
+                  </Button>
+                  <Button size="lg" shape="pill" disabled={!toImport.length || !target.yearId || unmapped.length > 0} onClick={() => (errorCount ? setChecking(true) : void runImport())}>
+                    Import {toImport.length} {toImport.length === 1 ? "Student" : "Students"}
+                    <ArrowRight aria-hidden />
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          </motion.div>
+        ) : null}
       </AnimatePresence>
+
+      <ImportCheckDialog
+        open={checking}
+        valid={validRows.length}
+        problems={validated
+          .filter((r) => r.errors.length)
+          .map((r) => ({ rowNo: r.rowNo, name: r.values.name, errors: r.errors.map((e) => ({ label: IMPORT_FIELDS.find((f) => f.field === e.field)?.label ?? e.field, message: e.message })) }))}
+        onFix={() => {
+          setChecking(false);
+          document.querySelector('[role="grid"][aria-label="Rows to import"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }}
+        onImportValid={() => {
+          setChecking(false);
+          void runImport();
+        }}
+      />
     </div>
   );
 }

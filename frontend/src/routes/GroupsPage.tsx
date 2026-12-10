@@ -30,9 +30,9 @@ export function GroupsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-muted-foreground">{groups.length} group{groups.length !== 1 ? "s" : ""} you're part of or oversee</p>
+        <p className="text-[0.8125rem] text-muted-foreground">{groups.length} group{groups.length !== 1 ? "s" : ""} you're part of or oversee</p>
         {canCreateGroup(role) && (
-          <Button size="sm" className="h-8 gap-1.5 text-[12px]" onClick={() => setModalOpen(true)}>
+          <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={() => setModalOpen(true)}>
             <Plus className="h-3.5 w-3.5" /> Create group
           </Button>
         )}
@@ -45,20 +45,20 @@ export function GroupsPage() {
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300">
                 <Users className="h-5 w-5" />
               </span>
-              <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{TYPE_LABEL[g.type]}</span>
+              <span className="rounded-full bg-muted px-2 py-0.5 text-[0.625rem] font-medium text-muted-foreground">{TYPE_LABEL[g.type]}</span>
             </div>
             <div>
-              <p className="text-[14px] font-semibold text-foreground">{g.title}</p>
-              <p className="mt-0.5 text-[12px] text-muted-foreground">{g.participantIds.length} members</p>
+              <p className="text-[0.875rem] font-semibold text-foreground">{g.title}</p>
+              <p className="mt-0.5 text-[0.75rem] text-muted-foreground">{g.participantIds.length} members</p>
             </div>
             <div className="flex flex-wrap gap-1">
               {g.adminIds.slice(0, 3).map((id) => (
-                <span key={id} className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10.5px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
+                <span key={id} className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[0.65625rem] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-300">
                   <Crown className="h-2.5 w-2.5" /> {chatUserById(id)?.name ?? id}
                 </span>
               ))}
             </div>
-            <Button variant="outline" size="sm" className="h-8 w-full text-[12px]" onClick={() => navigate(`/messages/chats/${g.id}`)}>
+            <Button variant="outline" size="sm" className="h-8 w-full text-[0.75rem]" onClick={() => navigate(`/messages/chats/${g.id}`)}>
               Open chat
             </Button>
           </PremiumCard>

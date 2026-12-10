@@ -10,10 +10,11 @@
 import { generateTimetable } from "@/lib/scheduler/generate";
 import { findSubstitutes } from "@/lib/scheduler/substitutes";
 import { validateMove, validateSwap } from "@/lib/scheduler/conflicts";
-import { indexLessons, type SchedAssignment } from "@/lib/scheduler/context";
+import { indexLessons, teachersOf, type SchedAssignment } from "@/lib/scheduler/context";
 import { isoDay, shift } from "@/lib/dates";
 import { DEFAULT_SCHEDULES } from "@/lib/timetable/bellDefaults";
-import { buildContext, type ContextSection, type ContextSubject, type ContextTeacher } from "@/lib/timetable/buildContext";
+import { academicSeed } from "@/mocks/academics";
+import { buildContext, mergeParallel, type ContextSection, type ContextSubject, type ContextTeacher } from "@/lib/timetable/buildContext";
 import { DEFAULT_PREFERENCES, DEFAULT_TIMETABLE_RULES } from "@/lib/timetable/rulesDefaults";
 import { DAY_LONG, SCHOOL_DAYS, schoolDayOf } from "@/lib/timetable/week";
 import { stampTenant } from "@/lib/tenancy/guard";
@@ -135,7 +136,8 @@ export function createTimetableSeed(input: TimetableSeedInput): TimetableSeed {
     return { schedules, rooms, availability: [], rules, versions: [created], lessons: { v1: [], draft: [] }, draftChanges: [], specialDays: [], adjustments: [], notifications: [], term: "Term 2 · 2025–26" };
   }
   const availability = buildAvailability(input.teachers);
-  const ctx = buildContext({ schedules, rules, rooms, availability, teachers: input.teachers, sections: input.sections, subjects: input.subjects, assignments: input.assignments });
+  const assignments = mergeParallel(input.assignments, academicSeed().groups);
+  const ctx = buildContext({ schedules, rules, rooms, availability, teachers: input.teachers, sections: input.sections, subjects: input.subjects, assignments });
   const gen = (seed: number, versionId: string) =>
     generateTimetable({ sectionIds: [], keepLocked: true, scheduleId: "bell-regular", days: SCHOOL_DAYS, preferences: DEFAULT_PREFERENCES, timeBudgetMs: 0, seed }, ctx, []).lessons.map((l, i) => ({ ...l, id: `${versionId}-${i + 1}`, versionId }));
 
@@ -187,7 +189,8 @@ export function createTimetableSeed(input: TimetableSeedInput): TimetableSeed {
     const absent = new Set(input.approvedLeaves.filter((l) => l.from <= today && today <= l.to).map((l) => l.teacherId));
     const covering = new Map<string, Set<string>>();
     for (const leave of input.approvedLeaves.filter((l) => l.from <= today && today <= l.to)) {
-      for (const l of v12.filter((x) => x.teacherId === leave.teacherId && x.day === day).sort((a, b) => a.slotId.localeCompare(b.slotId))) {
+      const theirs = v12.filter((x) => x.day === day && teachersOf(x).includes(leave.teacherId)).map((x) => ({ ...x, subjectId: x.parallel?.find((c) => c.teacherId === leave.teacherId)?.subjectId ?? x.subjectId }));
+      for (const l of theirs.sort((a, b) => a.slotId.localeCompare(b.slotId))) {
         const best = findSubstitutes({ day, slotId: l.slotId, sectionId: l.sectionId, subjectId: l.subjectId }, ctx, { lessons: v12, absent, covering })[0];
         if (best) {
           const set = covering.get(best.teacherId) ?? new Set<string>();
@@ -206,6 +209,10 @@ export function createTimetableSeed(input: TimetableSeedInput): TimetableSeed {
     const pickLesson = (pred: (l: Lesson) => boolean) => todays.filter(pred)[Math.floor(rand() * Math.max(1, todays.filter(pred).length))];
     const computer = pickLesson((l) => l.subjectId === "computer" && !l.roomId?.startsWith("room-comp"));
     if (computer) adjustments.push(mk({ slotId: computer.slotId, sectionId: computer.sectionId, subjectId: computer.subjectId, type: "room-change", originalTeacherId: computer.teacherId, newTeacherId: computer.teacherId, roomId: "room-library", source: "manual", status: "pending", reason: "Projector repair in the home room", leaveId: null }));
+    // A deliberate clash for the Master view: a class moved into a lab another class is using then.
+    const inLab = todays.find((l) => l.roomId?.startsWith("room-lab") && !adjustments.some((a) => a.sectionId === l.sectionId && a.slotId === l.slotId));
+    const intruder = inLab && todays.find((l) => l.slotId === inLab.slotId && l.sectionId !== inLab.sectionId && !l.roomId?.startsWith("room-lab") && !adjustments.some((a) => a.sectionId === l.sectionId && a.slotId === l.slotId));
+    if (inLab && intruder) adjustments.push(mk({ slotId: intruder.slotId, sectionId: intruder.sectionId, subjectId: intruder.subjectId, type: "room-change", originalTeacherId: intruder.teacherId, newTeacherId: intruder.teacherId, roomId: inLab.roomId, source: "manual", status: "approved", reason: "Moved for a demonstration", leaveId: null }));
     const cancelled = pickLesson((l) => l.subjectId === "hpe");
     if (cancelled) adjustments.push(mk({ slotId: cancelled.slotId, sectionId: cancelled.sectionId, subjectId: cancelled.subjectId, type: "cancelled", originalTeacherId: cancelled.teacherId, newTeacherId: null, roomId: null, source: "manual", status: "approved", reason: "Ground being prepared for Sports Day", leaveId: null }));
   }

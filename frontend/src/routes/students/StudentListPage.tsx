@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { CreditCard, Download, GraduationCap, Plus, Send, Trash2, Upload, Users, UserX } from "lucide-react";
+import { CreditCard, Download, GraduationCap, Plus, Send, Trash2, Upload, UserX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -13,24 +13,25 @@ import { FEE_STATE, rollCode, STUDENT_STATUS } from "@/components/students/meta"
 import { PersonAvatar } from "@/components/ui/avatar";
 import { BulkActionBar } from "@/components/ui/BulkActionBar";
 import { Button } from "@/components/ui/button";
-import { Card, CardHeading } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { DataTable, type DataTableColumn, type TableSort } from "@/components/ui/DataTable";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { FilterBar, SearchField, type ViewMode } from "@/components/ui/FilterBar";
 import { Pagination } from "@/components/ui/Pagination";
 import { PersonCard, PersonCardSkeleton } from "@/components/ui/PersonCard";
-import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useBranding } from "@/hooks/useBranding";
 import { useStudentAcademics, useStudents } from "@/hooks/students/useStudents";
+import { useAudienceGroups } from "@/hooks/academics";
 import { useUrlState } from "@/hooks/useUrlState";
+import { cn } from "@/lib/utils";
 import { studentService } from "@/services/student";
 import type { StudentListQuery, StudentRow, StudentSortKey, StudentStatus, StudentTab } from "@/types/student";
 import { useSensitiveView } from "@/hooks/audit/useSensitiveView";
 
-const DEFAULTS = { q: "", class: "", section: "", gender: "", status: "", tab: "all", page: "1", size: "10", sort: "", view: "list" };
+const DEFAULTS = { stream: "", house: "", subject: "", q: "", class: "", section: "", gender: "", status: "", tab: "all", page: "1", size: "10", sort: "", view: "list" };
 const TABS: StudentTab[] = ["all", "active", "inactive", "new"];
 const TAB_LABEL: Record<StudentTab, string> = { all: "All", active: "Active", inactive: "Inactive", new: "New Admissions" };
 const SORTABLE: StudentSortKey[] = ["name", "className", "roll", "attendancePct", "admissionDate"];
@@ -57,6 +58,8 @@ export function StudentListPage() {
   const [state, update, reset] = useUrlState(DEFAULTS);
   const [selected, setSelected] = useState<string[]>([]);
   const academics = useStudentAcademics();
+  const groups = useAudienceGroups().data;
+  const optional = [...new Map((groups?.optional ?? []).map((o) => [o.subjectId, { value: o.subjectId, label: o.name.replace(/ students$/, "") }])).values()];
   const danger = useStudentDangerActions({ onDeleted: () => setSelected([]) });
   const { check, access } = usePermissions();
   useSensitiveView(access.fields.studentPhones ? { key: "students:list-phones", module: "students", what: "Viewed the student list with guardian phone numbers" } : null);
@@ -73,6 +76,9 @@ export function StudentListPage() {
       search: state.q || undefined,
       classId: state.class || undefined,
       sectionId: state.section || undefined,
+      streamId: state.stream || undefined,
+      houseId: state.house || undefined,
+      subjectId: state.subject || undefined,
       gender: (state.gender || undefined) as StudentListQuery["gender"],
       status: (state.status || undefined) as StudentStatus | undefined,
       tab,
@@ -83,7 +89,7 @@ export function StudentListPage() {
         return parsed ? { key: parsed.key as StudentSortKey, dir: parsed.dir } : null;
       })(),
     }),
-    [state.q, state.class, state.section, state.gender, state.status, state.sort, tab, page, pageSize],
+    [state.q, state.class, state.section, state.stream, state.house, state.subject, state.gender, state.status, state.sort, tab, page, pageSize],
   );
   const students = useStudents(query);
   const rows = students.data?.rows ?? [];
@@ -112,11 +118,13 @@ export function StudentListPage() {
         </span>
       ),
     },
-    { key: "className", header: "Class", sortable: true, render: (r) => <StatusChip tone="brand" appearance="outline">{r.className}</StatusChip> },
-    { key: "section", header: "Section", render: (r) => r.section ?? "—" },
-    { key: "roll", header: "Roll No.", sortable: true, render: (r) => <span className="tabular">{rollCode(r.className, r.section, r.roll)}</span> },
     {
-      key: "guardian", header: "Guardian", hideOnMobile: true,
+      key: "className", header: "Class", sortable: true,
+      render: (r) => <span className="text-fg">{r.className}{r.section ? <span className="text-fg-muted"> · {r.section}</span> : null}</span>,
+    },
+    { key: "roll", header: "Roll No.", sortable: true, showFrom: 760, render: (r) => <span className="tabular">{rollCode(r.className, r.section, r.roll)}</span> },
+    {
+      key: "guardian", header: "Guardian", showFrom: 1180,
       render: (r) => (
         <span className="block">
           <span className="block text-fg">{r.guardianName || "—"}</span>
@@ -125,11 +133,11 @@ export function StudentListPage() {
       ),
     },
     {
-      key: "attendancePct", header: "Attendance", sortable: true, hideOnMobile: true, width: "w-44",
-      render: (r) => (r.attendancePct === null ? "—" : <ProgressBar value={r.attendancePct} showValue size="xs" label={`${r.name} attendance`} />),
+      key: "attendancePct", header: "Attendance", sortable: true, align: "right", showFrom: 980,
+      render: (r) => (r.attendancePct === null ? "—" : <span className={cn("font-medium tabular-nums", r.attendancePct < 75 ? "text-warning" : "text-fg")}>{Math.round(r.attendancePct)}%</span>),
     },
     {
-      key: "fee", header: "Fee Status",
+      key: "fee", header: "Fees", showFrom: 880,
       render: (r) => (r.feeStatus ? <StatusChip tone={FEE_STATE[r.feeStatus].tone} appearance={FEE_STATE[r.feeStatus].appearance}>{FEE_STATE[r.feeStatus].label}</StatusChip> : "—"),
     },
     { key: "status", header: "Status", render: (r) => <StatusDot status={r.status} /> },
@@ -186,42 +194,49 @@ export function StudentListPage() {
         <StaggerItem>
           <Card>
             <div className="space-y-4 p-card">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <CardHeading title="All Students" icon={Users} iconStyle="tile" />
-                <FilterBar
-                  filters={[
-                    { key: "class", label: "Class", value: state.class, options: classes.map((c) => ({ value: c.id, label: c.name })), onChange: (v) => setFilter({ class: v, section: "" }) },
-                    { key: "section", label: "Section", value: state.section, options: sections.map((s) => ({ value: s.id, label: state.class ? `Section ${s.name}` : `${s.className} · ${s.name}` })), onChange: (v) => setFilter({ section: v }) },
-                    { key: "gender", label: "Gender", value: state.gender, options: [{ value: "Male", label: "Male" }, { value: "Female", label: "Female" }, { value: "Other", label: "Other" }], onChange: (v) => setFilter({ gender: v }) },
-                    { key: "status", label: "Status", value: state.status, options: Object.entries(STUDENT_STATUS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => setFilter({ status: v }) },
-                  ]}
-                  onClearAll={() => {
-                    reset(["class", "section", "gender", "status", "page"]);
-                    setSelected([]);
-                  }}
-                  view={view}
-                  onViewChange={(v) => update({ view: v })}
-                />
-              </div>
-              <SearchField value={state.q} onChange={(q) => setFilter({ q })} placeholder="Search by name, admission no., phone…" label="Search students" className="max-w-md" />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <SegmentedControl
-                  options={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: t === tab ? counts?.[t] : undefined }))}
-                  value={tab}
-                  onChange={(t) => setFilter({ tab: t })}
-                  size="md"
-                  ariaLabel="Student status"
-                />
-                <BulkActionBar
-                  count={selected.length}
-                  onClear={() => setSelected([])}
-                  actions={[
-                    { label: "Promote", icon: GraduationCap, permission: "students.edit", onClick: () => navigate(`/students/promotion?ids=${selected.join(",")}`) },
-                    { label: "Generate ID Card", icon: CreditCard, permission: "students.export", onClick: () => navigate(`/students/id-cards?ids=${selected.join(",")}`) },
-                    { label: "Send Message", icon: Send, permission: "communication.create", onClick: () => navigate("/messages/new") },
-                    { label: "Delete", icon: Trash2, tone: "danger", permission: "students.delete", onClick: () => danger.askDelete(selectedRows(selected)) },
-                  ]}
-                />
+              {/* Search, filters and the view toggle: one row that wraps as a whole. */}
+              <FilterBar
+                leading={<SearchField value={state.q} onChange={(q) => setFilter({ q })} placeholder="Search students…" label="Search students by name, admission number or phone" className="w-full sm:w-64" />}
+                filters={[
+                  { key: "class", label: "Class", value: state.class, options: classes.map((c) => ({ value: c.id, label: c.name })), onChange: (v) => setFilter({ class: v, section: "" }) },
+                  { key: "section", label: "Section", value: state.section, options: sections.map((s) => ({ value: s.id, label: state.class ? `Section ${s.name}` : `${s.className} · ${s.name}` })), onChange: (v) => setFilter({ section: v }) },
+                  ...(groups?.streams.length ? [{ key: "stream", label: "Stream", value: state.stream, options: groups.streams.map((s) => ({ value: s.id, label: s.name })), onChange: (v: string) => setFilter({ stream: v }) }] : []),
+                  ...(groups?.houses.length ? [{ key: "house", label: "House", value: state.house, options: groups.houses.map((h) => ({ value: h.id, label: h.name })), onChange: (v: string) => setFilter({ house: v }) }] : []),
+                  ...(optional.length ? [{ key: "subject", label: "Subject", allLabel: "All optional subjects", value: state.subject, options: optional, onChange: (v: string) => setFilter({ subject: v }) }] : []),
+                  { key: "gender", label: "Gender", value: state.gender, options: [{ value: "Male", label: "Male" }, { value: "Female", label: "Female" }, { value: "Other", label: "Other" }], onChange: (v) => setFilter({ gender: v }) },
+                  { key: "status", label: "Status", value: state.status, options: Object.entries(STUDENT_STATUS).map(([value, s]) => ({ value, label: s.label })), onChange: (v) => setFilter({ status: v }) },
+                ]}
+                onClearAll={() => {
+                  reset(["class", "section", "stream", "house", "subject", "gender", "status", "page"]);
+                  setSelected([]);
+                }}
+                view={view}
+                onViewChange={(v) => update({ view: v })}
+              />
+
+              {/* Tabs; while rows are selected their actions take this row, so the table doesn't move. */}
+              <div className="flex min-h-11 flex-wrap items-center gap-3">
+                {selected.length > 0 ? (
+                  <BulkActionBar
+                    count={selected.length}
+                    onClear={() => setSelected([])}
+                    actions={[
+                      { label: "Promote", icon: GraduationCap, permission: "students.edit", onClick: () => navigate(`/students/promotion?ids=${selected.join(",")}`) },
+                      { label: "Generate ID Card", icon: CreditCard, permission: "students.export", onClick: () => navigate(`/students/id-cards?ids=${selected.join(",")}`) },
+                      { label: "Send Message", icon: Send, permission: "communication.create", onClick: () => navigate("/messages/new") },
+                      { label: "Delete", icon: Trash2, tone: "danger", permission: "students.delete", onClick: () => danger.askDelete(selectedRows(selected)) },
+                    ]}
+                  />
+                ) : (
+                  <SegmentedControl
+                    options={TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t] }))}
+                    value={tab}
+                    onChange={(t) => setFilter({ tab: t })}
+                    size="md"
+                    variant="pills"
+                    ariaLabel="Student status"
+                  />
+                )}
               </div>
 
               {view === "list" ? (
@@ -242,8 +257,8 @@ export function StudentListPage() {
                   rowLabel={(r) => r.name}
                   rowActions={(r) => <StudentRowActions row={r} onDelete={() => danger.askDelete([r])} onDeactivate={() => danger.askDeactivate(r)} />}
                   pagination={pagination}
-                  minWidth="min-w-[64rem]"
-                  empty={{ title: state.q || state.class || state.gender || state.status ? "No students match these filters" : "No students yet", icon: UserX }}
+                  minWidth="min-w-[40rem]"
+                  empty={{ title: state.q || state.class || state.section || state.stream || state.house || state.subject || state.gender || state.status ? "No students match these filters" : "No students yet", icon: UserX }}
                 />
               ) : (
                 <div className={students.isPlaceholderData ? "opacity-60 transition-opacity duration-normal" : "transition-opacity duration-normal"}>

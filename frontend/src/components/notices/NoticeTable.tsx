@@ -58,31 +58,31 @@ export function NoticeTable({ notices, server }: {
   const slice = server ? notices : sorted.slice((pg - 1) * PAGE_SIZE, pg * PAGE_SIZE);
 
   const columns: PremiumDataTableColumn<Notice>[] = [
-    { key: "id", header: "ID", width: "w-[90px]", sortable: true, render: (n) => <span className="font-mono text-[10px] text-muted-foreground whitespace-nowrap">{n.noticeId}</span> },
+    { key: "id", header: "ID", width: "w-[90px]", sortable: true, render: (n) => <span className="font-mono text-[0.625rem] text-muted-foreground whitespace-nowrap">{n.noticeId}</span> },
     {
       key: "title", header: "Title", width: "max-w-[220px]", sortable: true, render: (n) => (
         <div className="flex items-start gap-1.5">
           {n.pinned && <span className="mt-0.5 h-2 w-2 rounded-full bg-indigo-500 shrink-0" title="Pinned" />}
           <button
-            className="text-[12px] font-semibold text-foreground hover:text-primary text-left line-clamp-1 transition-colors"
+            className="text-[0.75rem] font-semibold text-foreground hover:text-primary text-left line-clamp-1 transition-colors"
             onClick={() => navigate(`/notices/${n.id}`)}>
             {n.title}
           </button>
         </div>
       ),
     },
-    { key: "category", header: "Category", sortable: true, render: (n) => <span className="text-[11px] text-muted-foreground whitespace-nowrap">{n.category}</span> },
-    { key: "audience", header: "Audience", render: (n) => <span className="text-[11px] text-muted-foreground whitespace-nowrap">{n.audience}</span> },
+    { key: "category", header: "Category", sortable: true, render: (n) => <span className="text-[0.6875rem] text-muted-foreground whitespace-nowrap">{n.category}</span> },
+    { key: "audience", header: "Audience", render: (n) => <span className="text-[0.6875rem] text-muted-foreground whitespace-nowrap">{n.audience}</span> },
     { key: "priority", header: "Priority", sortable: true, render: (n) => <NoticePriorityBadge priority={n.priority} /> },
-    { key: "publishedBy", header: "Published By", sortable: true, render: (n) => <span className="text-[12px] text-foreground whitespace-nowrap">{n.publishedBy}</span> },
-    { key: "publishDate", header: "Date", sortable: true, render: (n) => <span className="text-[11px] text-muted-foreground whitespace-nowrap">{n.publishDate || <span className="italic">Unpublished</span>}</span> },
+    { key: "publishedBy", header: "Published By", sortable: true, render: (n) => <span className="text-[0.75rem] text-foreground whitespace-nowrap">{n.publishedBy}</span> },
+    { key: "publishDate", header: "Date", sortable: true, render: (n) => <span className="text-[0.6875rem] text-muted-foreground whitespace-nowrap">{n.publishDate || <span className="italic">Unpublished</span>}</span> },
     { key: "status", header: "Status", sortable: true, render: (n) => <NoticeStatusBadge status={n.status} /> },
     {
       key: "read", header: "Read", align: "center", render: (n) => (
         n.status !== "Draft" ? (
-          <span className="text-[12px] font-medium text-emerald-600">{n.stats.read}</span>
+          <span className="text-[0.75rem] font-medium text-emerald-600">{n.stats.read}</span>
         ) : (
-          <span className="text-muted-foreground text-[12px]">—</span>
+          <span className="text-muted-foreground text-[0.75rem]">—</span>
         )
       ),
     },

@@ -1,0 +1,144 @@
+/* Toasts and arriving notifications: one card, built only from theme tokens so it
+   follows colour, light/dark, font, text size and corner style. The library's
+   own selectors are zero or low specificity; `.app-toast` outranks them. */
+
+[data-sonner-toaster] {
+  font-family: var(--font-family);
+}
+
+/* Hovering a stack must not nudge it up into the top bar. */
+[data-sonner-toaster][data-lifted="true"] {
+  transform: none;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  width: var(--width);
+  padding: 0.875rem;
+  background: hsl(var(--color-surface));
+  color: hsl(var(--color-fg));
+  border: 1px solid hsl(var(--color-border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.875rem;
+  transition:
+    transform 0.45s var(--ease-out),
+    opacity 0.35s var(--ease-out),
+    height 0.45s var(--ease-out),
+    box-shadow var(--duration-fast) var(--ease-out);
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast[data-swiping="true"] {
+  transition: none;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast:focus-visible {
+  box-shadow: var(--shadow-pop), 0 0 0 2px hsl(var(--color-primary) / 0.5);
+}
+
+/* Cards stacked behind the front one show as clean edges. */
+[data-sonner-toaster] [data-sonner-toast].app-toast[data-expanded="false"][data-front="false"] {
+  overflow: hidden;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast[data-expanded="false"][data-front="false"] > * {
+  opacity: 0;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-icon] {
+  grid-column: 1;
+  width: auto;
+  height: auto;
+  margin: 0 0.75rem 0 0;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-icon] svg {
+  margin: 0;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-content] {
+  grid-column: 2;
+  align-self: center;
+  min-width: 0;
+  gap: 0.125rem;
+  /* Room for the close button. */
+  padding-right: 1.5rem;
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-title] {
+  font-weight: 600;
+  line-height: 1.4;
+  color: hsl(var(--color-fg));
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-description] {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: hsl(var(--color-fg-muted));
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-button] {
+  grid-column: 2;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  height: 1.875rem;
+  margin: 0.625rem 0 0;
+  padding: 0 0.875rem;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: hsl(var(--color-primary));
+  color: hsl(var(--color-primary-foreground));
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: filter var(--duration-fast) var(--ease-out);
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-button]:hover {
+  filter: brightness(1.08);
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-cancel] {
+  background: hsl(var(--color-surface-muted));
+  color: hsl(var(--color-fg));
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-close-button] {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  left: auto;
+  width: 1.5rem;
+  height: 1.5rem;
+  transform: none;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: hsl(var(--color-fg-muted));
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-close-button]:hover {
+  background: hsl(var(--color-surface-muted));
+  color: hsl(var(--color-fg));
+}
+
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-button]:focus-visible,
+[data-sonner-toaster] [data-sonner-toast].app-toast [data-close-button]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px hsl(var(--color-primary) / 0.6);
+}
+
+/* An arriving notification draws its own layout across the card. */
+[data-sonner-toaster] [data-sonner-toast].app-toast > .notice-toast {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 600px) {
+  [data-sonner-toaster] [data-sonner-toast].app-toast {
+    width: calc(100% - var(--mobile-offset-left, 0.75rem) * 2);
+  }
+}

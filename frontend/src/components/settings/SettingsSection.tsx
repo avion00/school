@@ -20,8 +20,8 @@ export function SettingsSection({ icon: Icon, title, subtitle, action, children,
             <Icon className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <p className="font-display text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
-            {subtitle && <p className="mt-0.5 text-[11px] text-muted-foreground">{subtitle}</p>}
+            <p className="font-display text-[0.8125rem] font-semibold tracking-tight text-foreground">{title}</p>
+            {subtitle && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}
@@ -37,12 +37,12 @@ export function SettingsField({
 }: { label: string; hint?: string; required?: boolean; error?: string; children: ReactNode }) {
   return (
     <div>
-      <label className="mb-1.5 block text-[12px] font-medium text-foreground">
+      <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       {children}
-      {hint  && !error && <p className="mt-1 text-[11px] text-muted-foreground">{hint}</p>}
-      {error && <p className="mt-1 text-[11px] text-rose-500">{error}</p>}
+      {hint  && !error && <p className="mt-1 text-[0.6875rem] text-muted-foreground">{hint}</p>}
+      {error && <p className="mt-1 text-[0.6875rem] text-rose-500">{error}</p>}
     </div>
   );
 }
@@ -54,8 +54,8 @@ export function ToggleRow({
   return (
     <div className="flex items-center justify-between gap-4 py-3">
       <div>
-        <p className="text-[13px] font-medium text-foreground">{label}</p>
-        {sublabel && <p className="text-[11px] text-muted-foreground">{sublabel}</p>}
+        <p className="text-[0.8125rem] font-medium text-foreground">{label}</p>
+        {sublabel && <p className="text-[0.6875rem] text-muted-foreground">{sublabel}</p>}
       </div>
       <button
         type="button"
@@ -81,19 +81,19 @@ export function SaveBar({
         type="button"
         onClick={onSave}
         disabled={saving}
-        className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-5 text-[13px] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
+        className="inline-flex h-9 items-center gap-2 rounded-xl bg-primary px-5 text-[0.8125rem] font-semibold text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60"
       >
         {saving ? "Saving…" : "Save Changes"}
       </button>
       <button
         type="button"
         onClick={onReset}
-        className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-5 text-[13px] font-medium text-muted-foreground hover:bg-muted transition-colors"
+        className="inline-flex h-9 items-center gap-2 rounded-xl border border-border px-5 text-[0.8125rem] font-medium text-muted-foreground hover:bg-muted transition-colors"
       >
         Reset
       </button>
       {saved && (
-        <span className="text-[12px] font-medium text-emerald-600">✓ Changes saved</span>
+        <span className="text-[0.75rem] font-medium text-emerald-600">✓ Changes saved</span>
       )}
     </div>
   );

@@ -30,8 +30,8 @@ export function DetailCard({
             <Icon className="h-4 w-4 text-primary" />
           </div>
           <div>
-            <p className="font-display text-[13px] font-semibold tracking-tight text-foreground">{title}</p>
-            {subtitle && <p className="mt-0.5 text-[11px] text-muted-foreground">{subtitle}</p>}
+            <p className="font-display text-[0.8125rem] font-semibold tracking-tight text-foreground">{title}</p>
+            {subtitle && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{subtitle}</p>}
           </div>
         </div>
         {action && <div className="shrink-0">{action}</div>}

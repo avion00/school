@@ -63,11 +63,11 @@ export function NotificationItem({
         </span>
 
         <div className="min-w-0 flex-1">
-          <p className={cn("truncate text-[13px] leading-snug", isUnread ? "font-semibold text-foreground" : "font-medium text-foreground/80")}>
+          <p className={cn("truncate text-[0.8125rem] leading-snug", isUnread ? "font-semibold text-foreground" : "font-medium text-foreground/80")}>
             {n.title}
           </p>
-          <p className="mt-0.5 line-clamp-2 text-[12px] leading-relaxed text-muted-foreground">{n.description}</p>
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
+          <p className="mt-0.5 line-clamp-2 text-[0.75rem] leading-relaxed text-muted-foreground">{n.description}</p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.6875rem] text-muted-foreground">
             <span className="rounded-md bg-muted px-1.5 py-0.5">{n.category}</span>
             <NotificationPriorityBadge priority={n.priority} />
             {n.relatedModule && <span>· {n.relatedModule}</span>}
@@ -78,11 +78,11 @@ export function NotificationItem({
 
       <div className="flex shrink-0 items-start gap-1.5">
         {showOpen ? (
-          <Button size="sm" variant="outline" className="h-7 gap-1 border-amber-300 text-[11.5px] text-amber-700 hover:bg-amber-50 dark:text-amber-400" onClick={() => { onOpen(); navigate(n.actionUrl); }}>
+          <Button size="sm" variant="outline" className="h-7 gap-1 border-amber-300 text-[0.71875rem] text-amber-700 hover:bg-amber-50 dark:text-amber-400" onClick={() => { onOpen(); navigate(n.actionUrl); }}>
             <ExternalLink className="h-3.5 w-3.5" /> Review
           </Button>
         ) : (
-          <Button size="sm" variant="outline" className="h-7 gap-1 text-[11.5px]" onClick={onOpen}>
+          <Button size="sm" variant="outline" className="h-7 gap-1 text-[0.71875rem]" onClick={onOpen}>
             <Eye className="h-3.5 w-3.5" /> View
           </Button>
         )}

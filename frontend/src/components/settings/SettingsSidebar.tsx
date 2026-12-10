@@ -88,7 +88,7 @@ export function SettingsSidebar({ active, onChange, allowed = () => true }: Prop
     <nav className="space-y-5">
       {groups.map(({ label, items }) => (
         <div key={label}>
-          <p className="mb-1.5 px-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground/60">
+          <p className="mb-1.5 px-2 text-[0.625rem] font-bold uppercase tracking-widest text-muted-foreground/60">
             {label}
           </p>
           <ul className="space-y-0.5">
@@ -99,7 +99,7 @@ export function SettingsSidebar({ active, onChange, allowed = () => true }: Prop
                   <button
                     onClick={() => onChange(id)}
                     className={cn(
-                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-colors text-left",
+                      "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-[0.8125rem] font-medium transition-colors text-left",
                       isActive
                         ? "bg-primary text-primary-foreground"
                         : "text-muted-foreground hover:bg-muted hover:text-foreground",

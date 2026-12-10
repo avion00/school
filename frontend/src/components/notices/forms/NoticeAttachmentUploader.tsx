@@ -57,8 +57,8 @@ export function NoticeAttachmentUploader({ attachments, onChange }: Props) {
         onDrop={(e) => { e.preventDefault(); setDragging(false); addFiles(e.dataTransfer.files); }}
       >
         <Upload className="h-8 w-8 text-muted-foreground mb-2" />
-        <p className="text-[13px] font-medium text-foreground">Drop files here or click to browse</p>
-        <p className="text-[11px] text-muted-foreground mt-1">
+        <p className="text-[0.8125rem] font-medium text-foreground">Drop files here or click to browse</p>
+        <p className="text-[0.6875rem] text-muted-foreground mt-1">
           {uploading > 0 ? `Uploading ${uploading} file${uploading === 1 ? "" : "s"}…` : "PDF, images, documents and spreadsheets"}
         </p>
         <input
@@ -83,8 +83,8 @@ export function NoticeAttachmentUploader({ attachments, onChange }: Props) {
                   <Icon className="h-4 w-4 text-indigo-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-medium text-foreground truncate">{a.name}</p>
-                  <p className="text-[10px] text-muted-foreground">{[a.type, a.size].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[0.75rem] font-medium text-foreground truncate">{a.name}</p>
+                  <p className="text-[0.625rem] text-muted-foreground">{[a.type, a.size].filter(Boolean).join(" · ")}</p>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <Paperclip className="h-3.5 w-3.5 text-muted-foreground" />
@@ -100,7 +100,7 @@ export function NoticeAttachmentUploader({ attachments, onChange }: Props) {
       )}
 
       {attachments.length === 0 && (
-        <p className="text-[11px] text-muted-foreground text-center">No attachments added yet.</p>
+        <p className="text-[0.6875rem] text-muted-foreground text-center">No attachments added yet.</p>
       )}
     </div>
   );

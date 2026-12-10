@@ -8,7 +8,7 @@
  */
 import { generateUsername } from "@/lib/auth/username";
 import { temporaryPassword } from "@/lib/auth/password";
-import { loginMessage, loginUrl, type IssuedCredential } from "@/lib/auth/slips";
+import { loginMessage, loginUrl, type IssuedCredential, type LinkedAccount } from "@/lib/auth/slips";
 import { accountRecord, setPassword } from "@/services/auth/accountStore";
 import { globalUsernames, schoolLoginName } from "@/services/auth/directory";
 import { offerCredentials } from "@/services/auth/issued";
@@ -34,7 +34,6 @@ import {
   signInAlert,
 
 } from "@/services/automationService";
-import { dir } from "@/services/commStore";
 import { emitNotification, resolveNotification } from "@/services/notify";
 import { toAccounts } from "@/services/outbox";
 import { ServiceError } from "@/services/source";
@@ -44,6 +43,7 @@ import { DEFAULT_SECURITY_RULES, isLockedOut, registerFailure } from "@/lib/acce
 import type { AccessAction, AccountType, Credential, Invite, SecurityAlert, User, UserRow } from "@/types/access";
 import { schoolName } from "@/services/branding";
 import { tenantState } from "@/lib/tenancy/tenantStore";
+import { familyContacts, guardiansOfStudent } from "@/services/parentsStore";
 
 export interface AccessState extends Omit<AccessSeed, "audit" | "missingPhones"> {
   invites: Invite[];
@@ -114,10 +114,8 @@ function rosterStudents(): Map<string, StudentFact> {
 export const studentRecord = (id: string): StudentFact | null => rosterStudents().get(id) ?? db().newStudents.get(id) ?? null;
 export const allStudentRecords = () => [...rosterStudents().values(), ...db().newStudents.values()];
 
-export const guardianRecords = () =>
-  dir()
-    .contacts.filter((c) => c.role === "parents")
-    .map((c) => ({ id: c.id, name: c.name, phone: c.phone, email: c.email, studentIds: c.studentIds }));
+/** One record per family (its main contact and all its children), from the parents store. */
+export const guardianRecords = () => familyContacts();
 
 export const staffRecord = (id: string): StaffRecord | null => db().staff.find((s) => s.id === id) ?? null;
 
@@ -370,6 +368,13 @@ export function deactivateAccount(user: User, options: { auto?: boolean; rule?: 
   return saved;
 }
 
+/** The parents-store guardian an account belongs to: the child's guardian with this number. */
+function guardianIdFor(studentId: string, phone: string): string {
+  const digits = phone.replace(/\D/g, "").slice(-10);
+  const list = guardiansOfStudent(studentId);
+  return (list.find((x) => x.guardian.phones.some((p) => p.number.endsWith(digits))) ?? list[0])?.guardian.id ?? `par-${studentId}`;
+}
+
 /** One parent account per phone number: link the child to it, or make one. */
 export function linkGuardian(input: { studentId: string; name: string; phone: string; send: boolean }): { user: User; created: boolean; credential?: Credential } {
   const digits = (p: string | null) => (p ?? "").replace(/\D/g, "").slice(-10);
@@ -382,7 +387,7 @@ export function linkGuardian(input: { studentId: string; name: string; phone: st
     record({ module: "users", action: "updated", item: `${kid?.name ?? "A child"} linked to ${user.name}'s parent account`, auto: true, rule: ACCOUNT_RULES.guardian, targets: [user.id] });
     return { user, created: false };
   }
-  const { user, credential } = addAccount({ type: "parent", name: input.name, phone: input.phone, recordId: `par-${input.studentId}`, childIds: [input.studentId], roleIds: ["parent"], source: "auto", rule: ACCOUNT_RULES.guardian, requirePasswordChange: rules().requirePasswordChange });
+  const { user, credential } = addAccount({ type: "parent", name: input.name, phone: input.phone, recordId: guardianIdFor(input.studentId, input.phone), childIds: [input.studentId], roleIds: ["parent"], source: "auto", rule: ACCOUNT_RULES.guardian, requirePasswordChange: rules().requirePasswordChange });
   if (input.send) sendLogins([user], true);
   return { user, created: true, credential };
 }
@@ -504,6 +509,8 @@ export function applyAccessEvent(event: AccessEvent) {
   /** Accounts made now: their passwords are shown once to whoever added the record. */
   const made: Credential[] = [];
   const keep = (c?: Credential) => c && made.push(c);
+  /** Parents who already had a login and just gained this child. */
+  const joined: LinkedAccount[] = [];
   switch (event.type) {
     case "student-admitted": {
       const st = event.student;
@@ -515,7 +522,11 @@ export function applyAccessEvent(event: AccessEvent) {
         keep(credential);
         if (r.sendLoginBySms) sendLogins([user], true);
       }
-      if (st.guardianPhone) keep(linkGuardian({ studentId: st.id, name: st.guardianName || `Parent of ${st.name}`, phone: st.guardianPhone, send: r.sendLoginBySms }).credential);
+      if (st.guardianPhone) {
+        const link = linkGuardian({ studentId: st.id, name: st.guardianName || `Parent of ${st.name}`, phone: st.guardianPhone, send: r.sendLoginBySms });
+        keep(link.credential);
+        if (!link.created) joined.push({ accountId: link.user.id, name: link.user.name, username: link.user.username, children: [st.name] });
+      }
       break;
     }
     case "guardian-added":
@@ -555,7 +566,7 @@ export function applyAccessEvent(event: AccessEvent) {
       break;
   }
   recordShownOnce(made);
-  offerCredentials(made.map((c) => issuedFrom(c)));
+  offerCredentials(made.map((c) => issuedFrom(c)), joined);
 }
 
 /** Backup and restore (Settings › Data & Backup). */

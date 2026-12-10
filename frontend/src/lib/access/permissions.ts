@@ -3,7 +3,7 @@
  * label and a "sensitive" flag. Pure data, so the backend can share it.
  */
 
-export const MODULES = ["dashboard", "students", "teachers", "attendance", "timetable", "exams", "fees", "communication", "reports", "users", "settings"] as const;
+export const MODULES = ["dashboard", "students", "teachers", "parents", "academics", "attendance", "timetable", "exams", "fees", "communication", "reports", "users", "settings"] as const;
 export type ModuleId = (typeof MODULES)[number];
 
 export const ACTIONS = ["view", "create", "edit", "delete", "approve", "export"] as const;
@@ -46,13 +46,46 @@ export type UtilityPermission = (typeof UTILITY_PERMISSIONS)[number][0];
 /** Everyone holds these: their own notifications and activity, and asking for access. */
 export const EVERYONE_PERMISSIONS: UtilityPermission[] = ["notifications.view", "activity.view.own", "access.request"];
 
-export type SpecialPermission = "exams.edit-after-lock" | SettingsPermission | UtilityPermission;
+/** The Academics module has its own editing permissions instead of the shared columns. */
+export const ACADEMICS_PERMISSIONS = [
+  ["academics.classes.edit", "Add and change classes and sections", false],
+  ["academics.subjects.edit", "Add and change subjects", false],
+  ["academics.curriculum.edit", "Change the curriculum, periods and marks", true],
+  ["academics.syllabus.edit", "Plan syllabus chapters", false],
+  ["academics.syllabus.progress.update", "Update syllabus progress", false],
+  ["academics.choices.manage", "Manage optional subject choices", false],
+  ["academics.houses.manage", "Manage houses and house points", false],
+] as const;
+
+export type AcademicsPermission = (typeof ACADEMICS_PERMISSIONS)[number][0];
+
+/** Parents & guardians: contact details, sensitive records and the parent-facing tools. */
+export const PARENTS_PERMISSIONS = [
+  ["parents.contacts.view", "See parents' full phone numbers", true],
+  ["parents.sensitive.view", "See custody notes, legal notes and income", true],
+  ["parents.merge", "Merge duplicate parent records", true],
+  ["parents.meetings.manage", "Run parent-teacher meetings", false],
+  ["parents.consents.manage", "Send and track consent forms", false],
+  ["parents.pickup.manage", "Manage pickup people and gate passes", true],
+  ["parents.requests.manage", "Handle parent requests", false],
+  ["parents.committees.manage", "Manage the PTA and committees", false],
+  ["parents.visits.manage", "Book appointments and keep the visitor log", false],
+  ["parents.volunteers.manage", "Organise parent volunteers", false],
+  ["parents.aid.review", "Review and recommend financial aid", true],
+  ["parents.aid.approve", "Give the final approval for financial aid", true],
+] as const;
+
+export type ParentsPermission = (typeof PARENTS_PERMISSIONS)[number][0];
+
+export type SpecialPermission = "exams.edit-after-lock" | AcademicsPermission | ParentsPermission | SettingsPermission | UtilityPermission;
 export type Permission = `${ModuleId}.${ActionId}` | SpecialPermission;
 
 export const MODULE_LABEL: Record<ModuleId, string> = {
   dashboard: "Dashboard",
   students: "Students",
   teachers: "Teachers",
+  parents: "Parents",
+  academics: "Academics",
   attendance: "Attendance",
   timetable: "Timetable",
   exams: "Exams & Results",
@@ -70,6 +103,8 @@ const MODULE_ACTIONS: Record<ModuleId, readonly ActionId[]> = {
   dashboard: ["view", "export"],
   students: ["view", "create", "edit", "delete", "export"],
   teachers: ["view", "create", "edit", "delete", "approve", "export"],
+  parents: ["view", "create", "edit", "delete", "export"],
+  academics: ["view"],
   attendance: ["view", "create", "edit", "approve", "export"],
   timetable: ["view", "create", "edit", "delete", "approve", "export"],
   exams: ["view", "create", "edit", "delete", "approve", "export"],
@@ -97,6 +132,11 @@ const LABELS: Partial<Record<Permission, string>> = {
   "fees.approve": "Approve refunds and discounts",
   "communication.create": "Send messages and notices",
   "communication.approve": "Approve messages",
+  "parents.view": "See parents and guardians",
+  "parents.create": "Add parents",
+  "parents.edit": "Change parents, links and notes",
+  "parents.delete": "Archive parents",
+  "parents.export": "Export the parent list",
   "users.view": "See user accounts",
   "users.create": "Add user accounts",
   "users.edit": "Change accounts and roles",
@@ -109,17 +149,28 @@ const LABELS: Partial<Record<Permission, string>> = {
 /** Where a rule narrows a permission (shown as a note in the matrix). */
 export const PERMISSION_NOTES: Partial<Record<Permission, string>> = {
   "exams.edit": "Until marks are locked",
+  "academics.curriculum.edit": "Changes during the year show their effect first",
+  "academics.syllabus.progress.update": "Teachers: their own sections and subjects",
   "fees.approve": "Never your own request",
+  "parents.view": "Class teachers: parents of their own class",
   "attendance.edit": "Today's register; older days need approval",
 };
 
 const SENSITIVE: ReadonlySet<Permission> = new Set<Permission>([
   "students.delete",
+  "academics.curriculum.edit",
   "teachers.delete",
   "exams.approve",
   "exams.edit-after-lock",
   "fees.delete",
   "fees.approve",
+  "parents.export",
+  "parents.contacts.view",
+  "parents.sensitive.view",
+  "parents.merge",
+  "parents.pickup.manage",
+  "parents.aid.review",
+  "parents.aid.approve",
   "users.view",
   "users.create",
   "users.edit",
@@ -154,6 +205,8 @@ function define(id: Permission, module: ModuleId, action: ActionId): PermissionD
 
 export const SPECIAL_PERMISSIONS: PermissionDef[] = [
   define("exams.edit-after-lock", "exams", "edit"),
+  ...ACADEMICS_PERMISSIONS.map(([id, label]) => ({ ...define(id, "academics", "edit"), label })),
+  ...PARENTS_PERMISSIONS.map(([id, label]) => ({ ...define(id, "parents", id === "parents.contacts.view" || id === "parents.sensitive.view" ? "view" : "edit"), label })),
   ...SETTINGS_PERMISSIONS.map(([id, label]) => ({ ...define(id, "settings", id.endsWith(".view") ? "view" : "edit"), label })),
   ...UTILITY_PERMISSIONS.map(([id, module, action, label]) => ({ ...define(id, module, action), label })),
 ];

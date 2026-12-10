@@ -33,9 +33,9 @@ export function SkeletonRect({ className }: { className?: string }) {
 /** Column-chart placeholder: bars of varied height along the baseline. */
 export function ChartSkeleton({ bars = 7, height = "h-52" }: { bars?: number; height?: string }) {
   return (
-    <div className={cn("flex items-end gap-4 px-2", height)} aria-hidden>
+    <div className={cn("flex items-end justify-around gap-3 px-2", height)} aria-hidden>
       {Array.from({ length: bars }, (_, i) => (
-        <Skeleton key={i} className="flex-1 rounded-pill" style={{ height: `${45 + ((i * 37) % 50)}%` }} />
+        <Skeleton key={i} className="max-w-8 flex-1 rounded-b-sm rounded-t-md" style={{ height: `${45 + ((i * 37) % 50)}%` }} />
       ))}
     </div>
   );

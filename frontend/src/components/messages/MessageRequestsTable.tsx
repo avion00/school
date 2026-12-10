@@ -50,18 +50,18 @@ export function MessageRequestsTable({
               <TableCell className="text-right">
                 {r.status === "pending" ? (
                   <div className="flex justify-end gap-1.5">
-                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px] text-emerald-600 hover:text-emerald-600" onClick={() => onApprove(r.id)}>
+                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[0.6875rem] text-emerald-600 hover:text-emerald-600" onClick={() => onApprove(r.id)}>
                       <Check className="h-3 w-3" /> Approve
                     </Button>
-                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px] text-destructive hover:text-destructive" onClick={() => onReject(r.id)}>
+                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[0.6875rem] text-destructive hover:text-destructive" onClick={() => onReject(r.id)}>
                       <X className="h-3 w-3" /> Reject
                     </Button>
-                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px]" onClick={() => onBlock(r.id)}>
+                    <Button variant="outline" size="sm" className="h-7 gap-1 text-[0.6875rem]" onClick={() => onBlock(r.id)}>
                       <Ban className="h-3 w-3" /> Block
                     </Button>
                   </div>
                 ) : (
-                  <span className="text-[11px] text-muted-foreground">No action needed</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">No action needed</span>
                 )}
               </TableCell>
             </TableRow>

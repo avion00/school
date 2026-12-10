@@ -59,17 +59,17 @@ export function HelpDeskToolbar({
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-border/60 bg-card p-3.5 shadow-elevated">
       <div className="flex flex-wrap items-center gap-2">
-        <Button variant="outline" size="sm" className="ml-auto h-8 gap-1.5 text-[12px]" disabled={isDefault}
+        <Button variant="outline" size="sm" className="ml-auto h-8 gap-1.5 text-[0.75rem]" disabled={isDefault}
           onClick={() => { onSearchChange(""); onFiltersChange(DEFAULT_TICKET_FILTERS); }}>
           <RotateCcw className="h-3.5 w-3.5" />
           Reset Filters
         </Button>
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]"
+        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
           onClick={() => toast.success(`Exported ${resultCount} ticket${resultCount === 1 ? "" : "s"} (CSV).`)}>
           <Download className="h-3.5 w-3.5" />
           Export
         </Button>
-        <Button size="sm" className="h-8 gap-1.5 text-[12px]" onClick={onNewTicket}>
+        <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={onNewTicket}>
           <Plus className="h-3.5 w-3.5" />
           New Ticket
         </Button>
@@ -107,7 +107,7 @@ export function HelpDeskToolbar({
           </>
         }
         trailing={
-          <span className="text-[11.5px] text-muted-foreground">
+          <span className="text-[0.71875rem] text-muted-foreground">
             {resultCount} ticket{resultCount === 1 ? "" : "s"}
           </span>
         }

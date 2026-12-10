@@ -37,6 +37,9 @@ import { fieldChanges } from "@/lib/audit/changes";
 import { emitNotification, resolveNotification } from "@/services/notify";
 import { toPeople } from "@/services/outbox";
 import { mockRequest, ServiceError } from "@/services/source";
+import { stampTenant } from "@/lib/tenancy/guard";
+import { academicsVersion, activeSections, classLevel, classNameOf, curriculumOf, operationalSections, resetAcademicsStore, sectionById as academicSection, shortOf, teachingSubjects } from "@/services/academicsStore";
+import { behindSections, sectionSyllabus } from "@/services/syllabusStore";
 import { getExamFacts, resetExamStore } from "@/services/examService";
 import { getTimetableFacts, resetTimetableStore } from "@/services/timetableService";
 import type {
@@ -47,6 +50,7 @@ import type {
   ChangeLog,
   CheckInMethod,
   ClassAssignment,
+  DepartmentId,
   Evaluation,
   Feedback,
   LeaveBalance,
@@ -115,6 +119,8 @@ interface Store {
   seq: number;
   /** `cells` with their weekly slots from the timetable, rebuilt when the timetable changes. */
   derived?: { stamp: number; cells: ClassAssignment[] };
+  /** The academic master version these sections, subjects and cells follow. */
+  academics: number;
 }
 
 let store: Store | null = null;
@@ -123,8 +129,36 @@ tenantState("teachers", { init: () => null as Store | null, save: () => store, l
 /** How often a waiting teacher "checks in" during the demo. */
 export const LIVE_CHECKIN_INTERVAL_MS = 20_000;
 
+/** Sections, subjects and the assignment grid follow the academic master (sections × curriculum). */
+function followAcademics(s: Store) {
+  const version = academicsVersion();
+  if (s.academics === version) return;
+  s.academics = version;
+  const seats = new Map(s.sections.map((x) => [x.id, x.students]));
+  const sections = operationalSections();
+  s.sections = sections.map((x) => {
+    const short = shortOf(x);
+    return { id: x.id, className: x.cls.name, section: x.name, short, label: `Class ${short}`, classOrder: x.cls.level, students: seats.get(x.id) ?? 0 };
+  });
+  s.subjects = teachingSubjects().map((x) => ({ id: x.id, name: x.shortName, department: (x.departmentId ?? "others") as DepartmentId, periodsPerWeek: curriculumOf(sections[0]?.classId ?? "").find((e) => e.subjectId === x.id)?.periodsPerWeek ?? 4 }));
+  const wanted = new Map(sections.flatMap((x) => curriculumOf(x.classId, x.streamId).map((e) => [`${x.id}:${e.subjectId}`, { sectionId: x.id, subjectId: e.subjectId, periodsPerWeek: e.periodsPerWeek }] as const)));
+  const kept = s.cells.filter((c) => wanted.has(c.id as `${string}:${string}`));
+  for (const c of kept) c.periodsPerWeek = wanted.get(c.id as `${string}:${string}`)!.periodsPerWeek;
+  const have = new Set(kept.map((c) => c.id));
+  const added: ClassAssignment[] = [...wanted].filter(([id]) => !have.has(id as ClassAssignment["id"])).map(([id, w]) => ({ id: id as ClassAssignment["id"], ...w, teacherId: null, slots: [] }));
+  stampTenant<object>(added, currentSchoolId());
+  s.cells = [...kept, ...added];
+  const live = new Set(s.sections.map((x) => x.id));
+  const all = new Set(activeSections().map((x) => x.id));
+  for (const t of s.teachers) if (t.classTeacherOf && !live.has(t.classTeacherOf) && !all.has(t.classTeacherOf)) t.classTeacherOf = null;
+  s.derived = undefined;
+}
+
 function db(): Store {
-  if (store) return store;
+  if (store) {
+    followAcademics(store);
+    return store;
+  }
   const seed = createTeacherSeed(new Date());
   store = {
     today: isoDay(new Date()),
@@ -146,13 +180,16 @@ function db(): Store {
     leaveUsedBase: seed.leaveUsedBase,
     marksApprovals: seed.marksApprovals,
     seq: 1,
+    academics: -1,
   };
+  followAcademics(store);
   return store;
 }
 
 /** Tests: start again from the seed. */
 export function resetTeacherStore() {
   store = null;
+  resetAcademicsStore();
   resetSequences(currentSchoolId(), "employee");
   // Stores built on the staff data start again too.
   resetTimetableStore();
@@ -184,7 +221,15 @@ const todayIso = () => isoDay(new Date());
 /* ── Small lookups ────────────────────────────────────────────────────── */
 
 const teacherById = (id: string) => db().teachers.find((t) => t.id === id);
-const sectionById = (id: string) => db().sections.find((s) => s.id === id);
+/** A teaching section, or any academic section (pre-primary class teachers). */
+const sectionById = (id: string): SectionRef | undefined => {
+  const found = db().sections.find((s) => s.id === id);
+  if (found) return found;
+  const x = academicSection(id);
+  if (!x) return undefined;
+  const short = shortOf(x);
+  return { id: x.id, className: classNameOf(x.classId), section: x.name, short, label: `Class ${short}`, classOrder: classLevel(x.classId), students: 0 };
+};
 const subjectById = (id: string) => db().subjects.find((s) => s.id === id);
 const activeTeachers = () => db().teachers.filter((t) => t.status === "active");
 const ref = (t: Teacher): PersonRef => ({ id: t.id, name: t.fullName, photoUrl: t.photoUrl });
@@ -611,15 +656,10 @@ function profile(id: string): TeacherProfile | null {
         };
       })
       .sort((a, b) => a.sectionShort.localeCompare(b.sectionShort, undefined, { numeric: true })),
-    syllabus: own.map((c) => {
-      const row = s.syllabus.find((x) => x.cellId === c.id);
-      return {
-        sectionId: c.sectionId,
-        sectionShort: sectionById(c.sectionId)?.short ?? "",
-        subjectName: subjectById(c.subjectId)?.name ?? "",
-        percent: row?.percent ?? 0,
-        expected: row?.expected ?? 0,
-      };
+    // The same figures as Academics › Syllabus; subjects without chapters are left out.
+    syllabus: own.flatMap((c) => {
+      const row = sectionSyllabus(c.sectionId, c.subjectId);
+      return row ? [{ sectionId: c.sectionId, subjectId: c.subjectId, sectionShort: sectionById(c.sectionId)?.short ?? "", subjectName: subjectById(c.subjectId)?.name ?? "", percent: row.actual, expected: row.expected }] : [];
     }),
     activity: s.activity[t.id] ?? [],
     attendanceMonth: {
@@ -798,6 +838,29 @@ async function write<T>(change: () => T): Promise<T> {
   return here(change);
 }
 
+/**
+ * Gives a section its class teacher (Academics). The teacher record is the only
+ * copy, so the teacher profile and the class pages can't disagree.
+ */
+export function setClassTeacher(sectionId: string, teacherId: string | null): { before: string | null; after: string | null } {
+  const s = db();
+  const previous = s.teachers.find((t) => t.classTeacherOf === sectionId) ?? null;
+  const next = teacherId ? requireTeacher(teacherId) : null;
+  if (previous?.id === next?.id) return { before: previous?.fullName ?? null, after: next?.fullName ?? null };
+  const short = sectionById(sectionId)?.short ?? sectionId;
+  if (previous) {
+    previous.classTeacherOf = null;
+    logChange(previous.id, `No longer class teacher of ${short}`);
+  }
+  if (next) {
+    next.classTeacherOf = sectionId;
+    logChange(next.id, `Class teacher of ${short}`);
+  }
+  s.derived = undefined;
+  emitAccessEvent({ type: "class-teachers-changed" });
+  return { before: previous?.fullName ?? null, after: next?.fullName ?? null };
+}
+
 function logChange(teacherId: string, summary: string, by: string = seedProfile().principal.name) {
   db().changes.unshift({ id: nextId("ch"), teacherId, summary, by, at: new Date().toISOString() });
 }
@@ -903,10 +966,10 @@ export function getAutomationFacts() {
   const loads = workloadMap();
   const active = activeTeachers();
   const openSubs = tt().substitutions(date).filter((x) => !x.substituteId);
-  const behind = s.syllabus
-    .map((row) => ({ row, cell: s.cells.find((c) => c.id === row.cellId) }))
-    .filter((x) => x.cell?.teacherId)
-    .sort((a, b) => a.row.percent - a.row.expected - (b.row.percent - b.row.expected))[0];
+  const behind = behindSections()
+    .sort((a, b) => a.actual - a.expected - (b.actual - b.expected))
+    .map((row) => ({ row, cell: s.cells.find((c) => c.sectionId === row.sectionId && c.subjectId === row.subjectId) }))
+    .find((x) => x.cell?.teacherId);
   const overloaded = active
     .map((t) => ({ t, w: loads.get(t.id) ?? { used: 0, limit: t.maxPeriods } }))
     .filter((x) => x.w.used > x.w.limit)
@@ -932,7 +995,7 @@ export function getAutomationFacts() {
       ? {
           section: sectionById(behind.cell.sectionId)?.className ?? "",
           subject: subjectById(behind.cell.subjectId)?.name ?? "",
-          gap: behind.row.expected - behind.row.percent,
+          gap: behind.row.expected - behind.row.actual,
           teacherId: behind.cell.teacherId ?? "",
           teacherName: teacherById(behind.cell.teacherId ?? "")?.fullName ?? "",
         }
@@ -985,7 +1048,7 @@ export function getStaffFacts() {
           partTime: t.employmentType === "part-time",
           classTeacherOf: t.classTeacherOf,
         })),
-        sections: st.sections.map((x) => ({ id: x.id, classId: `c${x.classOrder}`, name: x.label, grade: x.classOrder, short: x.short, className: x.className, section: x.section })),
+        sections: st.sections.map((x) => ({ id: x.id, classId: x.id.slice(0, x.id.lastIndexOf("-")), name: x.label, grade: x.classOrder, short: x.short, className: x.className, section: x.section })),
         subjects: st.subjects.map((x) => ({ id: x.id, name: x.name, department: x.department as string, periodsPerWeek: x.periodsPerWeek })),
         assignments: st.cells.map((c) => ({ sectionId: c.sectionId, subjectId: c.subjectId, teacherId: c.teacherId, periodsPerWeek: c.periodsPerWeek })),
         approvedLeaves: st.leaves.filter((l) => l.status === "approved").map((l) => ({ id: l.id, teacherId: l.teacherId, from: l.from, to: l.to, type: l.type })),

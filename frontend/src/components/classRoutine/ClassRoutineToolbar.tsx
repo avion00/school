@@ -87,7 +87,7 @@ export function ClassRoutineToolbar({ filters, onChange, onClear, onAdd, onPrint
             Clear
           </Button>
         )}
-        <span className="ml-auto shrink-0 text-[11px] text-muted-foreground">{resultCount} entries</span>
+        <span className="ml-auto shrink-0 text-[0.6875rem] text-muted-foreground">{resultCount} entries</span>
       </div>
     </div>
   );

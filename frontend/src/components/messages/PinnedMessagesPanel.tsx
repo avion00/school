@@ -7,7 +7,7 @@ export function PinnedMessagesPanel({ messages, onJumpTo }: { messages: ChatMess
   const pinned = messages.filter((m) => m.pinned && !m.deleted);
 
   if (pinned.length === 0) {
-    return <p className="py-4 text-center text-[12px] text-muted-foreground">No pinned messages.</p>;
+    return <p className="py-4 text-center text-[0.75rem] text-muted-foreground">No pinned messages.</p>;
   }
 
   return (
@@ -22,8 +22,8 @@ export function PinnedMessagesPanel({ messages, onJumpTo }: { messages: ChatMess
           >
             <Pin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" />
             <div className="min-w-0">
-              <p className="text-[11.5px] font-medium text-foreground">{sender?.name ?? "Unknown"}</p>
-              <p className="truncate text-[12px] text-muted-foreground">{m.body || (m.attachments[0]?.name ?? "Attachment")}</p>
+              <p className="text-[0.71875rem] font-medium text-foreground">{sender?.name ?? "Unknown"}</p>
+              <p className="truncate text-[0.75rem] text-muted-foreground">{m.body || (m.attachments[0]?.name ?? "Attachment")}</p>
             </div>
           </button>
         );

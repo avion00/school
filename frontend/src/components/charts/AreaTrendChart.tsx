@@ -119,6 +119,7 @@ export function AreaTrendChart<T extends Record<string, string | number | boolea
                 activeDot={{ r: 5, strokeWidth: 2, className: "stroke-surface" }}
                 connectNulls
                 isAnimationActive={!reduce}
+                animationDuration={700}
               />
             ))}
           </ComposedChart>

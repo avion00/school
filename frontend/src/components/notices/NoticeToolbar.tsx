@@ -82,15 +82,15 @@ export function NoticeToolbar({ filters, onChange, onClear, total, filtered }: P
             {/* Date range */}
             <input type="date" value={filters.dateFrom} onChange={(e) => set("dateFrom", e.target.value)}
               title="Published from"
-              className="h-11 rounded-xl border border-neutral-200 bg-white px-2.5 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring dark:border-neutral-800 dark:bg-neutral-950" />
-            <span className="text-[11px] text-muted-foreground">to</span>
+              className="h-11 rounded-xl border border-neutral-200 bg-white px-2.5 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring dark:border-neutral-800 dark:bg-neutral-950" />
+            <span className="text-[0.6875rem] text-muted-foreground">to</span>
             <input type="date" value={filters.dateTo} onChange={(e) => set("dateTo", e.target.value)}
               title="Published to"
-              className="h-11 rounded-xl border border-neutral-200 bg-white px-2.5 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring dark:border-neutral-800 dark:bg-neutral-950" />
+              className="h-11 rounded-xl border border-neutral-200 bg-white px-2.5 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-2 focus:ring-ring dark:border-neutral-800 dark:bg-neutral-950" />
           </>
         }
         trailing={hasPermission("notice.manage") ? (
-          <Button size="sm" className="h-9 gap-1.5 text-[12px]" onClick={() => navigate("/notices/new")}>
+          <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" onClick={() => navigate("/notices/new")}>
             <Plus className="h-3.5 w-3.5" />Create Notice
           </Button>
         ) : undefined}
@@ -98,7 +98,7 @@ export function NoticeToolbar({ filters, onChange, onClear, total, filtered }: P
 
       {/* Result count */}
       {hasFilter(filters) && (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[0.6875rem] text-muted-foreground">
           Showing {filtered} of {total} notices
         </p>
       )}

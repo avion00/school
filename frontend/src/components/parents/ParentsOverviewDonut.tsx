@@ -23,7 +23,7 @@ export function ParentsOverviewDonut({ stats }: { stats: ParentStats }) {
     <Reveal className="h-full">
       <Card className="h-full rounded-2xl border-border/60 shadow-elevated">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="font-display text-[15px] font-semibold">Parents Overview</CardTitle>
+          <CardTitle className="font-display text-[0.9375rem] font-semibold">Parents Overview</CardTitle>
         </CardHeader>
         <CardContent className="flex flex-col items-center gap-5 sm:flex-row">
           <div className="relative h-[168px] w-[168px] shrink-0">
@@ -39,6 +39,7 @@ export function ParentsOverviewDonut({ stats }: { stats: ParentStats }) {
                   strokeWidth={2}
                   stroke="hsl(var(--card))"
                   isAnimationActive
+                  animationDuration={700}
                 >
                   {byRelation.map((d) => (
                     <Cell key={d.label} fill={d.color} />
@@ -49,13 +50,13 @@ export function ParentsOverviewDonut({ stats }: { stats: ParentStats }) {
             </ResponsiveContainer>
             <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
               <p className="font-display text-2xl font-bold tabular-nums tracking-tight text-foreground">{total}</p>
-              <p className="text-[10.5px] text-muted-foreground">Total Parents</p>
+              <p className="text-[0.65625rem] text-muted-foreground">Total Parents</p>
             </div>
           </div>
 
           <div className="w-full flex-1 space-y-3">
             {byRelation.map((d) => (
-              <div key={d.label} className="flex items-center justify-between gap-2 text-[13px]">
+              <div key={d.label} className="flex items-center justify-between gap-2 text-[0.8125rem]">
                 <span className="flex min-w-0 items-center gap-2">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: d.color }} />
                   <span className="truncate font-medium text-foreground">{d.label}</span>

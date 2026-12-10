@@ -34,16 +34,16 @@ export function VendorsTable({
 }) {
   const money = useMoney();
   const columns: PremiumDataTableColumn<Vendor>[] = [
-    { key: "vendorId", header: "Vendor ID", width: "w-[120px]", sortable: true, render: (v) => <span className="font-mono text-[12px] font-medium text-foreground">{v.vendorId}</span> },
-    { key: "vendorName", header: "Vendor Name", width: "w-[190px]", sortable: true, render: (v) => <span className="text-[12.5px] font-medium text-foreground">{v.vendorName}</span> },
-    { key: "category", header: "Category", width: "w-[150px]", sortable: true, render: (v) => <span className="text-[12px] text-muted-foreground">{v.category}</span> },
-    { key: "contactPerson", header: "Contact Person", width: "w-[140px]", render: (v) => <span className="text-[12px] text-muted-foreground">{v.contactPerson}</span> },
-    { key: "phone", header: "Phone", width: "w-[130px]", render: (v) => <span className="whitespace-nowrap text-[12px] text-muted-foreground">{v.phone}</span> },
-    { key: "email", header: "Email", render: (v) => <span className="text-[12px] text-muted-foreground">{v.email}</span> },
-    { key: "totalPurchases", header: "Total Purchases", width: "w-[130px]", sortable: true, render: (v) => <span className="text-[12.5px] font-medium tabular-nums text-foreground">{money(v.totalPurchases)}</span> },
+    { key: "vendorId", header: "Vendor ID", width: "w-[120px]", sortable: true, render: (v) => <span className="font-mono text-[0.75rem] font-medium text-foreground">{v.vendorId}</span> },
+    { key: "vendorName", header: "Vendor Name", width: "w-[190px]", sortable: true, render: (v) => <span className="text-[0.78125rem] font-medium text-foreground">{v.vendorName}</span> },
+    { key: "category", header: "Category", width: "w-[150px]", sortable: true, render: (v) => <span className="text-[0.75rem] text-muted-foreground">{v.category}</span> },
+    { key: "contactPerson", header: "Contact Person", width: "w-[140px]", render: (v) => <span className="text-[0.75rem] text-muted-foreground">{v.contactPerson}</span> },
+    { key: "phone", header: "Phone", width: "w-[130px]", render: (v) => <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">{v.phone}</span> },
+    { key: "email", header: "Email", render: (v) => <span className="text-[0.75rem] text-muted-foreground">{v.email}</span> },
+    { key: "totalPurchases", header: "Total Purchases", width: "w-[130px]", sortable: true, render: (v) => <span className="text-[0.78125rem] font-medium tabular-nums text-foreground">{money(v.totalPurchases)}</span> },
     {
       key: "outstandingBalance", header: "Outstanding", width: "w-[110px]", sortable: true, render: (v) => (
-        <span className={`text-[12.5px] font-medium tabular-nums ${v.outstandingBalance > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>
+        <span className={`text-[0.78125rem] font-medium tabular-nums ${v.outstandingBalance > 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"}`}>
           {money(v.outstandingBalance)}
         </span>
       ),

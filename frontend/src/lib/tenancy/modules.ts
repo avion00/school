@@ -17,7 +17,7 @@ export const NOT_IN_PLAN_MESSAGE = "Not included in your school's plan — conta
 /** Route prefix → module. Longer prefixes first. Unlisted routes are utilities (always on). */
 const ROUTE_MODULES: [prefix: string, module: ModuleKey][] = [
   ["/dashboard", "dashboard"],
-  ["/students", "students"], ["/parents", "students"], ["/classes", "students"], ["/subjects", "students"],
+  ["/students", "students"], ["/parents", "students"], ["/classes", "students"], ["/subjects", "students"], ["/academics", "students"],
   ["/teachers", "teachers"],
   ["/attendance", "attendance"],
   ["/timetable", "timetable"], ["/class-routine", "timetable"],

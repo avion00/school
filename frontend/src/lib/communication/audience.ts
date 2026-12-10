@@ -12,6 +12,10 @@ export interface DirectoryStudent {
   hasDues: boolean;
   absentToday: boolean;
   route: string | null;
+  houseId?: string | null;
+  streamId?: string | null;
+  /** Optional subjects chosen. */
+  optionalSubjectIds?: string[];
 }
 
 export interface Directory {
@@ -20,6 +24,8 @@ export interface Directory {
   students: DirectoryStudent[];
   /** Department per teacher contact id. */
   departments?: Record<string, string>;
+  /** Members of each parent group ("volunteers", "volunteers:Cooking", "aid-recipients", …); read only when a rule asks. */
+  parentGroups?: () => Record<string, string[]>;
 }
 
 function studentTest(rule: AudienceRule): ((s: DirectoryStudent) => boolean) | null {
@@ -34,6 +40,12 @@ function studentTest(rule: AudienceRule): ((s: DirectoryStudent) => boolean) | n
       return (s) => s.absentToday;
     case "transport":
       return (s) => s.route === rule.route;
+    case "house":
+      return (s) => s.houseId === rule.houseId;
+    case "stream":
+      return (s) => s.streamId === rule.streamId;
+    case "optional":
+      return (s) => (rule.grade === null || s.grade === rule.grade) && !!s.optionalSubjectIds?.includes(rule.subjectId);
     default:
       return null;
   }
@@ -43,16 +55,18 @@ function studentTest(rule: AudienceRule): ((s: DirectoryStudent) => boolean) | n
 const roleOf = (rule: AudienceRule) => ("role" in rule ? rule.role : "parents");
 
 /** How many of this contact's children (or themself) a rule matches; 0 = not in it. */
-function matchCount(rule: AudienceRule, contact: Contact, students: Map<string, DirectoryStudent>, departments: Record<string, string>): number {
+function matchCount(rule: AudienceRule, contact: Contact, students: Map<string, DirectoryStudent>, departments: Record<string, string>, groups: () => Record<string, string[]>): number {
   switch (rule.kind) {
     case "people":
       return rule.ids.includes(contact.id) ? 1 : 0;
+    case "parent-group":
+      return (groups()[rule.skill ? `${rule.group}:${rule.skill}` : rule.group] ?? []).includes(contact.id) ? 1 : 0;
     case "role":
-      return contact.role === rule.role ? 1 : 0;
+      return contact.role === rule.role && !contact.secondary ? 1 : 0;
     case "department":
       return contact.role === "teachers" && departments[contact.id] === rule.department ? 1 : 0;
     default: {
-      if (contact.role !== roleOf(rule)) return 0;
+      if (contact.role !== roleOf(rule) || contact.secondary) return 0;
       const test = studentTest(rule);
       if (!test) return 0;
       return contact.studentIds.filter((id) => {
@@ -74,11 +88,13 @@ export interface ResolvedAudience {
 export function resolveAudience(audience: Pick<Audience, "rules">, dir: Directory, channels: Channel[] = []): ResolvedAudience {
   const students = new Map(dir.students.map((s) => [s.id, s]));
   const departments = dir.departments ?? {};
+  let cached: Record<string, string[]> | null = null;
+  const groups = () => (cached ??= dir.parentGroups?.() ?? {});
   const byId = new Map<string, Contact>();
   let matched = 0;
   for (const rule of audience.rules) {
     for (const c of dir.contacts) {
-      const n = matchCount(rule, c, students, departments);
+      const n = matchCount(rule, c, students, departments, groups);
       if (!n) continue;
       matched += n;
       byId.set(c.id, c);
@@ -112,8 +128,15 @@ export function ruleLabel(rule: AudienceRule, sectionLabel: (id: string) => stri
       return "Absent today's parents";
     case "transport":
       return `Transport · ${rule.route}`;
+    case "house":
+    case "stream":
+      return `${cap(rule.role)} · ${rule.name}`;
+    case "optional":
+      return `${cap(rule.role)} · ${rule.name}${rule.grade === null ? "" : ` · Class ${rule.grade}`}`;
     case "people":
       return rule.ids.length === 1 ? "1 person" : `${rule.ids.length} people`;
+    case "parent-group":
+      return rule.group === "volunteers" ? (rule.skill ? `Volunteers · ${rule.skill}` : "All volunteers") : rule.group === "aid-recipients" ? "Aid recipients (internal)" : "Parents with appointments tomorrow";
   }
 }
 

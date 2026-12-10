@@ -40,7 +40,7 @@ export function BulkTicketActions({
         align="start"
         width="w-52"
         trigger={
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]">
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]">
             <UserPlus className="h-3.5 w-3.5" />
             Assign Selected
           </Button>
@@ -53,21 +53,21 @@ export function BulkTicketActions({
 
       <PremiumDropdownMenu
         align="start"
-        trigger={<Button variant="outline" size="sm" className="h-8 text-[12px]">Change Priority</Button>}
+        trigger={<Button variant="outline" size="sm" className="h-8 text-[0.75rem]">Change Priority</Button>}
         items={PRIORITY_OPTIONS.map((p) => ({ label: p, onClick: () => onBulkPriority(p) }))}
       />
 
       <PremiumDropdownMenu
         align="start"
-        trigger={<Button variant="outline" size="sm" className="h-8 text-[12px]">Change Status</Button>}
+        trigger={<Button variant="outline" size="sm" className="h-8 text-[0.75rem]">Change Status</Button>}
         items={STATUS_OPTIONS.map((s) => ({ label: s, onClick: () => onBulkStatus(s) }))}
       />
 
-      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]" onClick={onBulkClose}>
+      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={onBulkClose}>
         <Lock className="h-3.5 w-3.5" />
         Close Selected
       </Button>
-      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]"
+      <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
         onClick={() => { console.log("Export selected tickets:", selectedIds); toast.success(`Exported ${count} ticket${count === 1 ? "" : "s"}.`); }}>
         <Download className="h-3.5 w-3.5" />
         Export Selected

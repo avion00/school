@@ -86,7 +86,7 @@ describe("navigation", () => {
     expect(activeHref("/finance/payments/42", all)).toBe("/finance/payments");
     expect(activeHref("/settings/security", all)).toBe("/settings");
     expect(activeHref("/settings", all)).toBe("/settings");
-    expect(activeHref("/students/7/edit", all)).toBe("/students");
+    expect(activeHref("/students/7/edit", all)).toBe("/students/list");
     expect(activeHref("/nowhere", all)).toBeNull();
   });
 });

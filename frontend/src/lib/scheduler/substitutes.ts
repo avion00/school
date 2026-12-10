@@ -34,7 +34,13 @@ export function findSubstitutes(req: SubstituteRequest, ctx: SchedulerContext, s
   const names = namesOf(ctx);
   const subject = names.subject(req.subjectId);
   const teachesSubject = new Set(ctx.assignments.filter((a) => a.subjectId === req.subjectId && a.teacherId).map((a) => a.teacherId as string));
-  const busy = new Set(state.lessons.filter((l) => l.day === req.day && l.slotId === req.slotId && l.teacherId).map((l) => l.teacherId as string));
+  // Co-teachers of a parallel block (optional subjects) are busy too.
+  const busy = new Set(
+    state.lessons
+      .filter((l) => l.day === req.day && l.slotId === req.slotId)
+      .flatMap((l) => [l.teacherId, ...(l.parallel?.map((p) => p.teacherId) ?? [])])
+      .filter((t): t is string => Boolean(t)),
+  );
   const loadToday = new Map<string, number>();
   for (const l of state.lessons) if (l.day === req.day && l.teacherId) loadToday.set(l.teacherId, (loadToday.get(l.teacherId) ?? 0) + 1);
   for (const [id, slots] of state.covering) loadToday.set(id, (loadToday.get(id) ?? 0) + slots.size);

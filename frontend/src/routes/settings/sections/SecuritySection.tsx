@@ -324,7 +324,7 @@ function SignInsCard({ rows }: { rows: LoginEvent[] }) {
   return (
     <div data-setting="security.signins" className="setting-row relative">
       <Card title="Recent sign-ins" icon={History} subtitle="Last 20">
-        <DataTable empty={{ title: "No sign-ins yet", description: "Your sign-ins appear here." }} caption="Your recent sign-ins" columns={columns} rows={rows} rowKey={(r) => r.id} density="compact" cardsOnPhone />
+        <DataTable empty={{ title: "No sign-ins yet", description: "Your sign-ins appear here." }} caption="Your recent sign-ins" columns={columns} rows={rows} rowKey={(r) => r.id} density="compact" cardsOnPhone pageSize={8} />
       </Card>
     </div>
   );

@@ -8,6 +8,8 @@
 import { isoDay, shift } from "@/lib/dates";
 import { currentSchoolId } from "@/lib/tenancy/context";
 import { stampTenant } from "@/lib/tenancy/guard";
+import { levelOfClassId } from "@/lib/academics/levels";
+import { academicSeed, CORE_SUBJECT_IDS } from "@/mocks/academics";
 import { seedProfile } from "@/mocks/schools";
 import { toMinutes } from "@/lib/attendance";
 import { DEFAULT_MAX_PERIODS, DEPARTMENT_SUBJECTS, weekdayOf } from "@/lib/teachers";
@@ -61,42 +63,46 @@ const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2
 
 /* ── Reference structure ──────────────────────────────────────────────── */
 
-export const MOCK_SUBJECTS: SubjectRef[] = [
-  { id: "math", name: "Math", department: "mathematics", periodsPerWeek: 6 },
-  { id: "science", name: "Science", department: "science", periodsPerWeek: 6 },
-  { id: "english", name: "English", department: "english", periodsPerWeek: 6 },
-  { id: "nepali", name: "Nepali", department: "nepali", periodsPerWeek: 5 },
-  { id: "social", name: "Social", department: "social", periodsPerWeek: 5 },
-  { id: "computer", name: "Computer", department: "computer", periodsPerWeek: 4 },
-  { id: "hpe", name: "Health & PE", department: "others", periodsPerWeek: 4 },
-];
+/** The core subjects (the matrix columns the seed assigns), from the academic seed. */
+export const mockSubjects = (): SubjectRef[] => {
+  const seed = academicSeed();
+  return CORE_SUBJECT_IDS.map((id) => {
+    const subject = seed.subjects.find((s) => s.id === id)!;
+    const periods = seed.curriculum.find((e) => e.subjectId === id && levelOfClassId(e.classId) >= 1)?.periodsPerWeek ?? 4;
+    return { id, name: subject.shortName, department: subject.departmentId as DepartmentId, periodsPerWeek: periods };
+  });
+};
+
+/** The same core subjects for every school (for pure helpers and tests). */
+export const MOCK_SUBJECTS: SubjectRef[] = mockSubjects();
 
 const SECTION_LETTERS = ["A", "B", "C"] as const;
 
 const sectionsBySchool = new Map<string, SectionRef[]>();
 
-/** The current school's sections, as the Teacher module sees them. */
+/** The current school's daily-operations sections, as the Teacher module sees them. */
 export function mockSections(): SectionRef[] {
   const id = currentSchoolId();
   let list = sectionsBySchool.get(id);
   if (!list) {
     const school = seedProfile();
-    const letters = school.sectionLetters;
-    const each = Math.floor(school.students / (10 * letters.length));
-    list = Array.from({ length: 10 }, (_, i) =>
-      letters.map((letter) => {
-        const rand = rngFor(`section:${i + 1}${letter}`);
-        return {
-          id: `c${i + 1}-${letter}`,
-          className: `Class ${i + 1}`,
-          section: letter,
-          short: `${i + 1}${letter}`,
-          label: `Class ${i + 1}${letter}`,
-          classOrder: i + 1,
-          students: school.pinned ? between(rand, 22, 30) : each,
-        };
-      }),
-    ).flat();
+    const seed = academicSeed();
+    const classes = new Map(seed.classes.filter((c) => c.dailyOps).map((c) => [c.id, c]));
+    const sections = seed.sections.filter((s) => classes.has(s.classId));
+    const each = Math.floor(school.students / Math.max(1, sections.length));
+    list = sections.map((s) => {
+      const level = classes.get(s.classId)!.level;
+      const rand = rngFor(`section:${level}${s.name}`);
+      return {
+        id: s.id,
+        className: `Class ${level}`,
+        section: s.name,
+        short: `${level}${s.name}`,
+        label: `Class ${level}${s.name}`,
+        classOrder: level,
+        students: school.pinned ? between(rand, 22, 30) : each,
+      };
+    });
     stampTenant(list, id);
     sectionsBySchool.set(id, list);
   }
@@ -265,8 +271,9 @@ function buildAssignments(teachers: Teacher[]): ClassAssignment[] {
   // Who teaches what (and how many periods). The timetable decides when; `slots` is filled from it.
   const sections = mockSections();
   const order = [...sections.filter((s) => s.classOrder >= 6), ...sections.filter((s) => s.classOrder < 6)];
+  const subjects = mockSubjects();
   order.forEach((section) => {
-    for (const subject of MOCK_SUBJECTS) {
+    for (const subject of subjects) {
       const cell: ClassAssignment = {
         id: `${section.id}:${subject.id}`,
         sectionId: section.id,
@@ -293,6 +300,19 @@ function buildAssignments(teachers: Teacher[]): ClassAssignment[] {
     const teaching = load.get(t.id) ?? 0;
     const target = TARGET_OVERRIDE[t.fullName] ?? between(dutyRand, 18, 29);
     t.dutyPeriods = Math.max(2, target - teaching);
+  }
+
+  // Optional Math (parallel with Computer): mathematics teachers take it in place of duties, so totals hold.
+  for (const entry of academicSeed().curriculum.filter((e) => e.subjectId === "optmath")) {
+    for (const section of sections.filter((s) => s.id.startsWith(`${entry.classId}-`))) {
+      const chosen = active
+        .filter((t) => t.department === "mathematics")
+        .sort((a, b) => b.dutyPeriods - a.dutyPeriods || (load.get(a.id) ?? 0) - (load.get(b.id) ?? 0))[0];
+      cells.push({ id: `${section.id}:optmath`, sectionId: section.id, subjectId: "optmath", teacherId: chosen?.id ?? null, periodsPerWeek: entry.periodsPerWeek, slots: [] });
+      if (!chosen) continue;
+      load.set(chosen.id, (load.get(chosen.id) ?? 0) + entry.periodsPerWeek);
+      chosen.dutyPeriods = Math.max(0, chosen.dutyPeriods - entry.periodsPerWeek);
+    }
   }
 
   // Class teachers: the first assigned teacher of each section's first subject.
@@ -596,7 +616,7 @@ export function createTeacherSeed(today = new Date()): TeacherSeed {
   const day = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12);
   if (seedProfile().empty) {
     return {
-      teachers: [], sections: mockSections(), subjects: MOCK_SUBJECTS.filter((s) => seedProfile().templates?.subjectIds.includes(s.id) ?? true), cells: [], attendance: [], pendingCheckins: [], leaves: [],
+      teachers: [], sections: mockSections(), subjects: mockSubjects().filter((s) => seedProfile().templates?.subjectIds.includes(s.id) ?? true), cells: [], attendance: [], pendingCheckins: [], leaves: [],
       scores: { term1: {}, term2: {}, year: {}, lastYear: {} }, feedback: [], syllabus: [], changes: [], activity: {}, leaveUsedBase: {}, marksApprovals: 0,
     };
   }
@@ -613,7 +633,7 @@ export function createTeacherSeed(today = new Date()): TeacherSeed {
   const seed: TeacherSeed = {
     teachers,
     sections: mockSections(),
-    subjects: MOCK_SUBJECTS,
+    subjects: mockSubjects(),
     cells,
     attendance: records,
     pendingCheckins: pending,

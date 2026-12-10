@@ -1,4 +1,4 @@
-import { ArrowRight, Award, BarChart3, CalendarCheck2, CheckCircle2, ExternalLink, IndianRupee, MoreHorizontal, RefreshCw, UserPlus, Users, Zap } from "lucide-react";
+import { ArrowRight, BarChart3, ExternalLink, IndianRupee, MoreHorizontal, RefreshCw, UserPlus, Zap } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import type { UseQueryResult } from "@tanstack/react-query";
 
@@ -13,7 +13,8 @@ import { GaugePanel, GaugeSkeleton } from "@/components/ui/GaugeCard";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { ChartSkeleton } from "@/components/ui/skeleton";
 import { StaggerItem } from "@/components/ui/Stagger";
-import { StatusChip } from "@/components/ui/StatusChip";
+import { StatusChip, TrendChip } from "@/components/ui/StatusChip";
+import { AvatarGroup } from "@/components/ui/avatar-group";
 import { ActivityList, TimelineSkeleton } from "@/components/ui/Timeline";
 import { formatCount, formatPercent, timeAgo } from "@/lib/format";
 import type { StudentOverview } from "@/types/student";
@@ -32,7 +33,7 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
   return (
     <AsyncContent
       query={query}
-      skeleton={<div className={grid}>{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} tile />)}</div>}
+      skeleton={<div className={grid}>{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} />)}</div>}
       frame={(n) => <Card className="p-card">{n}</Card>}
       empty={{ title: "No students yet", description: "Add or import students to see the overview." }}
     >
@@ -40,21 +41,22 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
         <div className={grid}>
           <StaggerItem>
             <KpiCard
-              label="Total Students" icon={Users} iconStyle="tile" value={o.total} format={formatCount}
+              highlighted label="Total Students" value={o.total} format={formatCount}
               trend={trendOf(o.totalChangePct, "from last year")} sparkline={o.totalTrend} sparklineArea
               arrow={{ label: "Open all students", to: "/students/list" }}
             />
           </StaggerItem>
           <StaggerItem>
             <KpiCard
-              label="New Admissions" icon={CheckCircle2} iconStyle="tile" value={o.newAdmissions} format={formatCount}
-              trend={trendOf(o.newAdmissionsChangePct, "this month")} sparkline={o.newAdmissionsTrend} sparklineArea
+              label="New Admissions" value={o.newAdmissions} format={formatCount}
+              sparkline={o.newAdmissionsTrend} sparklineArea
+              footer={<NewAdmissionsFooter o={o} />}
               arrow={{ label: "Open new admissions", to: "/students/list?tab=new" }}
             />
           </StaggerItem>
           <StaggerItem>
             <KpiCard
-              label="Attendance Rate" icon={CalendarCheck2} iconStyle="tile" value={o.attendanceRate ?? "—"} format={(n) => formatPercent(n)}
+              label="Attendance Rate" value={o.attendanceRate ?? "—"} format={(n) => formatPercent(n)}
               trend={trendOf(o.attendanceChangePct, "this week")}
               aside={o.attendanceRate !== null ? <RingChart value={o.attendanceRate} label={`Attendance ${formatPercent(o.attendanceRate)}`} className="h-14 w-14" /> : undefined}
               arrow={{ label: "Open attendance", to: "/attendance" }}
@@ -62,13 +64,13 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
           </StaggerItem>
           <StaggerItem>
             <KpiCard
-              label="Top Student" icon={Award} iconStyle="tile" valueSize="md" value={o.topStudent?.name ?? "—"}
+              label="Top Student" valueSize="md" value={o.topStudent?.name ?? "—"}
               footer={o.topStudent && (
                 <p className="text-body text-fg">
                   <span className="font-semibold text-primary">{formatPercent(o.topStudent.scorePct)}</span> ({o.topStudent.className})
                 </p>
               )}
-              aside={o.topStudent ? <PersonAvatar name={o.topStudent.name} src={o.topStudent.photoUrl} size="xl" /> : undefined}
+              aside={o.topStudent ? <PersonAvatar name={o.topStudent.name} src={o.topStudent.photoUrl} size="lg" /> : undefined}
               arrow={o.topStudent ? { label: `Open ${o.topStudent.name}`, to: `/students/${o.topStudent.id}` } : undefined}
             />
           </StaggerItem>
@@ -78,11 +80,26 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
   );
 }
 
+/** The month's trend, and the newest students' faces when there are any. */
+function NewAdmissionsFooter({ o }: { o: StudentOverview }) {
+  const trend = trendOf(o.newAdmissionsChangePct, "this month");
+  const faces = o.newAdmissions > 0 ? o.newStudents : [];
+  if (!trend && !faces.length) return null;
+  return (
+    <div className="flex items-center justify-between gap-3">
+      {trend ? <TrendChip {...trend} /> : <span />}
+      {faces.length > 0 && (
+        <AvatarGroup items={faces.map((s) => ({ id: s.id, name: s.name, imageUrl: s.photoUrl ?? undefined }))} size="xs" maxVisible={3} />
+      )}
+    </div>
+  );
+}
+
 /** Average attendance per class with the best class marked "Top". */
 export function ClassStrengthCard({ query }: { query: OverviewQuery }) {
   return (
     <Card
-      title="Class-wise Strength" icon={BarChart3} iconStyle="tile" className="h-full"
+      title="Class-wise Strength" icon={BarChart3} className="h-full"
       actions={<Link to="/students/list" className={linkClass}>View Details <ArrowRight className="h-4 w-4" aria-hidden /></Link>}
     >
       <AsyncContent
@@ -110,7 +127,7 @@ export function HubActivityCard({ query }: { query: OverviewQuery }) {
   const navigate = useNavigate();
   return (
     <Card
-      title="Recent Activities" icon={Zap} iconStyle="tile" className="h-full"
+      title="Recent Activities" icon={Zap} className="h-full"
       actions={
         <CardMenu
           label="Activity options"

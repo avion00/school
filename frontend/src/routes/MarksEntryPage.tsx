@@ -21,7 +21,7 @@ export function MarksEntryPage() {
       {/* Header */}
       <Reveal>
         <h1 className="text-2xl font-bold text-foreground">Marks Entry</h1>
-        <p className="text-[13px] text-muted-foreground mt-0.5">
+        <p className="text-[0.8125rem] text-muted-foreground mt-0.5">
           Select an exam, class, and subject to enter student marks
         </p>
       </Reveal>
@@ -30,12 +30,12 @@ export function MarksEntryPage() {
       <PremiumCard className="p-5">
         <div className="flex items-center gap-2 mb-4">
           <PenLine className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-[13px] font-semibold text-foreground">Select Paper</h2>
+          <h2 className="text-[0.8125rem] font-semibold text-foreground">Select Paper</h2>
         </div>
         <ExamPicker value={sel} onChange={setSel} mode="subject" />
 
         {paper && (
-          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border/40 bg-muted/20 px-4 py-3 text-[12px]">
+          <div className="mt-4 flex flex-wrap items-center gap-3 rounded-lg border border-border/40 bg-muted/20 px-4 py-3 text-[0.75rem]">
             {paper.examId && <span><span className="text-muted-foreground">Exam ID:</span> <strong>{paper.examId}</strong></span>}
             <span><span className="text-muted-foreground">Date:</span> <strong>{paper.date || "Not set"}</strong></span>
             {paper.startTime && <span><span className="text-muted-foreground">Time:</span> <strong>{formatTimeRange(paper.startTime, paper.endTime)}</strong></span>}
@@ -57,7 +57,7 @@ export function MarksEntryPage() {
           <PremiumCard className="p-5">
             <div className="flex items-center gap-2 mb-4">
               <PenLine className="h-4 w-4 text-muted-foreground" />
-              <h2 className="text-[13px] font-semibold text-foreground">
+              <h2 className="text-[0.8125rem] font-semibold text-foreground">
                 {paper.subject} · {paper.className} · {exam?.name}
               </h2>
             </div>
@@ -70,8 +70,8 @@ export function MarksEntryPage() {
       {!sel.subject && (
         <div className="rounded-xl border border-dashed border-border/60 py-16 text-center">
           <PenLine className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-          <p className="text-[14px] font-medium text-foreground">No paper selected</p>
-          <p className="text-[12px] text-muted-foreground mt-1">Pick an exam, class, and subject. Papers are created on the Exam Schedule page.</p>
+          <p className="text-[0.875rem] font-medium text-foreground">No paper selected</p>
+          <p className="text-[0.75rem] text-muted-foreground mt-1">Pick an exam, class, and subject. Papers are created on the Exam Schedule page.</p>
         </div>
       )}
     </div>

@@ -36,6 +36,7 @@ export function HeatmapGrid({
   labelWidth = "minmax(7rem, 9rem)",
   minWidth = "min-w-[28rem]",
   shape = "square",
+  onCellClick,
   className,
 }: {
   /** Accessible name. */
@@ -50,6 +51,8 @@ export function HeatmapGrid({
   minWidth?: string;
   /** square (default) or dot (round cells, e.g. a student's weeks in a spotlight). */
   shape?: "square" | "dot";
+  /** Makes each cell a button (named by its label) that opens what is behind it. */
+  onCellClick?: (rowId: string, cellKey: string) => void;
   className?: string;
 }) {
   const [hovered, setHovered] = useState<string | null>(null);
@@ -62,7 +65,7 @@ export function HeatmapGrid({
   return (
     <figure className={className} aria-label={title}>
       <div className="overflow-x-auto">
-        <div aria-hidden className={cn("grid items-center gap-1.5", minWidth)} style={template} onMouseLeave={() => setHovered(null)}>
+        <div aria-hidden={onCellClick ? undefined : true} className={cn("grid items-center gap-1.5", minWidth)} style={template} onMouseLeave={() => setHovered(null)}>
           {labelled && <span className="text-xs font-medium text-fg-muted" />}
           {columns.map((c, i) => (
             <span key={`h-${i}`} className="text-center text-2xs font-medium text-fg-muted">
@@ -75,14 +78,30 @@ export function HeatmapGrid({
                 {row.label}
               </span>
             ) : null,
-            ...row.cells.map((cell, c) => (
-              <span
-                key={`${row.id}-${cell.key}`}
-                onMouseEnter={() => setHovered(`${typeof row.label === "string" ? `${row.label} · ` : ""}${cell.label}`)}
-                className={cn("animate-wave-in aspect-square w-full justify-self-center transition-transform duration-fast hover:scale-125", shape === "dot" ? "max-w-5 rounded-pill" : "max-w-7 rounded-sm", TONE[cell.tone])}
-                style={{ "--wave-delay": `${Math.min((r + c) * 18, 900)}ms` } as CSSProperties}
-              />
-            )),
+            ...row.cells.map((cell, c) => {
+              const name = `${typeof row.label === "string" ? `${row.label} · ` : ""}${cell.label}`;
+              const shared = {
+                onMouseEnter: () => setHovered(name),
+                style: { "--wave-delay": `${Math.min((r + c) * 18, 900)}ms` } as CSSProperties,
+              };
+              const look = cn("animate-wave-in w-full justify-self-center", shape === "dot" ? "rounded-pill" : "rounded-sm", TONE[cell.tone]);
+              if (onCellClick && cell.tone !== "none") {
+                return (
+                  <button
+                    key={`${row.id}-${cell.key}`}
+                    type="button"
+                    aria-label={name}
+                    onClick={() => onCellClick(row.id, cell.key)}
+                    onFocus={() => setHovered(name)}
+                    {...shared}
+                    className={cn(look, "flex h-8 items-center justify-center text-2xs font-semibold tabular text-fg-inverse transition-transform duration-fast hover:-translate-y-px focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg")}
+                  >
+                    {cell.text}
+                  </button>
+                );
+              }
+              return <span key={`${row.id}-${cell.key}`} {...shared} className={cn(look, "aspect-square transition-transform duration-fast hover:scale-125", shape === "dot" ? "max-w-5" : "max-w-7", onCellClick && "aspect-auto h-8 max-w-none hover:scale-100")} />;
+            }),
           ])}
         </div>
       </div>

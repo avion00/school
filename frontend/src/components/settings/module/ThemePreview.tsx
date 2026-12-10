@@ -81,7 +81,7 @@ export function ThemePreview({ theme, schoolName }: { theme: ThemeSettings; scho
               </Button>
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-grid">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-grid">
             <KpiCard highlighted label="Students" value={1245} format={format.number} />
             <KpiCard label="Fees due" value={format.money(48_500_000, { compact: true })} />
           </div>
@@ -92,6 +92,7 @@ export function ThemePreview({ theme, schoolName }: { theme: ThemeSettings; scho
             <DataTable
               empty={{ title: "No sample rows", description: "The preview shows sample fees here." }} caption="Sample fees"
               density="compact"
+              minWidth="min-w-0"
               rows={ROWS}
               rowKey={(r) => r.id}
               columns={[

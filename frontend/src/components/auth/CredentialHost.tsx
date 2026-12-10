@@ -2,7 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { CredentialDialog } from "@/components/auth/CredentialDialog";
 import { useSchoolDocumentProfile } from "@/hooks/useSchoolDocumentProfile";
-import { dismissCredentials, issuedCredentials, issuedVersion, subscribeIssued } from "@/services/auth/issued";
+import { dismissCredentials, issuedCredentials, issuedLinked, issuedVersion, subscribeIssued } from "@/services/auth/issued";
 import { schoolProfileNow } from "@/services/schoolProfileService";
 
 /** An import issues accounts one after another: wait until they stop arriving. */
@@ -21,5 +21,6 @@ export function CredentialHost() {
   }, [version]);
   const profile = useSchoolDocumentProfile().data ?? schoolProfileNow();
   const credentials = settled === version ? issuedCredentials() : [];
-  return <CredentialDialog credentials={credentials} profile={profile} onClose={dismissCredentials} />;
+  const linked = settled === version ? issuedLinked() : [];
+  return <CredentialDialog credentials={credentials} linked={linked} profile={profile} onClose={dismissCredentials} />;
 }

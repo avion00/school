@@ -29,6 +29,8 @@ export const SCOPE_SENTENCE: Record<ScopeKind, string> = {
 export const SCOPED_MODULES: Partial<Record<ModuleId, readonly ScopeKind[]>> = {
   students: ["all", "own-classes", "own-class", "own-record", "own-children"],
   teachers: ["all", "own-record"],
+  parents: ["all", "own-classes", "own-class", "own-children"],
+  academics: ["all", "own-classes", "own-class"],
   attendance: ["all", "own-classes", "own-class", "own-record", "own-children"],
   timetable: ["all", "own-classes", "own-class", "own-record", "own-children"],
   exams: ["all", "own-classes", "own-class", "own-subjects", "own-record", "own-children"],

@@ -16,13 +16,40 @@ export const QUICK: { id: string; label: string; rules: AudienceRule[] }[] = [
 
 const DEPARTMENTS = ["Mathematics", "Science", "English", "Nepali", "Social", "Computer", "Others"];
 const ROUTES = ["Route 1", "Route 2", "Route 3", "Route 4", "Route 5", "Route 6"];
-const GRADES = Array.from({ length: 10 }, (_, i) => i + 1);
 
-/** Every rule the picker offers, by value. */
-export const PICKS: { value: string; label: string; rule: AudienceRule }[] = [
-  ...GRADES.map((g) => ({ value: `pc${g}`, label: `Parents · Class ${g}`, rule: { kind: "class", role: "parents", grade: g } as AudienceRule })),
-  ...GRADES.map((g) => ({ value: `sc${g}`, label: `Students · Class ${g}`, rule: { kind: "class", role: "students", grade: g } as AudienceRule })),
-  ...DEPARTMENTS.map((d) => ({ value: `td-${d}`, label: `Teachers · ${d}`, rule: { kind: "department", department: d } as AudienceRule })),
-  ...ROUTES.map((r) => ({ value: `tr-${r}`, label: `Transport · ${r}`, rule: { kind: "transport", route: r } as AudienceRule })),
-];
+export interface Pick {
+  value: string;
+  label: string;
+  rule: AudienceRule;
+}
 
+/** The school's own classes, sections, houses, streams and optional subjects. */
+export interface AudienceGroups {
+  grades: number[];
+  sections: { id: string; short: string }[];
+  houses: { id: string; name: string }[];
+  streams: { id: string; name: string }[];
+  optional: { subjectId: string; grade: number; name: string }[];
+  /** Skills Parents › Volunteers have listed. */
+  volunteerSkills?: string[];
+}
+
+const pick = (value: string, rule: AudienceRule): Pick => ({ value, label: labelOfRule(rule), rule });
+
+/** Every rule the picker offers, by value. Aid recipients only for people who review aid. */
+export function audiencePicks(groups: AudienceGroups | undefined, opts: { aid?: boolean; volunteers?: boolean } = {}): Pick[] {
+  const g = groups ?? { grades: [], sections: [], houses: [], streams: [], optional: [] };
+  return [
+    pick("pg-appointments", { kind: "parent-group", group: "appointments-tomorrow" }),
+    ...(opts.volunteers ? [pick("pg-volunteers", { kind: "parent-group", group: "volunteers" }), ...(g.volunteerSkills ?? []).map((skill) => pick(`pg-vol-${skill}`, { kind: "parent-group", group: "volunteers", skill }))] : []),
+    ...(opts.aid ? [pick("pg-aid", { kind: "parent-group", group: "aid-recipients" })] : []),
+    ...g.grades.map((grade) => pick(`pc${grade}`, { kind: "class", role: "parents", grade })),
+    ...g.grades.map((grade) => pick(`sc${grade}`, { kind: "class", role: "students", grade })),
+    ...g.sections.map((s) => pick(`ps-${s.id}`, { kind: "section", role: "parents", sectionId: s.id })),
+    ...g.optional.map((o) => pick(`po-${o.grade}-${o.subjectId}`, { kind: "optional", role: "parents", subjectId: o.subjectId, grade: o.grade, name: o.name })),
+    ...g.streams.map((s) => pick(`pst-${s.id}`, { kind: "stream", role: "parents", streamId: s.id, name: s.name })),
+    ...g.houses.flatMap((h) => (["students", "parents"] as const).map((role) => pick(`h-${role}-${h.id}`, { kind: "house", role, houseId: h.id, name: h.name }))),
+    ...DEPARTMENTS.map((d) => pick(`td-${d}`, { kind: "department", department: d })),
+    ...ROUTES.map((r) => pick(`tr-${r}`, { kind: "transport", route: r })),
+  ];
+}

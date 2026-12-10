@@ -1,5 +1,5 @@
 /** The roles, as a vertical nav (wide screens) or a select (tablets and phones). */
-import { motion } from "framer-motion";
+import { useId } from "react";
 import { Lock, Plus } from "lucide-react";
 
 import { ROLE_TILE, roleIcon } from "@/components/access/roleStyles";
@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { IconTile } from "@/components/ui/IconTile";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
-import { indicatorSpring } from "@/lib/motion";
+import { SlidingHighlight } from "@/components/ui/SlidingHighlight";
 import { cn } from "@/lib/utils";
 import type { RoleSummary } from "@/types/access";
 import { formatNumber } from "@/lib/format";
@@ -15,6 +15,7 @@ import { formatNumber } from "@/lib/format";
 const users = (n: number) => `${formatNumber(n)} ${n === 1 ? "user" : "users"}`;
 
 export function RoleList({ roles, active, onSelect, onNew }: { roles: RoleSummary[]; active: string; onSelect: (id: string) => void; onNew?: () => void }) {
+  const group = useId();
   return (
     <>
       <div className="flex gap-2 lg:hidden">
@@ -33,7 +34,7 @@ export function RoleList({ roles, active, onSelect, onNew }: { roles: RoleSummar
       </div>
       <Card className="hidden lg:sticky lg:top-4 lg:block">
         <nav aria-label="Roles" className="p-3">
-          <ul className="space-y-1">
+          <ul className="relative isolate space-y-1">
             {roles.map(({ role, users: count }) => {
               const on = role.id === active;
               return (
@@ -45,10 +46,14 @@ export function RoleList({ roles, active, onSelect, onNew }: { roles: RoleSummar
                     className={cn(
                       "relative flex w-full items-center gap-3 rounded-tile px-3 py-2.5 text-left transition-colors duration-fast",
                       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-                      on ? "bg-primary-soft" : "hover:bg-surface-muted",
+                      !on && "hover:bg-surface-muted",
                     )}
                   >
-                    {on && <motion.span layoutId="role-nav-bar" transition={indicatorSpring} aria-hidden className="absolute inset-y-2 left-0 w-1 rounded-pill bg-primary" />}
+                    {on && (
+                      <SlidingHighlight group={group} className="-z-10 rounded-tile bg-primary-soft">
+                        <span className="absolute inset-y-2 left-0 w-1 rounded-pill bg-primary" />
+                      </SlidingHighlight>
+                    )}
                     <IconTile icon={roleIcon(role.id)} size="sm" className={ROLE_TILE[role.color]} />
                     <span className="min-w-0 flex-1">
                       <span className={cn("block truncate text-sm font-medium", on ? "text-primary" : "text-fg")}>{role.name}</span>

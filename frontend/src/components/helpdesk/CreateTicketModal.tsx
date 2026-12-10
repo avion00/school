@@ -41,7 +41,7 @@ function emptyForm(): FormData {
 type Errors = Partial<Record<keyof FormData, string>>;
 
 const inputClass = (hasError?: boolean) => cn(
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
+  "h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
   hasError && "border-rose-400",
 );
 
@@ -58,11 +58,11 @@ function Field({ id, label, required, error, attempt, children }: {
 
   return (
     <div className={cn("flex flex-col gap-1.5", shake && "t-shake")} data-field={id}>
-      <label htmlFor={id} className="text-[12px] font-medium text-foreground">
+      <label htmlFor={id} className="text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       {children}
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-rose-500">{error}</p>}
     </div>
   );
 }
@@ -146,13 +146,13 @@ export function CreateTicketForm({
                 <div className="max-h-40 overflow-y-auto rounded-lg border border-border/60 p-1">
                   {people.map((p) => (
                     <button key={p.id} type="button" onClick={() => { set("requesterId", p.id); setSearch(`${p.name} (${p.role})`); }}
-                      className="flex w-full justify-between rounded-md px-2 py-1.5 text-left text-[12px] hover:bg-muted">
+                      className="flex w-full justify-between rounded-md px-2 py-1.5 text-left text-[0.75rem] hover:bg-muted">
                       <span>{p.name}</span><span className="text-muted-foreground">{p.role}</span>
                     </button>
                   ))}
                 </div>
               )}
-              {chosen && <p className="text-[11px] text-muted-foreground">Logging on behalf of {chosen.name}.</p>}
+              {chosen && <p className="text-[0.6875rem] text-muted-foreground">Logging on behalf of {chosen.name}.</p>}
             </Field>
           </div>
           <Field id="source" label="Received Via" attempt={attempt}>
@@ -192,7 +192,7 @@ export function CreateTicketForm({
           <Field id="description" label="Description" required error={errors.description} attempt={attempt}>
             <textarea id="description" rows={4} value={form.description} onChange={(e) => set("description", e.target.value)}
               placeholder="Describe the issue in detail…"
-              className={cn("w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12px] leading-relaxed text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring", errors.description && "border-rose-400")} />
+              className={cn("w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] leading-relaxed text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring", errors.description && "border-rose-400")} />
           </Field>
         </div>
 
@@ -204,18 +204,18 @@ export function CreateTicketForm({
           />
         </Field>
         <Field id="attachment" label="Attachment (optional)" attempt={attempt}>
-          <label htmlFor="attachment" className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-background px-3 text-[12px] text-muted-foreground hover:border-primary/40 hover:text-foreground">
+          <label htmlFor="attachment" className="flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-background px-3 text-[0.75rem] text-muted-foreground hover:border-primary/40 hover:text-foreground">
             <Paperclip className="h-3.5 w-3.5 shrink-0" /> {form.file?.name ?? "Choose a file…"}
           </label>
           <input id="attachment" type="file" className="hidden" onChange={(e) => set("file", e.target.files?.[0])} />
         </Field>
       </div>
 
-      <p className="text-[11px] text-muted-foreground">The requester is notified about replies and status changes in their notifications.</p>
+      <p className="text-[0.6875rem] text-muted-foreground">The requester is notified about replies and status changes in their notifications.</p>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={saving} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={saving} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {saving ? "Creating…" : submitLabel}
         </Button>
       </div>
@@ -241,7 +241,7 @@ export function CreateTicketModal({
               <DialogDescription>Log a support request, for yourself or on behalf of someone who called or came in.</DialogDescription>
             </div>
             {onOpenFullPage && (
-              <Button variant="ghost" size="sm" className="h-7 shrink-0 text-[11.5px]" onClick={onOpenFullPage}>
+              <Button variant="ghost" size="sm" className="h-7 shrink-0 text-[0.71875rem]" onClick={onOpenFullPage}>
                 Open full page
               </Button>
             )}

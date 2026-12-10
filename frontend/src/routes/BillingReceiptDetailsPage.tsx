@@ -17,7 +17,7 @@ export function BillingReceiptDetailsPage() {
   if (!query.data) {
     return (
       <PremiumCard className="flex flex-col items-center gap-3 py-16 text-center">
-        <p className="text-[13px] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Receipt not found"}</p>
+        <p className="text-[0.8125rem] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Receipt not found"}</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/billing/payments")}>Back to Payments</Button>
       </PremiumCard>
     );
@@ -27,10 +27,10 @@ export function BillingReceiptDetailsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between print:hidden">
-        <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[12.5px]" onClick={() => navigate("/billing/payments")}>
+        <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[0.78125rem]" onClick={() => navigate("/billing/payments")}>
           <ChevronLeft className="h-3.5 w-3.5" /> Back to Payments
         </Button>
-        <Button variant="outline" size="sm" className="h-8 text-[12.5px]" onClick={() => navigate(`/billing/invoices/${payment.invoiceId}`)}>
+        <Button variant="outline" size="sm" className="h-8 text-[0.78125rem]" onClick={() => navigate(`/billing/invoices/${payment.invoiceId}`)}>
           View invoice {payment.invoiceNo}
         </Button>
       </div>

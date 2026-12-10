@@ -265,6 +265,7 @@ function Marks({ view }: { view: MarksOverview }) {
                 rows={rows.map((s) => ({ id: s.id, label: s.short }))}
                 columns={view.subjects.map((s) => ({ id: s.id, label: s.name }))}
                 statusOf={(r, c) => view.cells[`${r}|${c}`] ?? "not-started"}
+                emptyOf={(r, c) => !!view.notTaught?.includes(`${r}|${c}`)}
                 statuses={STATUS}
                 selected={selected}
                 onSelect={(r, c) => setUrl({ class: r, subject: c })}

@@ -26,9 +26,9 @@ export function BroadcastsPage() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[13px] text-muted-foreground">One-to-many announcements with delivery and read tracking</p>
+        <p className="text-[0.8125rem] text-muted-foreground">One-to-many announcements with delivery and read tracking</p>
         {canSendBroadcast(role) && (
-          <Button size="sm" className="h-8 gap-1.5 text-[12px]" onClick={() => setComposerOpen(true)}>
+          <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={() => setComposerOpen(true)}>
             <Plus className="h-3.5 w-3.5" /> Create broadcast
           </Button>
         )}
@@ -42,9 +42,9 @@ export function BroadcastsPage() {
                 <Megaphone className="h-4.5 w-4.5" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[14px] font-semibold text-foreground">{b.title}</p>
-                <p className="mt-0.5 text-[12.5px] text-muted-foreground">{b.body}</p>
-                <p className="mt-1.5 text-[11px] text-muted-foreground">
+                <p className="text-[0.875rem] font-semibold text-foreground">{b.title}</p>
+                <p className="mt-0.5 text-[0.78125rem] text-muted-foreground">{b.body}</p>
+                <p className="mt-1.5 text-[0.6875rem] text-muted-foreground">
                   {b.sentBy} · {formatDateTime(b.sentAt)} · {b.audience} {b.allowReplies && "· Replies allowed"}
                 </p>
               </div>

@@ -5,7 +5,6 @@ import {
   CalendarDays,
   Loader2,
 } from "lucide-react";
-import { Suspense } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 
 import { RequireClass } from "@/components/access/RequirePermission";
@@ -17,7 +16,7 @@ import { TeacherLayout } from "@/components/TeacherLayout";
 import { ParentLayout } from "@/components/ParentLayout";
 import { useAuth } from "@/lib/auth";
 import { lazyModule, lazyNamed } from "@/lib/lazyRoute";
-import { PageSkeleton } from "@/components/ui/PageSkeleton";
+import { registerRoutes } from "@/lib/routePreload";
 import { ComingSoonPage } from "@/routes/ComingSoonPage";
 import { ExamRedirect } from "@/routes/exams/ExamRedirect";
 import { LoginPage } from "@/routes/LoginPage";
@@ -37,6 +36,10 @@ const PlatformSchoolPage = lazyNamed(() => import("@/routes/platform/PlatformPag
 const PlatformSoonPage = lazyNamed(() => import("@/routes/platform/PlatformPages"), "PlatformSoonPage");
 const PlatformAccountPage = lazyNamed(() => import("@/routes/platform/PlatformAccountPage"), "PlatformAccountPage");
 const CreateSchoolPage = lazyNamed(() => import("@/routes/platform/CreateSchoolPage"), "CreateSchoolPage");
+const PlatformStudentsPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformStudentsPage");
+const PlatformTeachersPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformTeachersPage");
+const PlatformParentsPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformParentsPage");
+const PlatformUsersPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformUsersPage");
 const SP = lazyModule(() => import("@/portals/StudentPortal"));
 const TP = lazyModule(() => import("@/portals/TeacherPortal"));
 const PP = lazyModule(() => import("@/portals/ParentPortal"));
@@ -85,7 +88,6 @@ const ActivityPage = lazyNamed(() => import("@/routes/ActivityPage"), "ActivityP
 const AuditLogPage = lazyNamed(() => import("@/routes/AuditLogPage"), "AuditLogPage");
 // Server mode keeps the screens wired to the backend; demo data uses the Settings module.
 const ServerSettingsPage = lazyNamed(() => import("@/routes/SettingsPage"), "SettingsPage");
-const SettingsHomePage = lazyNamed(() => import("@/routes/settings/SettingsHomePage"), "SettingsHomePage");
 const SettingsSectionPage = lazyNamed(() => import("@/routes/settings/SettingsSectionPage"), "SettingsSectionPage");
 const PrintableAdmissionFormPage = lazyNamed(() => import("@/routes/PrintableAdmissionFormPage"), "PrintableAdmissionFormPage");
 const PrintableTeacherFormPage = lazyNamed(() => import("@/routes/PrintableTeacherFormPage"), "PrintableTeacherFormPage");
@@ -97,21 +99,23 @@ const StudentEditPage = lazyNamed(() => import("@/routes/students/StudentEditPag
 const StudentImportPage = lazyNamed(() => import("@/routes/students/StudentImportPage"), "StudentImportPage");
 const StudentPromotionPage = lazyNamed(() => import("@/routes/students/StudentPromotionPage"), "StudentPromotionPage");
 const StudentIdCardsPage = lazyNamed(() => import("@/routes/students/StudentIdCardsPage"), "StudentIdCardsPage");
-const ClassDetailsPage = lazyNamed(() => import("@/routes/ClassDetailsPage"), "ClassDetailsPage");
-const ClassFormPage = lazyNamed(() => import("@/routes/ClassFormPage"), "ClassFormPage");
-const ClassesPage = lazyNamed(() => import("@/routes/ClassesPage"), "ClassesPage");
-const PrintableClassFormPage = lazyNamed(() => import("@/routes/PrintableClassFormPage"), "PrintableClassFormPage");
-const ParentDetailsPage = lazyNamed(() => import("@/routes/ParentDetailsPage"), "ParentDetailsPage");
-const ParentFormPage = lazyNamed(() => import("@/routes/ParentFormPage"), "ParentFormPage");
-const ParentsPage = lazyNamed(() => import("@/routes/ParentsPage"), "ParentsPage");
+// Parents: the old server pages (routes/ParentDetailsPage, ParentFormPage) return with the profile in Part 2.
+const ParentsOverviewPage = lazyNamed(() => import("@/routes/parents/ParentsOverviewPage"), "ParentsOverviewPage");
+const ParentListPage = lazyNamed(() => import("@/routes/parents/ParentListPage"), "ParentListPage");
+const ParentsComingNextPage = lazyNamed(() => import("@/routes/parents/ParentsComingNextPage"), "ParentsComingNextPage");
+const VisitsPage = lazyNamed(() => import("@/routes/parents/VisitsPage"), "VisitsPage");
+const VolunteersPage = lazyNamed(() => import("@/routes/parents/VolunteersPage"), "VolunteersPage");
+const AidPage = lazyNamed(() => import("@/routes/parents/AidPage"), "AidPage");
+const MeetingsPage = lazyNamed(() => import("@/routes/parents/MeetingsPage"), "MeetingsPage");
+const AidApplicationPage = lazyNamed(() => import("@/routes/parents/AidApplicationPage"), "AidApplicationPage");
 const PrintableParentFormPage = lazyNamed(() => import("@/routes/PrintableParentFormPage"), "PrintableParentFormPage");
-const SubjectDetailsPage = lazyNamed(() => import("@/routes/SubjectDetailsPage"), "SubjectDetailsPage");
-const SubjectFormPage = lazyNamed(() => import("@/routes/SubjectFormPage"), "SubjectFormPage");
-const SubjectsPage = lazyNamed(() => import("@/routes/SubjectsPage"), "SubjectsPage");
-const PrintableSubjectFormPage = lazyNamed(() => import("@/routes/PrintableSubjectFormPage"), "PrintableSubjectFormPage");
 const TimetableHubPage = lazyNamed(() => import("@/routes/timetable/TimetableHubPage"), "TimetableHubPage");
 const ClassTimetablePage = lazyNamed(() => import("@/routes/timetable/ClassTimetablePage"), "ClassTimetablePage");
 const ClassTimetableRedirect = lazyNamed(() => import("@/routes/timetable/ClassTimetablePage"), "ClassTimetableRedirect");
+const GenerateTimetablePage = lazyNamed(() => import("@/routes/timetable/GenerateTimetablePage"), "GenerateTimetablePage");
+const AdjustmentsPage = lazyNamed(() => import("@/routes/timetable/AdjustmentsPage"), "AdjustmentsPage");
+const TeacherTimetablePage = lazyNamed(() => import("@/routes/timetable/TeacherTimetablePage"), "TeacherTimetablePage");
+const MasterTimetablePage = lazyNamed(() => import("@/routes/timetable/MasterTimetablePage"), "MasterTimetablePage");
 // Teacher portal: the backend exam screens (scoped to the teacher's sections by the server).
 const ExamSchedulePage = lazyNamed(() => import("@/routes/ExamSchedulePage"), "ExamSchedulePage");
 const ExamScheduleDetailsPage = lazyNamed(() => import("@/routes/ExamScheduleDetailsPage"), "ExamScheduleDetailsPage");
@@ -151,6 +155,12 @@ const MessageSettingsPage = lazyNamed(() => import("@/routes/MessageSettingsPage
 const NoticeBoardPage = lazyNamed(() => import("@/routes/NoticeBoardPage"), "NoticeBoardPage");
 const NoticeDetailsPage = lazyNamed(() => import("@/routes/NoticeDetailsPage"), "NoticeDetailsPage");
 const NoticeFormPage = lazyNamed(() => import("@/routes/NoticeFormPage"), "NoticeFormPage");
+const AllClassesPage = lazyNamed(() => import("@/routes/academics/AllClassesPage"), "AllClassesPage");
+const ClassDetailPage = lazyNamed(() => import("@/routes/academics/ClassDetailPage"), "ClassDetailPage");
+const SectionDetailPage = lazyNamed(() => import("@/routes/academics/SectionDetailPage"), "SectionDetailPage");
+const SubjectsCurriculumPage = lazyNamed(() => import("@/routes/academics/SubjectsCurriculumPage"), "SubjectsCurriculumPage");
+const SyllabusPage = lazyNamed(() => import("@/routes/academics/SyllabusPage"), "SyllabusPage");
+const HousesPage = lazyNamed(() => import("@/routes/academics/HousesPage"), "HousesPage");
 const TeachersHubPage = lazyNamed(() => import("@/routes/teachers/TeachersHubPage"), "TeachersHubPage");
 const TeacherListPage = lazyNamed(() => import("@/routes/teachers/TeacherListPage"), "TeacherListPage");
 const TeacherProfilePage = lazyNamed(() => import("@/routes/teachers/TeacherProfilePage"), "TeacherProfilePage");
@@ -192,8 +202,8 @@ const MOVED_SETTINGS: [string, string][] = [
 function settingsRoutes(staff: boolean) {
   return (
     <>
-      <Route path="/settings" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><SettingsHomePage /></Suspense>} />
-      <Route path="/settings/:section" element={<Suspense fallback={<PageSkeleton variant="form" />}><SettingsSectionPage /></Suspense>} />
+      <Route path="/settings" element={<SettingsSectionPage />} />
+      <Route path="/settings/:section" element={<SettingsSectionPage />} />
       {staff && MOVED_SETTINGS.map(([from, to]) => <Route key={from} path={`/settings/${from}`} element={<Navigate to={to} replace />} />)}
     </>
   );
@@ -231,8 +241,8 @@ export default function App() {
   const isStaff = roles.some((r) => r !== "Parent" && r !== "Student") || !!user?.is_superuser || !!user?.is_platform_admin;
   const isTeacher = !user?.is_student && roles.includes("Teacher");
 
-  return (
-    <Routes>
+  const routes = (
+    <>
       <Route path="/login" element={<SignIn />} />
       {MOCK_AUTH && <Route path="/forgot-password" element={<ForgotPasswordPage />} />}
       <Route path="/session-expired" element={<SessionExpiredPage />} />
@@ -247,6 +257,10 @@ export default function App() {
             <Route path="/platform/schools" element={<PlatformSchoolsPage />} />
             <Route path="/platform/schools/new" element={<CreateSchoolPage />} />
             <Route path="/platform/schools/:id" element={<PlatformSchoolPage />} />
+            <Route path="/platform/students" element={<PlatformStudentsPage />} />
+            <Route path="/platform/teachers" element={<PlatformTeachersPage />} />
+            <Route path="/platform/parents" element={<PlatformParentsPage />} />
+            <Route path="/platform/users" element={<PlatformUsersPage />} />
             <Route path="/platform/account" element={<PlatformAccountPage />} />
             <Route path="/platform/:page" element={<PlatformSoonPage />} />
           </Route>
@@ -313,6 +327,10 @@ export default function App() {
             <Route path="/teacher/notices"      element={<TP.TeacherNoticesPage />} />
             <Route path="/teacher/messages/:conversationId?" element={<PortalMessages base="/teacher/messages" tabs={["All", "Unread", "Parents", "Students", "Groups", "Staff"]} />} />
             <Route path="/teacher/help"         element={<TP.TeacherHelpPage />} />
+            <Route path="/academics/classes"         element={<AllClassesPage />} />
+            <Route path="/academics/classes/:classId" element={<ClassDetailPage />} />
+            <Route path="/academics/classes/:classId/sections/:sectionId" element={<RequireClass permission="academics.view"><SectionDetailPage /></RequireClass>} />
+            <Route path="/academics/syllabus"        element={<SyllabusPage />} />
             <Route path="/teacher/account"      element={<TP.TeacherAccountPage />} />
             {USE_MOCKS && settingsRoutes(false)}
             {/* Shared staff screens; the server scopes them to the teacher's own sections. */}
@@ -337,84 +355,94 @@ export default function App() {
             {/* ── Core pages ────────────────────────────────────────── */}
             <Route path="/"           element={<HomeRedirect />} />
             <Route path="/dashboard"  element={<DashboardPage />} />
-            <Route path="/students"                      element={<Suspense fallback={<PageSkeleton />}><StudentsHubPage /></Suspense>} />
-            <Route path="/students/list"                 element={<Suspense fallback={<PageSkeleton variant="list" />}><StudentListPage /></Suspense>} />
-            <Route path="/students/new"               element={<Suspense fallback={<PageSkeleton variant="form" />}><StudentCreatePage /></Suspense>} />
+            <Route path="/students"                      element={<StudentsHubPage />} />
+            <Route path="/students/list"                 element={<StudentListPage />} />
+            <Route path="/students/new"               element={<StudentCreatePage />} />
             <Route path="/students/admission-form/print" element={<PrintableAdmissionFormPage />} />
-            <Route path="/students/import"               element={<Suspense fallback={<PageSkeleton variant="form" />}><StudentImportPage /></Suspense>} />
-            <Route path="/students/promotion"            element={<Suspense fallback={<PageSkeleton variant="list" />}><StudentPromotionPage /></Suspense>} />
-            <Route path="/students/id-cards"             element={<Suspense fallback={<PageSkeleton variant="form" />}><StudentIdCardsPage /></Suspense>} />
-            <Route path="/students/:id"               element={<Suspense fallback={<PageSkeleton variant="detail" />}><StudentProfilePage /></Suspense>} />
-            <Route path="/students/:id/edit"          element={<Suspense fallback={<PageSkeleton variant="form" />}><StudentEditPage /></Suspense>} />
+            <Route path="/students/import"               element={<StudentImportPage />} />
+            <Route path="/students/promotion"            element={<StudentPromotionPage />} />
+            <Route path="/students/id-cards"             element={<StudentIdCardsPage />} />
+            <Route path="/students/:id"               element={<StudentProfilePage />} />
+            <Route path="/students/:id/edit"          element={<StudentEditPage />} />
             {/* ── Users & Access ───────────────────────────────────── */}
-            <Route path="/users"                  element={<Suspense fallback={<PageSkeleton variant="list" />}><UsersListPage /></Suspense>} />
-            <Route path="/users/new"              element={<Suspense fallback={<PageSkeleton variant="form" />}><AddUsersPage /></Suspense>} />
-            <Route path="/users/roles/:roleId?"   element={<Suspense fallback={<PageSkeleton variant="form" />}><RolesPage /></Suspense>} />
-            <Route path="/users/security"         element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><SecurityActivityPage /></Suspense>} />
-            <Route path="/users/:id"              element={<Suspense fallback={<PageSkeleton variant="detail" />}><UserDetailsPage /></Suspense>} />
+            <Route path="/users"                  element={<UsersListPage />} />
+            <Route path="/users/new"              element={<AddUsersPage />} />
+            <Route path="/users/roles/:roleId?"   element={<RolesPage />} />
+            <Route path="/users/security"         element={<SecurityActivityPage />} />
+            <Route path="/users/:id"              element={<UserDetailsPage />} />
             <Route path="/access-control"  element={<Navigate to="/users" replace />} />
             <Route path="/roles"           element={<Navigate to="/users/roles" replace />} />
             <Route path="/permissions"     element={<Navigate to="/users/roles" replace />} />
 
             {/* ── People ────────────────────────────────────────────── */}
-            <Route path="/teachers"                          element={<Suspense fallback={<PageSkeleton />}><TeachersHubPage /></Suspense>} />
-            <Route path="/teachers/list"                     element={<Suspense fallback={<PageSkeleton variant="list" />}><TeacherListPage /></Suspense>} />
-            <Route path="/teachers/assignments"              element={<Suspense fallback={<PageSkeleton variant="detail" />}><TeacherAssignmentsPage /></Suspense>} />
-            <Route path="/teachers/attendance"               element={<Suspense fallback={<PageSkeleton />}><TeacherAttendanceOverviewPage /></Suspense>} />
-            <Route path="/teachers/leave"                    element={<Suspense fallback={<PageSkeleton />}><TeacherLeavePage /></Suspense>} />
-            <Route path="/teachers/performance"              element={<Suspense fallback={<PageSkeleton />}><TeacherPerformancePage /></Suspense>} />
-            <Route path="/teachers/new"                      element={<Suspense fallback={<PageSkeleton variant="form" />}><TeacherCreatePage /></Suspense>} />
+            <Route path="/teachers"                          element={<TeachersHubPage />} />
+            <Route path="/teachers/list"                     element={<TeacherListPage />} />
+            <Route path="/teachers/assignments"              element={<TeacherAssignmentsPage />} />
+            <Route path="/teachers/attendance"               element={<TeacherAttendanceOverviewPage />} />
+            <Route path="/teachers/leave"                    element={<TeacherLeavePage />} />
+            <Route path="/teachers/performance"              element={<TeacherPerformancePage />} />
+            <Route path="/teachers/new"                      element={<TeacherCreatePage />} />
             <Route path="/teachers/teacher-form/print"       element={<PrintableTeacherFormPage />} />
-            <Route path="/teachers/:id"                      element={<Suspense fallback={<PageSkeleton variant="detail" />}><TeacherProfilePage /></Suspense>} />
-            <Route path="/teachers/:id/edit"                 element={<Suspense fallback={<PageSkeleton variant="form" />}><TeacherEditPage /></Suspense>} />
-            <Route path="/parents"                          element={<ParentsPage />} />
-            <Route path="/parents/new"                      element={<ParentFormPage mode="create" />} />
+            <Route path="/teachers/:id"                      element={<TeacherProfilePage />} />
+            <Route path="/teachers/:id/edit"                 element={<TeacherEditPage />} />
+            <Route path="/parents"                          element={<ParentsOverviewPage />} />
+            <Route path="/parents/list"                     element={<ParentListPage />} />
             <Route path="/parents/parent-form/print"        element={<PrintableParentFormPage />} />
-            <Route path="/parents/:id"                      element={<ParentDetailsPage />} />
-            <Route path="/parents/:id/edit"                 element={<ParentFormPage mode="edit" />} />
+            <Route path="/parents/visits"                   element={<VisitsPage />} />
+            <Route path="/parents/volunteers"               element={<VolunteersPage />} />
+            <Route path="/parents/aid"                      element={<AidPage />} />
+            <Route path="/parents/aid/:id"                  element={<AidApplicationPage />} />
+            <Route path="/parents/meetings"                 element={<MeetingsPage />} />
+            {/* Removed pages: old links land on the Parents overview instead of a "profile". */}
+            {["families", "consents", "pickup", "requests", "engagement", "committees", "app-preview"].map((p) => (
+              <Route key={p} path={`/parents/${p}`} element={<Navigate to="/parents" replace />} />
+            ))}
+            {["links", "new", ":id", ":id/edit"].map((p) => (
+              <Route key={p} path={`/parents/${p}`} element={<ParentsComingNextPage />} />
+            ))}
 
             {/* ── Academics ─────────────────────────────────────────── */}
-            <Route path="/classes"                         element={<ClassesPage />} />
-            <Route path="/classes/new"                     element={<ClassFormPage mode="create" />} />
-            <Route path="/classes/class-form/print"        element={<PrintableClassFormPage />} />
-            <Route path="/classes/:id"                     element={<ClassDetailsPage />} />
-            <Route path="/classes/:id/edit"                element={<ClassFormPage mode="edit" />} />
-            <Route path="/subjects"                         element={<SubjectsPage />} />
-            <Route path="/subjects/new"                    element={<SubjectFormPage mode="create" />} />
-            <Route path="/subjects/subject-form/print"     element={<PrintableSubjectFormPage />} />
-            <Route path="/subjects/:id"                    element={<SubjectDetailsPage />} />
-            <Route path="/subjects/:id/edit"               element={<SubjectFormPage mode="edit" />} />
+            <Route path="/academics"                 element={<Navigate to="/academics/classes" replace />} />
+            <Route path="/academics/classes"         element={<AllClassesPage />} />
+            <Route path="/academics/classes/:classId" element={<ClassDetailPage />} />
+            <Route path="/academics/classes/:classId/sections/:sectionId" element={<RequireClass permission="academics.view"><SectionDetailPage /></RequireClass>} />
+            <Route path="/academics/subjects"        element={<SubjectsCurriculumPage />} />
+            <Route path="/academics/syllabus"        element={<SyllabusPage />} />
+            <Route path="/academics/houses"          element={<HousesPage />} />
+            {/* The old Classes and Subjects pages now live in Academics. */}
+            <Route path="/classes/*"                 element={<Navigate to="/academics/classes" replace />} />
+            <Route path="/subjects/*"                element={<Navigate to="/academics/subjects" replace />} />
             {/* The old Class Routine is replaced by the Timetable module. */}
             <Route path="/class-routine/*"           element={<Navigate to="/timetable" replace />} />
-            <Route path="/timetable"                 element={<Suspense fallback={<PageSkeleton />}><TimetableHubPage /></Suspense>} />
-            <Route path="/timetable/class"           element={<Suspense fallback={<PageSkeleton />}><ClassTimetableRedirect /></Suspense>} />
-            <Route path="/timetable/class/:classId/:sectionId?" element={<RequireClass permission="timetable.view"><Suspense fallback={<PageSkeleton variant="detail" />}><ClassTimetablePage /></Suspense></RequireClass>} />
+            <Route path="/timetable"                 element={<TimetableHubPage />} />
+            <Route path="/timetable/class"           element={<ClassTimetableRedirect />} />
+            <Route path="/timetable/generate"        element={<GenerateTimetablePage />} />
+            <Route path="/timetable/adjustments"     element={<AdjustmentsPage />} />
+            <Route path="/timetable/teachers"        element={<TeacherTimetablePage />} />
+            <Route path="/timetable/master"          element={<MasterTimetablePage />} />
+            <Route path="/timetable/class/:classId/:sectionId?" element={<RequireClass permission="timetable.view"><ClassTimetablePage /></RequireClass>} />
             {(
               [
-                ["/timetable/generate", "Generate Timetable", "Build a clash-free timetable for every class in a few seconds."],
-                ["/timetable/teachers", "Teacher Timetable", "Each teacher's week, free periods and substitutions."],
-                ["/timetable/master", "Master Timetable", "Every class, teacher or room on one screen."],
                 ["/timetable/bell-schedule", "Bell Schedule", "Period times, breaks and special days."],
-                ["/timetable/adjustments", "Daily Adjustments", "Substitutions, swaps and room changes for a day."],
                 ["/timetable/rules", "Rules & Constraints", "Teacher limits, availability, subject rules and rooms."],
               ] as const
             ).map(([path, title, description]) => (
               <Route key={path} path={path} element={<ComingSoonPage icon={CalendarDays} title={title} description={description} />} />
             ))}
             <Route path="/exam"                      element={<Navigate to="/exams" replace />} />
-            <Route path="/exams"                     element={<Suspense fallback={<PageSkeleton />}><ExamHubPage /></Suspense>} />
-            <Route path="/exams/list"                element={<Suspense fallback={<PageSkeleton variant="list" />}><ExamsListPage /></Suspense>} />
-            <Route path="/exams/new"                 element={<Suspense fallback={<PageSkeleton variant="form" />}><ExamSetupPage /></Suspense>} />
-            <Route path="/exams/:examId/papers" element={<Suspense fallback={<PageSkeleton variant="list" />}><PapersBoardPage /></Suspense>} />
-            <Route path="/exams/:examId/papers/:paperId" element={<Suspense fallback={<PageSkeleton variant="detail" />}><PaperReviewPage /></Suspense>} />
-            <Route path="/exams/:examId/routine" element={<Suspense fallback={<PageSkeleton variant="detail" />}><RoutinePage /></Suspense>} />
-            <Route path="/exams/:examId/seating" element={<Suspense fallback={<PageSkeleton variant="detail" />}><SeatingPage /></Suspense>} />
-            <Route path="/exams/class-tests" element={<Suspense fallback={<PageSkeleton />}><ClassTestsPage /></Suspense>} />
-            <Route path="/exams/:examId/marks" element={<Suspense fallback={<PageSkeleton variant="list" />}><MarksPage /></Suspense>} />
-            <Route path="/exams/grading" element={<Suspense fallback={<PageSkeleton variant="form" />}><GradingPage /></Suspense>} />
-            <Route path="/exams/:examId/results" element={<Suspense fallback={<PageSkeleton />}><ResultsPage /></Suspense>} />
-            <Route path="/exams/:examId/report-cards" element={<Suspense fallback={<PageSkeleton />}><ReportCardsPage /></Suspense>} />
-            <Route path="/exams/:examId/setup"       element={<Suspense fallback={<PageSkeleton variant="form" />}><ExamSetupPage /></Suspense>} />
+            <Route path="/exams"                     element={<ExamHubPage />} />
+            <Route path="/exams/list"                element={<ExamsListPage />} />
+            <Route path="/exams/new"                 element={<ExamSetupPage />} />
+            <Route path="/exams/:examId/papers" element={<PapersBoardPage />} />
+            <Route path="/exams/:examId/papers/:paperId" element={<PaperReviewPage />} />
+            <Route path="/exams/:examId/routine" element={<RoutinePage />} />
+            <Route path="/exams/:examId/seating" element={<SeatingPage />} />
+            <Route path="/exams/class-tests" element={<ClassTestsPage />} />
+            <Route path="/exams/:examId/marks" element={<MarksPage />} />
+            <Route path="/exams/grading" element={<GradingPage />} />
+            <Route path="/exams/:examId/results" element={<ResultsPage />} />
+            <Route path="/exams/:examId/report-cards" element={<ReportCardsPage />} />
+            <Route path="/exams/:examId/setup"       element={<ExamSetupPage />} />
             {/* Short routes and the old exam pages open the current exam's page. */}
             {(
               [
@@ -435,16 +463,16 @@ export default function App() {
             <Route path="/exams/grades/*"            element={<Navigate to="/exams/grading" replace />} />
 
             {/* ── Operations ────────────────────────────────────────── */}
-            <Route path="/attendance"                                element={<Suspense fallback={<PageSkeleton />}><AttendanceHubPage /></Suspense>} />
-            <Route path="/attendance/students"                       element={<Suspense fallback={<PageSkeleton variant="list" />}><StudentAttendancePage /></Suspense>} />
+            <Route path="/attendance"                                element={<AttendanceHubPage />} />
+            <Route path="/attendance/students"                       element={<StudentAttendancePage />} />
             {/* Attendance → Teachers is the Teacher module's attendance page (same component). */}
-            <Route path="/attendance/teachers"                       element={<Suspense fallback={<PageSkeleton />}><TeacherAttendanceOverviewPage /></Suspense>} />
-            <Route path="/attendance/students/:classId/:sectionId"   element={<RequireClass permission="attendance.view"><Suspense fallback={<PageSkeleton variant="detail" />}><ClassRegisterPage /></Suspense></RequireClass>} />
-            <Route path="/attendance/live"                           element={<Suspense fallback={<PageSkeleton />}><LiveMonitorPage /></Suspense>} />
-            <Route path="/attendance/alerts"                         element={<Suspense fallback={<PageSkeleton />}><AlertsPage /></Suspense>} />
-            <Route path="/attendance/leave"                          element={<Suspense fallback={<PageSkeleton />}><StudentLeavePage /></Suspense>} />
-            <Route path="/attendance/rules"                          element={<Suspense fallback={<PageSkeleton variant="form" />}><AttendanceRulesPage /></Suspense>} />
-            <Route path="/attendance/reports"                        element={<Suspense fallback={<PageSkeleton />}><AttendanceReportsPage /></Suspense>} />
+            <Route path="/attendance/teachers"                       element={<TeacherAttendanceOverviewPage />} />
+            <Route path="/attendance/students/:classId/:sectionId"   element={<RequireClass permission="attendance.view"><ClassRegisterPage /></RequireClass>} />
+            <Route path="/attendance/live"                           element={<LiveMonitorPage />} />
+            <Route path="/attendance/alerts"                         element={<AlertsPage />} />
+            <Route path="/attendance/leave"                          element={<StudentLeavePage />} />
+            <Route path="/attendance/rules"                          element={<AttendanceRulesPage />} />
+            <Route path="/attendance/reports"                        element={<AttendanceReportsPage />} />
             {/* Old attendance screens → their new homes. */}
             <Route path="/attendance/daily"    element={<Navigate to="/attendance/students" replace />} />
             <Route path="/attendance/monthly"  element={<Navigate to="/attendance/students?view=calendar" replace />} />
@@ -547,34 +575,34 @@ export default function App() {
             {USE_MOCKS && <Route path="/audit" element={<AuditLogPage />} />}
 
             {/* ── Fees & Finance ────────────────────────────────────── */}
-            <Route path="/finance"          element={<Suspense fallback={<PageSkeleton />}><FinanceHubPage /></Suspense>} />
-            <Route path="/finance/collect"  element={<Suspense fallback={<PageSkeleton variant="detail" />}><CollectFeePage /></Suspense>} />
-            <Route path="/finance/payments" element={<Suspense fallback={<PageSkeleton variant="list" />}><PaymentsPage /></Suspense>} />
-            <Route path="/finance/structure" element={<Suspense fallback={<PageSkeleton variant="detail" />}><FeeStructurePage /></Suspense>} />
-            <Route path="/finance/assign"   element={<Suspense fallback={<PageSkeleton variant="list" />}><AssignFeesPage /></Suspense>} />
-            <Route path="/finance/dues"     element={<Suspense fallback={<PageSkeleton variant="list" />}><DuesPage /></Suspense>} />
-            <Route path="/finance/reconciliation" element={<Suspense fallback={<PageSkeleton variant="list" />}><ReconciliationPage /></Suspense>} />
-            <Route path="/finance/expenses" element={<Suspense fallback={<PageSkeleton variant="list" />}><ExpensesPage /></Suspense>} />
-            <Route path="/finance/reports"  element={<Suspense fallback={<PageSkeleton />}><FinanceReportsPage /></Suspense>} />
-            <Route path="/finance/settings" element={<Suspense fallback={<PageSkeleton variant="form" />}><FinanceSettingsPage /></Suspense>} />
+            <Route path="/finance"          element={<FinanceHubPage />} />
+            <Route path="/finance/collect"  element={<CollectFeePage />} />
+            <Route path="/finance/payments" element={<PaymentsPage />} />
+            <Route path="/finance/structure" element={<FeeStructurePage />} />
+            <Route path="/finance/assign"   element={<AssignFeesPage />} />
+            <Route path="/finance/dues"     element={<DuesPage />} />
+            <Route path="/finance/reconciliation" element={<ReconciliationPage />} />
+            <Route path="/finance/expenses" element={<ExpensesPage />} />
+            <Route path="/finance/reports"  element={<FinanceReportsPage />} />
+            <Route path="/finance/settings" element={<FinanceSettingsPage />} />
             {/* Reports & Analytics */}
-            <Route path="/reports"                    element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><ReportsOverviewPage /></Suspense>} />
-            <Route path="/reports/library"            element={<Suspense fallback={<PageSkeleton variant="list" />}><ReportsLibraryPage /></Suspense>} />
-            <Route path="/reports/run/:reportId"      element={<Suspense fallback={<PageSkeleton variant="detail" />}><RunReportPage /></Suspense>} />
-            <Route path="/reports/builder/:savedId?"  element={<Suspense fallback={<PageSkeleton variant="form" />}><ReportBuilderPage /></Suspense>} />
-            <Route path="/reports/certificates"       element={<Suspense fallback={<PageSkeleton variant="detail" />}><CertificatesPage /></Suspense>} />
-            <Route path="/reports/mine"               element={<Suspense fallback={<PageSkeleton variant="list" />}><MyReportsPage /></Suspense>} />
+            <Route path="/reports"                    element={<ReportsOverviewPage />} />
+            <Route path="/reports/library"            element={<ReportsLibraryPage />} />
+            <Route path="/reports/run/:reportId"      element={<RunReportPage />} />
+            <Route path="/reports/builder/:savedId?"  element={<ReportBuilderPage />} />
+            <Route path="/reports/certificates"       element={<CertificatesPage />} />
+            <Route path="/reports/mine"               element={<MyReportsPage />} />
             {/* Communication */}
-            <Route path="/communication" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><CommunicationHubPage /></Suspense>} />
-            <Route path="/communication/notices" element={<Suspense fallback={<PageSkeleton variant="list" />}><CommNoticesPage /></Suspense>} />
-            <Route path="/communication/compose" element={<Suspense fallback={<PageSkeleton variant="form" />}><ComposePage /></Suspense>} />
-            <Route path="/communication/calendar" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><SchoolCalendarPage /></Suspense>} />
-            <Route path="/communication/events/:id" element={<Suspense fallback={<PageSkeleton variant="detail" />}><EventDetailsPage /></Suspense>} />
-            <Route path="/communication/holidays" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><HolidaysPage /></Suspense>} />
-            <Route path="/communication/inbox" element={<Suspense fallback={<PageSkeleton variant="list" />}><InboxPage /></Suspense>} />
-            <Route path="/communication/campaigns" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><CampaignsPage /></Suspense>} />
-            <Route path="/communication/automations" element={<Suspense fallback={<PageSkeleton variant="list" />}><AutomationsPage /></Suspense>} />
-            <Route path="/communication/surveys" element={<Suspense fallback={<PageSkeleton variant="dashboard" />}><SurveysPage /></Suspense>} />
+            <Route path="/communication" element={<CommunicationHubPage />} />
+            <Route path="/communication/notices" element={<CommNoticesPage />} />
+            <Route path="/communication/compose" element={<ComposePage />} />
+            <Route path="/communication/calendar" element={<SchoolCalendarPage />} />
+            <Route path="/communication/events/:id" element={<EventDetailsPage />} />
+            <Route path="/communication/holidays" element={<HolidaysPage />} />
+            <Route path="/communication/inbox" element={<InboxPage />} />
+            <Route path="/communication/campaigns" element={<CampaignsPage />} />
+            <Route path="/communication/automations" element={<AutomationsPage />} />
+            <Route path="/communication/surveys" element={<SurveysPage />} />
             {/* The server-backed billing screens still work by URL; the sidebar leads to Finance. */}
             <Route path="/billing"                  element={<BillingPage />} />
             <Route path="/billing/fees"              element={<BillingStudentFeesPage />} />
@@ -598,6 +626,10 @@ export default function App() {
        </Route>
       </Route>
       <Route path="*" element={<Navigate to={isTeacher ? "/teacher/today" : "/dashboard"} replace />} />
-    </Routes>
+    </>
   );
+  // The same table tells the preloader which code each address needs.
+  registerRoutes(routes.props.children);
+
+  return <Routes>{routes.props.children}</Routes>;
 }

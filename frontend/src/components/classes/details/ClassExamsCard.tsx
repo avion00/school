@@ -21,7 +21,7 @@ export function ClassExamsCard({ exams }: { exams: ClassExam[] }) {
   return (
     <DetailCard icon={FilePlus} title="Exams">
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[0.78125rem]">
             <thead>
               <tr className="border-b border-border/60">
                 {["Exam Name","Subject","Date","Time","Full Marks","Status"].map((h) => (
@@ -40,7 +40,7 @@ export function ClassExamsCard({ exams }: { exams: ClassExam[] }) {
                   <td className="py-2.5 pr-4 text-muted-foreground">{exam.time}</td>
                   <td className="py-2.5 pr-4 text-center font-semibold text-foreground">{exam.fullMarks}</td>
                   <td className="py-2.5">
-                    <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${STATUS_CFG[exam.status]}`}>
+                    <span className={`rounded-full px-2.5 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${STATUS_CFG[exam.status]}`}>
                       {exam.status}
                     </span>
                   </td>

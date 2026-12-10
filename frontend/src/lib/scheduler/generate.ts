@@ -14,7 +14,7 @@
 import type { CellRef, GenerationConfig, GenerationProgress, GenerationResult, Lesson, RoomType, SchoolDay } from "@/types/timetable";
 
 import { detectConflicts } from "./conflicts";
-import { addToIndex, cellKey, indexLessons, lessonsAt, removeFromIndex, slotPosition, type SchedulerContext } from "./context";
+import { addToIndex, cellKey, indexLessons, lessonsAt, removeFromIndex, slotPosition, teachersOf, type SchedulerContext } from "./context";
 import { scoreTimetable } from "./score";
 import { formatNumber } from "@/lib/format";
 
@@ -34,6 +34,7 @@ interface Unit {
   teacherId: string | null;
   size: 1 | 2;
   roomType: RoomType | null;
+  alongside?: Lesson["parallel"];
 }
 
 function mulberry32(seed: number) {
@@ -68,6 +69,8 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
 
   report(2, "Reading teacher assignments…");
   const fixed = base.filter((l) => !scope.has(l.sectionId) || (config.keepLocked && l.locked));
+  // "Start from the current version": where each subject sits today, to prefer the same cells.
+  const previous = new Set(config.startFrom === "current" ? base.filter((l) => scope.has(l.sectionId)).map((l) => `${l.sectionId}|${l.subjectId}|${l.day}|${l.slotId}`) : []);
   const lessons: Lesson[] = fixed.map((l) => ({ ...l }));
   const idx = indexLessons(lessons);
   let seq = 0;
@@ -80,8 +83,8 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
     let left = a.periodsPerWeek - already;
     if (left <= 0) continue;
     const special = subjectBy.get(a.subjectId)?.specialRoom ?? null;
-    const base0 = { sectionId: a.sectionId, subjectId: a.subjectId, teacherId: a.teacherId };
-    if (special?.double && ctx.rules.subject.doublePeriodForLabs && left >= 2) {
+    const base0 = { sectionId: a.sectionId, subjectId: a.subjectId, teacherId: a.teacherId, alongside: a.alongside };
+    if (special?.double && ctx.rules.subject.doublePeriodForLabs && config.preferences.labsBackToBack && left >= 2) {
       units.push({ ...base0, key: `${a.sectionId}:${a.subjectId}:d`, size: 2, roomType: special.type });
       left -= 2;
     } else if (special && !special.double) {
@@ -91,8 +94,8 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
     for (let i = 0; i < left; i++) units.push({ ...base0, key: `${a.sectionId}:${a.subjectId}:${i}`, size: 1, roomType: null });
   }
   const teacherLoad = new Map<string, number>();
-  for (const u of units) if (u.teacherId) teacherLoad.set(u.teacherId, (teacherLoad.get(u.teacherId) ?? 0) + u.size);
-  for (const l of lessons) if (l.teacherId) teacherLoad.set(l.teacherId, (teacherLoad.get(l.teacherId) ?? 0) + 1);
+  for (const u of units) for (const t of teachersOf({ teacherId: u.teacherId, parallel: u.alongside })) teacherLoad.set(t, (teacherLoad.get(t) ?? 0) + u.size);
+  for (const l of lessons) for (const t of teachersOf(l)) teacherLoad.set(t, (teacherLoad.get(t) ?? 0) + 1);
   /** Day cap: the rule, raised just enough for teachers whose week can't fit under it (overtime). */
   const dayLimit = (teacherId: string) => Math.max(maxPerDay, Math.ceil((teacherLoad.get(teacherId) ?? 0) / Math.max(1, days.length)) + 1);
   const tightness = (u: Unit) => (u.size === 2 ? 1000 : 0) + (u.roomType ? 500 : 0) + (u.teacherId ? (teacherLoad.get(u.teacherId) ?? 0) * 4 + (teacherBy.get(u.teacherId)?.unavailable.size ?? 0) * 3 : 0);
@@ -110,6 +113,9 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
     if (teacherBy.get(teacherId)?.unavailable.has(cellKey(c.day, c.slotId))) return false;
     return lessonsAt.teacher(idx, teacherId, c).every((id) => id === ignore);
   };
+  /** Every teacher of a lesson (or unit) is free at the cell. */
+  const staffFree = (teacherId: string | null, parallel: Lesson["parallel"], c: CellRef, ignore?: string) =>
+    teachersOf({ teacherId, parallel }).every((t) => teacherFree(t, c, ignore));
   const freeRoom = (type: RoomType, cells: CellRef[], ignore?: string) =>
     roomsOf(type).find((r) => cells.every((c) => lessonsAt.room(idx, r.id, c).every((id) => id === ignore))) ?? null;
 
@@ -118,7 +124,7 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
     const subject = subjectBy.get(subjectId);
     const pos = slotPosition(ctx, c.day, c.slotId);
     const last = slotsOf(c.day).length;
-    let x = 0;
+    let x = previous.has(`${sectionId}|${subjectId}|${c.day}|${c.slotId}`) ? -4 : 0;
     const sameDay = idx.subjectDay.get(`${sectionId}|${c.day}|${subjectId}`) ?? 0;
     if (sameDay > 0 && !ctx.rules.subject.twiceADayExceptions.includes(subjectId)) x += prefs.spreadAcrossWeek ? 9 : 4;
     if (subject?.core && prefs.coreInMorning && pos + size - 1 > ctx.rules.subject.morningSlots) x += 3;
@@ -160,6 +166,7 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
         subjectId: u.subjectId,
         teacherId: u.teacherId,
         roomId,
+        ...(u.alongside?.length ? { parallel: u.alongside.map((x) => ({ ...x })) } : {}),
         ...(u.size === 2 ? { isDouble: true } : {}),
       };
       lessons.push(l);
@@ -175,7 +182,7 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
       if (u.teacherId && tDay + u.size > dayLimit(u.teacherId)) continue;
       for (let i = 0; i + u.size <= slots.length; i++) {
         const cells = Array.from({ length: u.size }, (_, k) => ({ day, slotId: slots[i + k] }));
-        if (!cells.every((c) => classFree(u.sectionId, c, ignore) && teacherFree(u.teacherId, c, ignore))) continue;
+        if (!cells.every((c) => classFree(u.sectionId, c, ignore) && staffFree(u.teacherId, u.alongside, c, ignore))) continue;
         let roomId = homeRoom(u.sectionId);
         if (u.roomType) {
           const room = freeRoom(u.roomType, cells, ignore);
@@ -207,10 +214,10 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
           const blockers = lessonsAt.teacher(idx, u.teacherId, c).map((id) => idx.byId.get(id)).filter((l): l is Lesson => Boolean(l) && !l?.locked && !l?.isDouble && scope.has(l?.sectionId ?? ""));
           if (blockers.length !== 1) continue;
           const b = blockers[0];
-          const bUnit: Unit = { key: b.id, sectionId: b.sectionId, subjectId: b.subjectId, teacherId: b.teacherId, size: 1, roomType: null };
+          const bUnit: Unit = { key: b.id, sectionId: b.sectionId, subjectId: b.subjectId, teacherId: b.teacherId, size: 1, roomType: null, alongside: b.parallel };
           removeFromIndex(idx, b);
           const alt = candidates(bUnit).find((x) => !(x.cells[0].day === day && x.cells[0].slotId === slotId));
-          if (alt && classFree(u.sectionId, c) && teacherFree(u.teacherId, c)) {
+          if (alt && classFree(u.sectionId, c) && staffFree(u.teacherId, u.alongside, c)) {
             Object.assign(b, { day: alt.cells[0].day, slotId: alt.cells[0].slotId });
             addToIndex(idx, b);
             place(u, [c], homeRoom(u.sectionId));
@@ -241,8 +248,8 @@ export function generateTimetable(config: GenerationConfig, ctx: SchedulerContex
       if (occupant && (occupant.locked || occupant.isDouble || !scope.has(occupant.sectionId))) continue;
       const from = { day: a.day, slotId: a.slotId };
       // Hard checks for a at target (and occupant at from).
-      if (!teacherFree(a.teacherId, target, a.id)) continue;
-      if (occupant && !teacherFree(occupant.teacherId, from, occupant.id)) continue;
+      if (!staffFree(a.teacherId, a.parallel, target, a.id)) continue;
+      if (occupant && !staffFree(occupant.teacherId, occupant.parallel, from, occupant.id)) continue;
       if (a.teacherId && target.day !== a.day && (idx.teacherDay.get(`${a.teacherId}|${target.day}`) ?? 0) + 1 > dayLimit(a.teacherId)) continue;
       if (occupant?.teacherId && target.day !== a.day && (idx.teacherDay.get(`${occupant.teacherId}|${a.day}`) ?? 0) + 1 > dayLimit(occupant.teacherId)) continue;
       if (a.roomId && a.roomId !== homeRoom(a.sectionId) && lessonsAt.room(idx, a.roomId, target).some((id) => id !== a.id && id !== occupant?.id)) continue;

@@ -25,7 +25,7 @@ export function MonthlySheetPage() {
     <div className="space-y-5">
       <Reveal>
         <h1 className="text-2xl font-bold text-foreground">Monthly Attendance Sheet</h1>
-        <p className="text-[13px] text-muted-foreground mt-0.5">View and print the full monthly attendance grid for any class</p>
+        <p className="text-[0.8125rem] text-muted-foreground mt-0.5">View and print the full monthly attendance grid for any class</p>
       </Reveal>
 
       <Reveal delay={40}>

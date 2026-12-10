@@ -95,14 +95,14 @@ export function NewChatModal({
 
         <div className="space-y-4">
           <div>
-            <p className="mb-1.5 text-[12px] font-medium text-foreground">Conversation type</p>
+            <p className="mb-1.5 text-[0.75rem] font-medium text-foreground">Conversation type</p>
             <div className="flex flex-wrap gap-1.5">
               {availableTypes.map((t) => (
                 <button
                   key={t.value}
                   onClick={() => setType(t.value)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-[11.5px] font-medium transition-colors",
+                    "rounded-full border px-3 py-1.5 text-[0.71875rem] font-medium transition-colors",
                     type === t.value ? "border-primary bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:bg-muted",
                   )}
                 >
@@ -116,18 +116,18 @@ export function NewChatModal({
             <>
               {isGroupType && (
                 <div>
-                  <label className="mb-1.5 block text-[12px] font-medium text-foreground">Group name</label>
+                  <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">Group name</label>
                   <input
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Grade 8 Section A"
-                    className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+                    className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
                   />
                 </div>
               )}
 
               <div>
-                <p className="mb-1.5 text-[12px] font-medium text-foreground">Recipients</p>
+                <p className="mb-1.5 text-[0.75rem] font-medium text-foreground">Recipients</p>
                 <RecipientPicker
                   currentUserId={currentUserId}
                   currentUserRole={currentUserRole}
@@ -138,20 +138,20 @@ export function NewChatModal({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-[12px] font-medium text-foreground">First message (optional)</label>
+                <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">First message (optional)</label>
                 <textarea
                   value={firstMessage}
                   onChange={(e) => setFirstMessage(e.target.value)}
                   rows={2}
                   placeholder="Say hello..."
-                  className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+                  className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
                 />
               </div>
             </>
           )}
 
           {type === "admin_broadcast" && (
-            <p className="rounded-xl bg-muted/50 px-3 py-2.5 text-[12.5px] text-muted-foreground">
+            <p className="rounded-xl bg-muted/50 px-3 py-2.5 text-[0.78125rem] text-muted-foreground">
               Broadcasts are one-to-many announcements with delivery/read tracking. You'll be taken to the Broadcasts composer.
             </p>
           )}

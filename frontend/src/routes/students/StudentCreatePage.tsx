@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Check, Save } from "lucide-react";
+import { Check, Save, Sparkles } from "lucide-react";
 import { useForm, useWatch, type FieldErrors } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useNavigate } from "react-router-dom";
@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PlanLimitWarning } from "@/components/tenancy/TenantNotices";
+import { AdmissionAssistant } from "@/components/students/admission/AdmissionAssistant";
 import { StudentForm } from "@/components/students/admission/StudentForm";
 import { AdmissionSummaryCard, AdmissionTip } from "@/components/students/admission/StudentFormAside";
 import {
@@ -40,6 +41,7 @@ export function StudentCreatePage() {
   const create = useCreateStudent();
   const [step, setStep] = useState(0);
   const [direction, setDirection] = useState(1);
+  const [assistant, setAssistant] = useState(false);
   const restored = useRef(false);
 
   const form = useForm<StudentFormValues>({
@@ -108,9 +110,7 @@ export function StudentCreatePage() {
     else await submit();
   };
 
-  const year = academics.data?.years.find((y) => y.id === values.academicYearId)?.name ?? "";
-  const cls = academics.data?.classes.find((c) => c.id === values.classId)?.name;
-  const section = academics.data?.sections.find((s) => s.id === values.sectionId)?.name;
+  const doneIdx = stepsDone.map((id) => FORM_STEPS.findIndex((s) => s.id === id));
   const nextLabel = step === FORM_STEPS.length - 1 ? "Complete Admission" : `Next: ${FORM_STEPS[step + 1].label.replace("/Guardian", " Details")}`;
 
   return (
@@ -123,6 +123,10 @@ export function StudentCreatePage() {
         description="Fill in the student's details to complete admission."
         actions={
           <>
+            <Button variant="ai-outline" size="lg" shape="pill" onClick={() => setAssistant(true)}>
+              <Sparkles aria-hidden />
+              Admit with AI
+            </Button>
             <Button
               variant="outline-primary"
               size="lg"
@@ -140,6 +144,23 @@ export function StudentCreatePage() {
         }
       />
 
+      <AdmissionAssistant
+        open={assistant}
+        onOpenChange={setAssistant}
+        form={form}
+        academics={academics.data}
+        onReview={() => {
+          setAssistant(false);
+          // Land on the first step still missing something, or Documents.
+          const open = FORM_STEPS.findIndex((s) => !stepsDone.includes(s.id));
+          goTo(open < 0 ? FORM_STEPS.length - 1 : open);
+        }}
+        onComplete={() => {
+          setAssistant(false);
+          void submit();
+        }}
+      />
+
       <Stagger className="grid gap-grid xl:grid-cols-form-aside">
         <StaggerItem>
           <StudentForm
@@ -149,17 +170,16 @@ export function StudentCreatePage() {
             step={step}
             direction={direction}
             onStepChange={goTo}
-            completed={stepsDone.map((id) => FORM_STEPS.findIndex((s) => s.id === id))}
+            completed={doneIdx}
             onNext={() => void next()}
             nextLabel={nextLabel}
           />
         </StaggerItem>
         <StaggerItem className="space-y-grid">
           <AdmissionSummaryCard
+            values={values as Partial<StudentFormValues>}
+            academics={academics.data}
             admissionNo={nextNo.data ?? ""}
-            admissionDate={values.admissionDate ?? ""}
-            year={year}
-            classSection={cls ? `${cls}${section ? ` · ${section}` : ""}` : ""}
           />
           <FormProgressCard pct={pct} steps={FORM_STEPS} current={step} done={stepsDone} />
           <AdmissionTip />

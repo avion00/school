@@ -23,6 +23,7 @@ const iconButtonVariants = cva(
         ghost: "text-fg-muted hover:bg-surface-muted hover:text-fg",
         surface: "bg-surface text-fg shadow-card hover:shadow-card-hover hover:text-primary",
         outline: "border border-border bg-surface text-fg hover:border-primary/40 hover:bg-primary-soft hover:text-primary",
+        soft: "bg-surface-muted text-fg hover:bg-primary-soft hover:text-primary",
         solid: "bg-primary text-primary-foreground hover:bg-primary-dark",
         glass: "bg-surface/95 text-primary hover:bg-surface",
       },

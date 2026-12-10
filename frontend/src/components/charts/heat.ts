@@ -8,6 +8,8 @@ export interface HeatCell {
   tone: HeatTone;
   /** Tooltip / screen-reader text: "12 Nov · Present". */
   label: string;
+  /** Short value written inside the cell (so colour is not the only signal). */
+  text?: string;
 }
 
 export const HEAT_LEGEND: { tone: HeatTone; label: string }[] = [

@@ -28,7 +28,7 @@ export const ClearInput = forwardRef<HTMLInputElement, {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cn(
-          "h-9 w-full rounded-xl border border-input bg-background text-[13px] text-foreground placeholder:text-muted-foreground/70",
+          "h-9 w-full rounded-xl border border-input bg-background text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70",
           "transition-shadow focus:outline-none focus:ring-2 focus:ring-ring/50",
           Icon ? "pl-9" : "pl-3.5",
           hasValue ? "pr-9" : "pr-3.5",

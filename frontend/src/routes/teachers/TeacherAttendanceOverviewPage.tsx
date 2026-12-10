@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Activity, BellRing, CalendarCheck, CalendarDays, Clock, PenLine, PieChart, Upload, UserX } from "lucide-react";
+import { Activity, BellRing, CalendarDays, Download, PenLine, PieChart } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -21,7 +21,7 @@ import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
-import { DateInput } from "@/components/ui/DateInput";
+import { DatePicker } from "@/components/ui/DateInput";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { MethodChip } from "@/components/ui/MethodChip";
 import { ChartSkeleton, Skeleton } from "@/components/ui/skeleton";
@@ -36,12 +36,13 @@ import { isoDay } from "@/lib/dates";
 import { formatClock } from "@/lib/teachers";
 import type { LiveCheckin } from "@/types/teacher";
 import { schoolSlug } from "@/services/branding";
-import { formatDate } from "@/lib/format";
+import { formatCount, formatDate } from "@/lib/format";
 
 const QR_CYCLE_S = 30;
 const HEAT_ROWS = 8;
 
-const pct = (n: number, total: number) => `${((n / Math.max(1, total)) * 100).toFixed(1)}% of staff`;
+const pct = (n: number, total: number) => `${Math.round((n / Math.max(1, total)) * 100)}% of staff`;
+const caption = (text: string, tone?: string) => <span className={tone ?? "text-body text-fg-muted"}>{text}</span>;
 
 const COLUMNS: DataTableColumn<LiveCheckin>[] = [
   {
@@ -54,13 +55,13 @@ const COLUMNS: DataTableColumn<LiveCheckin>[] = [
     ),
   },
   { key: "in", header: "Check-in Time", render: (r) => <span className="tabular">{formatClock(r.checkIn)}</span> },
-  { key: "method", header: "Method", render: (r) => <MethodChip method={r.method} /> },
+  { key: "method", header: "Method", showFrom: 520, render: (r) => <MethodChip method={r.method} /> },
   {
     key: "status", header: "Status",
     render: (r) => (r.status === "late" ? <StatusChip tone="warning" dot>Late +{r.lateMinutes} min</StatusChip> : <StatusChip tone="success" dot>On Time</StatusChip>),
   },
-  { key: "out", header: "Check-out", hideOnMobile: true, render: (r) => (r.checkOut ? <span className="tabular">{formatClock(r.checkOut)}</span> : <span className="text-fg-muted">—</span>) },
-  { key: "hours", header: "Hours", hideOnMobile: true, render: (r) => (r.hours === null ? <span className="text-fg-muted">—</span> : <span className="tabular">{r.hours}h</span>) },
+  { key: "out", header: "Check-out", hideOnMobile: true, showFrom: 720, render: (r) => (r.checkOut ? <span className="tabular">{formatClock(r.checkOut)}</span> : <span className="text-fg-muted">—</span>) },
+  { key: "hours", header: "Hours", hideOnMobile: true, showFrom: 640, render: (r) => (r.hours === null ? <span className="text-fg-muted">—</span> : <span className="tabular">{r.hours}h</span>) },
 ];
 
 /** Today's rotating check-in QR: a new code every 30 seconds. */
@@ -137,12 +138,9 @@ export function TeacherAttendanceOverviewPage() {
         description="Recorded automatically by QR, biometric and app check-in."
         actions={
           <>
-            <label className="sr-only" htmlFor="attendance-date">
-              Date
-            </label>
-            <DateInput id="attendance-date" value={date} max={today} onChange={(e) => update({ date: e.target.value || today })} className="w-48 [&_input]:rounded-pill" />
-            <Button permission="teachers.export" variant="outline-primary" size="lg" shape="pill" onClick={exportCsv}>
-              <Upload aria-hidden />
+            <DatePicker label="Attendance date" value={date} max={today} onChange={(d) => update({ date: d })} className="w-52" />
+            <Button permission="teachers.export" variant="outline" size="lg" shape="pill" onClick={exportCsv}>
+              <Download aria-hidden />
               Export
             </Button>
             <Button permission="teachers.edit" size="lg" shape="pill" onClick={() => setMarking({})}>
@@ -156,7 +154,7 @@ export function TeacherAttendanceOverviewPage() {
       <Stagger className="space-y-grid">
         <AsyncContent
           query={attendance}
-          skeleton={<div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} tile />)}</div>}
+          skeleton={<div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} />)}</div>}
           isEmpty={(a) => a.summary.total === 0}
           frame={(n) => <Card className="p-card">{n}</Card>}
           empty={{ title: "No attendance for this day", icon: CalendarDays }}
@@ -168,32 +166,45 @@ export function TeacherAttendanceOverviewPage() {
                   highlighted
                   label="Present"
                   value={a.summary.present}
-                  valueCaption={pct(a.summary.present, a.summary.total)}
-                  aside={<RingChart value={(a.summary.present / Math.max(1, a.summary.total)) * 100} showValue size="lg" tone="inverse" thickness={7} className="h-20 w-20 text-lg" label={`${a.summary.present} of ${a.summary.total} present`} />}
+                  format={formatCount}
+                  unit={`/ ${formatCount(a.summary.total)}`}
+                  aside={<RingChart value={(a.summary.present / Math.max(1, a.summary.total)) * 100} tone="inverse" label={`${a.summary.present} of ${a.summary.total} present`} className="h-14 w-14" />}
                   headerAside={isToday ? <LiveBadge /> : undefined}
+                  footer={caption(pct(a.summary.present, a.summary.total), "text-body text-primary-foreground/80")}
                 />
               </StaggerItem>
               <StaggerItem>
-                <KpiCard label="Late" icon={Clock} iconStyle="tile" iconTone="warning" value={a.summary.late} valueCaption={pct(a.summary.late, a.summary.total)} />
+                <KpiCard
+                  label="Late"
+                  value={a.summary.late}
+                  format={formatCount}
+                  footer={caption(a.summary.late ? `${pct(a.summary.late, a.summary.total)} · after the bell` : "Everyone on time", a.summary.late ? "text-body text-warning" : undefined)}
+                />
               </StaggerItem>
               <StaggerItem>
-                <KpiCard label="On Leave" icon={CalendarCheck} iconStyle="tile" iconTone="info" value={a.summary.onLeave} valueCaption={pct(a.summary.onLeave, a.summary.total)} arrow={{ label: "Open leave and substitution", to: "/teachers/leave" }} />
+                <KpiCard
+                  label="On Leave"
+                  value={a.summary.onLeave}
+                  format={formatCount}
+                  footer={caption(a.summary.onLeave ? pct(a.summary.onLeave, a.summary.total) : "No one on leave")}
+                  arrow={{ label: "Open leave and substitution", to: "/teachers/leave" }}
+                />
               </StaggerItem>
               <StaggerItem>
                 <KpiCard
                   label="Not Checked-in"
-                  icon={UserX}
-                  iconStyle="tile"
-                  tone="danger"
                   value={a.summary.notCheckedIn}
-                  valueCaption={pct(a.summary.notCheckedIn, a.summary.total)}
+                  format={formatCount}
                   footer={
-                    isToday && a.summary.notCheckedIn > 0 ? (
-                      <Button permission="teachers.edit" variant="danger" size="xs" shape="pill" loading={remind.isPending} onClick={sendReminders} disabled={a.summary.pending.every((p) => p.reminded)}>
-                        <BellRing aria-hidden />
-                        {a.summary.pending.every((p) => p.reminded) ? "Reminded" : "Send Reminder"}
-                      </Button>
-                    ) : undefined
+                    <div className="flex items-center justify-between gap-3">
+                      {caption(a.summary.notCheckedIn ? pct(a.summary.notCheckedIn, a.summary.total) : "Everyone has checked in", a.summary.notCheckedIn ? "text-body text-danger" : undefined)}
+                      {isToday && a.summary.notCheckedIn > 0 && (
+                        <Button permission="teachers.edit" variant="outline" size="xs" shape="pill" loading={remind.isPending} onClick={sendReminders} disabled={a.summary.pending.every((p) => p.reminded)}>
+                          <BellRing aria-hidden />
+                          {a.summary.pending.every((p) => p.reminded) ? "Reminded" : "Remind"}
+                        </Button>
+                      )}
+                    </div>
                   }
                 />
               </StaggerItem>
@@ -201,7 +212,7 @@ export function TeacherAttendanceOverviewPage() {
           )}
         </AsyncContent>
 
-        <div className="grid gap-grid xl:grid-cols-dash-12-17 2xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <div className="grid gap-grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
           <StaggerItem className="min-w-0">
             <Card title="Live Check-ins" icon={Activity} className="h-full" actions={isToday ? <LiveBadge /> : <StatusChip>{formatDayMonth(date)}</StatusChip>}>
               <div aria-live="polite">
@@ -252,7 +263,7 @@ export function TeacherAttendanceOverviewPage() {
           </StaggerItem>
         </div>
 
-        <div className="grid gap-grid xl:grid-cols-dash-12-17 2xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+        <div className="grid gap-grid xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] 2xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
           <StaggerItem className="min-w-0">
             <Card
               id="heatmap"
@@ -291,8 +302,8 @@ export function TeacherAttendanceOverviewPage() {
                         summary: `${r.name}: ${heatSummary(cells)}`,
                       };
                     })}
-                    minWidth="min-w-[44rem]"
-                    labelWidth="minmax(9rem, 11rem)"
+                    minWidth="min-w-[30rem]"
+                    labelWidth="minmax(8.5rem, 11rem)"
                   />
                 )}
               </AsyncContent>

@@ -6,12 +6,13 @@ import type { AccessLinks, Scope } from "@/lib/access/scope";
 import type { ModuleId, Permission } from "@/lib/access/permissions";
 import type { NotifyChannel } from "@/types/settings";
 
-export const CATEGORIES = ["approvals", "attendance", "exams", "fees", "timetable", "messages", "events", "reports", "system", "security"] as const;
+export const CATEGORIES = ["approvals", "attendance", "academics", "exams", "fees", "timetable", "messages", "events", "reports", "system", "security"] as const;
 export type NotificationCategory = (typeof CATEGORIES)[number];
 
 export const CATEGORY_LABEL: Record<NotificationCategory, string> = {
   approvals: "Approvals",
   attendance: "Attendance",
+  academics: "Academics",
   exams: "Exams",
   fees: "Fees",
   timetable: "Timetable",
@@ -26,7 +27,7 @@ export type NotificationPriority = "urgent" | "action" | "info" | "done";
 
 export const PRIORITY_LABEL: Record<NotificationPriority, string> = { urgent: "Urgent", action: "Action needed", info: "For your information", done: "Done" };
 
-export type NotificationModule = "attendance" | "teachers" | "students" | "timetable" | "exams" | "finance" | "communication" | "reports" | "users" | "settings" | "system";
+export type NotificationModule = "attendance" | "teachers" | "students" | "parents" | "academics" | "timetable" | "exams" | "finance" | "communication" | "reports" | "users" | "settings" | "system";
 
 export type Portal = "staff" | "teacher" | "student" | "parent";
 

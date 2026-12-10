@@ -22,9 +22,10 @@ import { notificationsSettled } from "@/services/notify";
 import { installTenancy } from "@/services/platform/accessPolicy";
 import { actAsPlatformUser, actAsSchoolUser, getMockSession, signOutSession as signOut } from "@/services/platform/authSession";
 import { platformAudit } from "@/services/platform/platformAudit";
-import { createSchool, platformService, setSchoolStatus, validateNewSchool, type NewSchoolInput } from "@/services/platform/platformService";
+import { createSchool, deleteSchool, platformService, schoolToEdit, setArchived, setSchoolStatus, updateSchool, validateNewSchool, validateSchoolEdit, type NewSchoolInput } from "@/services/platform/platformService";
+import { directoryService } from "@/services/platform/directoryService";
 import { findSchool, platformState, updatePlatform } from "@/services/platform/platformStore";
-import { decideSupport, endSupport, expireSupportSessions, openSupport, requestSupport, findSession } from "@/services/platform/supportService";
+import { decideSupport, endSupport, expireSupportSessions, manageSchool, openSupport, requestSupport, findSession } from "@/services/platform/supportService";
 import { reportService } from "@/services/reportService";
 import { settingsService } from "@/services/settingsService";
 import { setupService } from "@/services/setupService";
@@ -66,7 +67,7 @@ afterAll(() => vi.useRealTimers());
 
 describe("platform users and school data", () => {
   it("gives a platform user no school data without a support session", async () => {
-    actAsPlatformUser(OWNER);
+    actAsPlatformUser(AGENT);
     await expect(run(studentService.getStats())).rejects.toThrow(NO_SESSION_MESSAGE);
     await expect(run(financeService.getHub())).rejects.toThrow(NO_SESSION_MESSAGE);
     await expect(run(templateService.save(aTemplate()))).rejects.toThrow(NO_SESSION_MESSAGE);
@@ -93,13 +94,71 @@ describe("platform users and school data", () => {
   });
 });
 
+describe("the Platform Super Admin", () => {
+  it("reads and changes any school's data from the console, and only the Super Admin can", async () => {
+    actAsPlatformUser(OWNER);
+    await expect(run(studentService.getStats())).resolves.toBeTruthy();
+    await expect(run(withTenant(HIMALAYAN_ID, () => studentService.getStats()))).resolves.toBeTruthy();
+    await expect(run(templateService.save(aTemplate()))).resolves.toBeTruthy();
+    expect(platformCan(["platform-support"], "platform.schools.manage")).toBe(false);
+  });
+
+  it("goes straight into a school with full control, no approval", async () => {
+    actAsPlatformUser(OWNER);
+    const session = manageSchool(EVEREST_ID);
+    expect(session).toMatchObject({ mode: "manage", status: "active", schoolId: EVEREST_ID });
+    expect(currentSchoolId()).toBe(EVEREST_ID);
+    expect(currentSubject().name).toBe("Super Admin: Platform Owner");
+    // Entering again reuses the live session.
+    expect(manageSchool(EVEREST_ID).id).toBe(session.id);
+    endSupport(session.id);
+    actAsPlatformUser(AGENT);
+    expect(() => manageSchool(EVEREST_ID)).toThrow(/access/);
+  });
+
+  it("lists every school's people and acts on them, in both logs", async () => {
+    actAsPlatformUser(OWNER);
+    const students = await run(directoryService.list("students"));
+    expect(students.failed).toEqual([]);
+    expect(new Set(students.rows.map((r) => r.schoolId)).size).toBeGreaterThan(1);
+    const target = students.rows.find((r) => r.schoolId === HIMALAYAN_ID)!;
+    await run(directoryService.act(target, "delete") as Promise<unknown>);
+    const after = await run(directoryService.list("students", HIMALAYAN_ID));
+    expect(after.rows.some((r) => r.id === target.id)).toBe(false);
+    expect(platformAudit.entries().some((e) => e.action === "student-deleted" && e.targets.includes(target.id))).toBe(true);
+    // The school's own log names the Super Admin.
+    const other = after.rows.find((r) => r.status === "active")!;
+    await run(directoryService.act(other, "deactivate", "Left the school") as Promise<unknown>);
+    expect(withTenant(HIMALAYAN_ID, () => auditService.entries({ search: "Super Admin: Platform Owner" }).length)).toBeGreaterThan(0);
+    actAsPlatformUser(AGENT);
+    await expect(run(directoryService.list("students"))).rejects.toThrow(/Super Admin/);
+  });
+
+  it("edits a school, archives and restores it, and deletes it for good", async () => {
+    actAsPlatformUser(OWNER);
+    const school = findSchool(EVEREST_ID)!;
+    const edit = { ...schoolToEdit(school), name: "Everest English Secondary School", limits: { ...school.limits, students: 2000 } };
+    expect(validateSchoolEdit(EVEREST_ID, { ...edit, code: findSchool(SUNRISE_ID)!.code })).toHaveProperty("code");
+    expect(updateSchool(EVEREST_ID, edit)).toMatchObject({ name: "Everest English Secondary School", limits: { students: 2000 } });
+    expect(setArchived(EVEREST_ID, true).status).toBe("archived");
+    expect(setArchived(EVEREST_ID, false).status).toBe(school.status);
+    updateSchool(EVEREST_ID, schoolToEdit(school));
+    const { school: doomed } = createSchool({ ...NEW_SCHOOL, name: "Short Lived School", slug: "shortlived", code: "SHL01", adminEmail: "admin@shortlived.edu.np", adminPhone: "9812345679" });
+    deleteSchool(doomed.id);
+    expect(findSchool(doomed.id)).toBeNull();
+    expect(platformState().deleted).toContain(doomed.id);
+    actAsPlatformUser(AGENT);
+    expect(() => updateSchool(SUNRISE_ID, schoolToEdit(findSchool(SUNRISE_ID)!))).toThrow(/access/);
+  });
+});
+
 describe("support sessions", () => {
   it("read-only reads, blocks every write in the services, and is written to both logs", async () => {
-    actAsPlatformUser(OWNER);
+    actAsPlatformUser(AGENT);
     const session = requestSupport(SUNRISE_ID, "read-only", "Ticket 41");
     expect(session.status).toBe("active");
     openSupport(session.id);
-    expect(currentSubject().name).toBe("Support: Platform Owner");
+    expect(currentSubject().name).toBe("Support: Support Agent");
     await expect(run(studentService.getStats())).resolves.toBeTruthy();
     await expect(run(templateService.save(aTemplate()))).rejects.toThrow(READ_ONLY_MESSAGE);
     await expect(run(teacherService.deleteTeacher("t001"))).rejects.toThrow(READ_ONLY_MESSAGE);
@@ -108,7 +167,7 @@ describe("support sessions", () => {
     // Another school stays closed.
     await expect(run(withTenant(HIMALAYAN_ID, () => studentService.getStats()))).rejects.toThrow(NO_SESSION_MESSAGE);
     auditService.logView({ key: "support-view", module: "students", what: "Student list" });
-    expect(auditService.entries({ search: "Support: Platform Owner" }).length).toBeGreaterThan(0);
+    expect(auditService.entries({ search: "Support: Support Agent" }).length).toBeGreaterThan(0);
     expect(platformAudit.entries().some((e) => e.action === "support-started" && e.targets.includes(session.id))).toBe(true);
     expect(platformAudit.entries().some((e) => e.action === "viewed" && e.targets.includes(session.id))).toBe(true);
     endSupport(session.id);

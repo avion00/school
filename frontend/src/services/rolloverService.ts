@@ -10,12 +10,12 @@ import { diffPatch } from "@/lib/settings/diff";
 import { validateYears } from "@/lib/settings/validate";
 import { annualTotal } from "@/lib/finance/invoicing";
 import { sumMoney } from "@/lib/finance/money";
-import { ALL_SUBJECTS } from "@/lib/teachers";
+import { houseData } from "@/services/academicsFacts";
+import { academicData, activeClasses, activeSections, touchAcademics } from "@/services/academicsStore";
 import { assertCan } from "@/services/accessSession";
 import { db as financeDb } from "@/services/financeStore";
 import { SettingsError, settingsRequest } from "@/services/settingsService";
 import { commitSettings, getSettingsState, logSettings, schoolSetting } from "@/services/settingsStore";
-import { getStudentDirectory } from "@/services/student/directory";
 import { rolloverPromotions, studentYearId } from "@/services/student/mockSource";
 import { getTimetableFacts, timetableService } from "@/services/timetableService";
 import type { Paisa } from "@/types/finance";
@@ -33,7 +33,7 @@ export const ROLLOVER_STEPS: { id: RolloverStepId; label: string }[] = [
 export interface RolloverPlan {
   from: AcademicYearSetting;
   to: AcademicYearSetting;
-  structure: { classes: number; sections: number; subjects: number };
+  structure: { classes: number; sections: number; subjects: number; curriculum: number; chapters: number; houses: number };
   promotions: { classId: string; className: string; promote: number; retain: number; leave: number }[];
   fees: { lines: number; alreadyThere: number; classes: { classId: string; annual: Paisa }[]; total: Paisa };
   timetable: { version: number | null; hasDraft: boolean };
@@ -70,17 +70,29 @@ function feePreview(from: AcademicYearSetting, to: AcademicYearSetting): Rollove
   return { lines, alreadyThere: structuresOf(to.name).length, classes, total: sumMoney(classes.map((c) => c.annual)) };
 }
 
+/** What the new year starts with. */
+function structureOf() {
+  const data = academicData();
+  return {
+    classes: activeClasses().length,
+    sections: activeSections().length,
+    subjects: data.subjects.filter((s) => s.status === "active").length,
+    curriculum: data.curriculum.length,
+    chapters: data.chapters.filter((c) => c.status === "active").length,
+    houses: data.houses.length,
+  };
+}
+
 function plan(draft?: AcademicYearSetting): RolloverPlan {
   const base = pair(draft?.id);
   const from = base.from;
   const to = draft ?? base.to;
   const progress = schoolSetting("academic.rollover")[to.id];
-  const students = getStudentDirectory(from.start);
   const timetable = getTimetableFacts().status();
   return {
     from,
     to,
-    structure: { classes: new Set(students.map((s) => s.classId)).size, sections: new Set(students.map((s) => s.sectionId)).size, subjects: ALL_SUBJECTS.length },
+    structure: structureOf(),
     promotions: rolloverPromotions(studentYearId(from.start), studentYearId(to.start), false),
     fees: feePreview(from, to),
     timetable: { version: timetable.published?.number ?? null, hasDraft: timetable.hasDraft },
@@ -136,7 +148,11 @@ export const rolloverService = scopedService({
       log("year created", `${to.name} with ${to.terms.length} terms`);
     });
     await step("structure", () => {
-      log("classes copied", "Classes, sections and subjects carried over");
+      // Opening the new year's records makes its copy (no choices, progress or points).
+      houseData();
+      academicData(to.id);
+      touchAcademics();
+      log("classes copied", "Classes, streams, sections, subjects, curriculum, optional groups, chapters and houses carried over");
     });
     await step("promotions", () => {
       if (!applyPromotions) return void log("promotions", "Left for review in Student Promotion");

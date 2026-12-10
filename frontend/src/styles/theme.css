@@ -142,6 +142,13 @@
   --color-fin-void-soft: var(--color-surface-muted);
   --color-fin-pending: var(--color-orange);
   --color-fin-pending-soft: var(--color-orange-soft);
+  /* Houses use the chart series, so they follow the school's palette. */
+  --color-house-1: var(--color-series-1);
+  --color-house-2: var(--color-series-2);
+  --color-house-3: var(--color-series-3);
+  --color-house-4: var(--color-series-4);
+  --color-house-5: var(--color-series-5);
+
   --color-pay-cash: var(--color-series-2);
   --color-pay-esewa: var(--color-series-1);
   --color-pay-khalti: var(--color-series-4);
@@ -285,9 +292,13 @@
   --space-grid: 1rem;      /* gap between cards */
   --space-card-body: 1rem; /* gap between a card's header and its body */
   --space-shell: 1.5rem;   /* inset of the app shell from the window */
-  --sidebar-width: 14rem;
+  --sidebar-width: 15.5rem;
   --sidebar-width-collapsed: 4.75rem;
   --topbar-height: 4.5rem;
+  --search-height: 3rem;
+  --nav-row: 2.25rem;      /* sidebar rows (Density) */
+  --nav-sub-row: 2rem;
+  --nav-group-gap: 1rem;
 
   /* ── Shadows ───────────────────────────────────────────────────────── */
   --shadow-card: 0 1px 2px hsl(var(--color-shadow) / 0.04), 0 6px 20px -10px hsl(var(--color-shadow) / 0.1);
@@ -446,6 +457,11 @@
    rem, so the base font size setting scales it. */
 /* A comfortable area inside a compact app (the theme preview). */
 .density-comfortable {
+  --topbar-height: 4.5rem;
+  --search-height: 3rem;
+  --nav-row: 2.25rem;
+  --nav-sub-row: 2rem;
+  --nav-group-gap: 1rem;
   --space-card: 1.25rem;
   --space-grid: 1rem;
   --space-card-body: 1rem;
@@ -456,6 +472,11 @@
 }
 
 .density-compact {
+  --topbar-height: 4rem;
+  --search-height: 2.625rem;
+  --nav-row: 2rem;
+  --nav-sub-row: 1.75rem;
+  --nav-group-gap: 0.625rem;
   --space-card: 1rem;
   --space-grid: 0.875rem;
   --space-card-body: 0.75rem;

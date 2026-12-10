@@ -19,10 +19,13 @@ import { findSchool, nextPlatformId, notifyPlatform, platformState, requireSchoo
 import { NO_LINKS } from "@/lib/access/scope";
 import type { SupportMode, SupportSession } from "@/types/tenancy";
 
-const MODE_WORD: Record<SupportMode, string> = { "read-only": "read-only", full: "full access" };
+const MODE_WORD: Record<SupportMode, string> = { "read-only": "read-only", full: "full access", manage: "Super Admin" };
+
+/** A Super Admin's session lasts a working day. */
+const MANAGE_MINUTES = 8 * 60;
 
 /** The signed-in platform person, if they hold the permission. */
-function platformActor(permission: "platform.support.access" | "platform.support.full") {
+function platformActor(permission: "platform.support.access" | "platform.support.full" | "platform.schools.manage") {
   const session = getMockSession();
   const user = platformUserOf(session?.identityId);
   const identity = identityById(session?.identityId);
@@ -46,7 +49,11 @@ function record(session: SupportSession, action: string, item: string, platformA
   );
 }
 
-const asSupport = (session: SupportSession) => ({ id: `support-${session.platformUserId}`, name: `Support: ${session.platformUserName}`, role: "school-admin" });
+const asSupport = (session: SupportSession) => ({
+  id: `support-${session.platformUserId}`,
+  name: `${session.mode === "manage" ? "Super Admin" : "Support"}: ${session.platformUserName}`,
+  role: "school-admin",
+});
 
 function announceStart(session: SupportSession) {
   withTenant(session.schoolId, () =>
@@ -58,9 +65,9 @@ function announceStart(session: SupportSession) {
 }
 
 export function requestSupport(schoolId: string, mode: SupportMode, reason: string, durationMinutes?: number): SupportSession {
-  const actor = platformActor(mode === "full" ? "platform.support.full" : "platform.support.access");
+  const actor = platformActor(mode === "manage" ? "platform.schools.manage" : mode === "full" ? "platform.support.full" : "platform.support.access");
   const school = requireSchool(schoolId);
-  if (school.status === "archived") throw new Error("This school is archived.");
+  if (school.status === "archived" && mode !== "manage") throw new Error("This school is archived.");
   const allowed = withTenant(schoolId, () => schoolSetting("system.supportFullAccess"));
   const session = openSession({ id: nextPlatformId("sup"), schoolId, platformUserId: actor.id, platformUserName: actor.name, mode, reason, durationMinutes }, allowed, Date.now());
   save(session);
@@ -94,6 +101,18 @@ export function decideSupport(sessionId: string, approve: boolean): SupportSessi
   notifyPlatform({ at: new Date().toISOString(), type: "support-decided", title: `Support access ${word}`, detail: `${requireSchool(session.schoolId).name} · by ${me.name}`, schoolId: session.schoolId });
   if (approve) announceStart(decided);
   return decided;
+}
+
+/**
+ * A Platform Super Admin goes straight into a school with full control: no
+ * approval, no reason to type. Reuses their live session for that school.
+ */
+export function manageSchool(schoolId: string): SupportSession {
+  const actor = platformActor("platform.schools.manage");
+  const live = supportSessions().find((s) => s.schoolId === schoolId && s.platformUserId === actor.id && s.mode === "manage" && s.status === "active");
+  const session = live ?? requestSupport(schoolId, "manage", "Platform administration", MANAGE_MINUTES);
+  openSupport(session.id);
+  return session;
 }
 
 /** The platform person goes into the school their live session is for. */

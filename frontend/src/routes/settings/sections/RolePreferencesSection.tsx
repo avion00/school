@@ -72,7 +72,7 @@ function RoleSettings({ roleId, onDirty }: { roleId: string; onDirty: (dirty: bo
           }
         >
           <SettingRow {...row("roles.widgets")} stacked group help="Tick the cards this role sees and move them into order.">
-            <div className="grid gap-grid lg:grid-cols-3">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,15rem),1fr))] gap-grid">
               {(["overview", "academics", "finance"] as const).filter(canView).map((tab) => {
                 const list = widgets.filter((w) => DASHBOARD_WIDGETS.find((x) => x.id === w.id)?.tab === tab);
                 return (

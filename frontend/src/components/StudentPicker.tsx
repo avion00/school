@@ -96,21 +96,21 @@ export function StudentPicker({
         <ul id={listId} role="listbox"
           className="absolute z-50 mt-1 max-h-72 w-full overflow-y-auto rounded-lg border border-border bg-popover p-1 shadow-lg">
           {results.isFetching && rows.length === 0 && (
-            <li className="flex items-center gap-2 px-2.5 py-2 text-[12px] text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…</li>
+            <li className="flex items-center gap-2 px-2.5 py-2 text-[0.75rem] text-muted-foreground"><Loader2 className="h-3.5 w-3.5 animate-spin" /> Searching…</li>
           )}
           {!results.isFetching && rows.length === 0 && (
-            <li className="px-2.5 py-2 text-[12px] text-muted-foreground">No students match “{text}”.</li>
+            <li className="px-2.5 py-2 text-[0.75rem] text-muted-foreground">No students match “{text}”.</li>
           )}
           {rows.map((s, i) => (
             <li key={s.id} role="option" aria-selected={s.id === value}
               onMouseDown={(e) => { e.preventDefault(); choose(s); }}
               onMouseEnter={() => setActive(i)}
-              className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-[13px]", i === active ? "bg-accent text-accent-foreground" : "text-foreground")}>
+              className={cn("cursor-pointer rounded-md px-2.5 py-1.5 text-[0.8125rem]", i === active ? "bg-accent text-accent-foreground" : "text-foreground")}>
               {studentLabel(s)}
             </li>
           ))}
           {(results.data?.count ?? 0) > rows.length && (
-            <li className="px-2.5 py-1.5 text-[11px] text-muted-foreground">
+            <li className="px-2.5 py-1.5 text-[0.6875rem] text-muted-foreground">
               Showing {rows.length} of {results.data?.count}. Keep typing to narrow down.
             </li>
           )}

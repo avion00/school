@@ -26,7 +26,7 @@ export function InfoItem({
       {Icon && size === "md" && <Icon className="mt-1.5 h-5 w-5 shrink-0 text-fg-muted" strokeWidth={1.75} aria-hidden />}
       <dl className="min-w-0">
         <dt className="truncate text-xs text-fg-muted">{label}</dt>
-        <dd className={cn("mt-0.5 flex items-center gap-2 font-medium text-fg", size === "lg" ? "whitespace-nowrap text-xl sm:text-2xl" : cn(wrap ? "break-words" : "truncate", "text-body sm:text-sm"))}>
+        <dd className={cn("mt-0.5 flex items-center gap-2 font-medium text-fg", size === "lg" ? "min-w-0 text-xl leading-tight 2xl:text-2xl" : cn(wrap ? "break-words" : "truncate", "text-body sm:text-sm"))}>
           {Icon && size === "lg" && <Icon className="h-5 w-5 shrink-0 text-fg-muted" strokeWidth={1.75} aria-hidden />}
           {value}
         </dd>

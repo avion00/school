@@ -98,12 +98,12 @@ export function BillingPage() {
       {/* E + F: upcoming payroll / recent expenses */}
       <Reveal delay={140} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <PremiumCard className="p-4">
-          <h3 className="mb-2 text-[13px] font-semibold text-foreground">
+          <h3 className="mb-2 text-[0.8125rem] font-semibold text-foreground">
             {openRun ? `Payroll · ${monthLabel(openRun.month)} (${openRun.status})` : "Upcoming Payroll"}
           </h3>
           <div className="space-y-1">
             {upcomingPayroll.length === 0 && (
-              <p className="py-6 text-center text-[12px] text-muted-foreground">
+              <p className="py-6 text-center text-[0.75rem] text-muted-foreground">
                 {canPayroll ? "No unpaid payroll run." : "Payroll is visible to payroll managers."}
               </p>
             )}
@@ -111,11 +111,11 @@ export function BillingPage() {
               <button key={p.id} type="button" onClick={() => navigate("/billing/payroll")}
                 className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/50">
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-medium text-foreground">{p.staffName}</p>
-                  <p className="text-[11px] text-muted-foreground">{p.department || p.employeeId}</p>
+                  <p className="truncate text-[0.78125rem] font-medium text-foreground">{p.staffName}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">{p.department || p.employeeId}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-[12.5px] font-semibold tabular-nums text-purple-600 dark:text-purple-400">{money(p.netSalary)}</span>
+                  <span className="text-[0.78125rem] font-semibold tabular-nums text-purple-600 dark:text-purple-400">{money(p.netSalary)}</span>
                   <BillingStatusBadge status={p.status} />
                 </div>
               </button>
@@ -124,20 +124,20 @@ export function BillingPage() {
         </PremiumCard>
 
         <PremiumCard className="p-4">
-          <h3 className="mb-2 text-[13px] font-semibold text-foreground">Recent Expenses</h3>
+          <h3 className="mb-2 text-[0.8125rem] font-semibold text-foreground">Recent Expenses</h3>
           <div className="space-y-1">
             {recentExpenses.length === 0 && (
-              <p className="py-6 text-center text-[12px] text-muted-foreground">{canFinance ? "No expenses recorded yet." : "Expenses are visible to finance staff."}</p>
+              <p className="py-6 text-center text-[0.75rem] text-muted-foreground">{canFinance ? "No expenses recorded yet." : "Expenses are visible to finance staff."}</p>
             )}
             {recentExpenses.map((e) => (
               <button key={e.id} type="button" onClick={() => navigate("/billing/expenses")}
                 className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/50">
                 <div className="min-w-0">
-                  <p className="truncate text-[12.5px] font-medium text-foreground">{e.vendor || e.description}</p>
-                  <p className="text-[11px] text-muted-foreground">{e.category} · {e.date}</p>
+                  <p className="truncate text-[0.78125rem] font-medium text-foreground">{e.vendor || e.description}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">{e.category} · {e.date}</p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-[12.5px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">{money(e.amount)}</span>
+                  <span className="text-[0.78125rem] font-semibold tabular-nums text-rose-600 dark:text-rose-400">{money(e.amount)}</span>
                   <BillingStatusBadge status={e.status} />
                 </div>
               </button>
@@ -149,14 +149,14 @@ export function BillingPage() {
       {/* G + H: payment method breakdown / alerts */}
       <Reveal delay={180} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <PremiumCard className="p-4">
-          <h3 className="mb-3 text-[13px] font-semibold text-foreground">Collections This Month by Method</h3>
+          <h3 className="mb-3 text-[0.8125rem] font-semibold text-foreground">Collections This Month by Method</h3>
           <div className="space-y-3">
-            {Object.keys(methodTotals).length === 0 && <p className="py-6 text-center text-[12px] text-muted-foreground">No collections this month yet.</p>}
+            {Object.keys(methodTotals).length === 0 && <p className="py-6 text-center text-[0.75rem] text-muted-foreground">No collections this month yet.</p>}
             {Object.entries(methodTotals).map(([method, total]) => {
               const Icon = METHOD_ICON[method as PaymentMethod] ?? Banknote;
               return (
                 <div key={method}>
-                  <div className="mb-1 flex items-center justify-between text-[12px]">
+                  <div className="mb-1 flex items-center justify-between text-[0.75rem]">
                     <span className="flex items-center gap-1.5 text-foreground"><Icon className="h-3.5 w-3.5 text-muted-foreground" /> {method}</span>
                     <span className="font-medium text-foreground">{money(total)}</span>
                   </div>
@@ -170,11 +170,11 @@ export function BillingPage() {
         </PremiumCard>
 
         <PremiumCard className="p-4">
-          <h3 className="mb-2 text-[13px] font-semibold text-foreground">Finance Alerts</h3>
+          <h3 className="mb-2 text-[0.8125rem] font-semibold text-foreground">Finance Alerts</h3>
           <div className="space-y-2">
-            {alerts.length === 0 && <p className="py-6 text-center text-[12px] text-muted-foreground">Nothing needs attention.</p>}
+            {alerts.length === 0 && <p className="py-6 text-center text-[0.75rem] text-muted-foreground">Nothing needs attention.</p>}
             {alerts.map((a) => (
-              <div key={a.text} className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-[12px] ${
+              <div key={a.text} className={`flex items-start gap-2.5 rounded-lg border p-2.5 text-[0.75rem] ${
                 a.tone === "red" ? "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300"
                                   : "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-300"
               }`}>
@@ -189,7 +189,7 @@ export function BillingPage() {
       {/* I: quick actions */}
       <Reveal delay={220}>
         <PremiumCard className="p-4">
-          <h3 className="mb-2 text-[13px] font-semibold text-foreground">Quick Actions</h3>
+          <h3 className="mb-2 text-[0.8125rem] font-semibold text-foreground">Quick Actions</h3>
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
             {hasPermission("fee.create") && <QuickActionButton icon={FilePlus2} label="Create Invoice" onClick={() => setModal("invoice")} />}
             {hasPermission("fee.collect") && <QuickActionButton icon={Receipt} label="Record Payment" onClick={() => setModal("payment")} />}
@@ -203,8 +203,8 @@ export function BillingPage() {
 
       <Reveal delay={260}>
         <PremiumCard className="p-4">
-          <h3 className="mb-2 text-[13px] font-semibold text-foreground">Recent Billing Activity</h3>
-          {activities.length ? <BillingActivityTimeline activities={activities} /> : <p className="py-4 text-center text-[12px] text-muted-foreground">No billing activity yet.</p>}
+          <h3 className="mb-2 text-[0.8125rem] font-semibold text-foreground">Recent Billing Activity</h3>
+          {activities.length ? <BillingActivityTimeline activities={activities} /> : <p className="py-4 text-center text-[0.75rem] text-muted-foreground">No billing activity yet.</p>}
         </PremiumCard>
       </Reveal>
 
@@ -247,7 +247,7 @@ function QuickActionButton({ icon: Icon, label, onClick }: { icon: typeof FilePl
       <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10">
         <Icon className="h-4 w-4 text-primary" />
       </span>
-      <span className="text-[11.5px] font-medium text-foreground">{label}</span>
+      <span className="text-[0.71875rem] font-medium text-foreground">{label}</span>
     </button>
   );
 }

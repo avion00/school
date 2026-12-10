@@ -15,6 +15,15 @@ export interface IssuedCredential {
   mustChangePassword: boolean;
 }
 
+/** A parent who already had an account: the new child was added to it, no new password. */
+export interface LinkedAccount {
+  accountId: string;
+  name: string;
+  username: string;
+  /** Names of the children just linked. */
+  children: string[];
+}
+
 export interface CredentialSlip extends IssuedCredential {
   schoolName: string;
   loginUrl: string;

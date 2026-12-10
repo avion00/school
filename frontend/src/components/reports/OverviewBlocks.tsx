@@ -174,7 +174,8 @@ const BarsCard = memo(function BarsCard({ block }: { block: BarsBlock }) {
 
 /* ── Needs attention ──────────────────────────────────────────────────── */
 
-function AttentionCard({ block }: { block: AttentionBlock }) {
+/** Rows of things to act on, each with a count chip and a link (also used by Parents). */
+export function AttentionCard({ block }: { block: AttentionBlock }) {
   return (
     <BlockCard block={block} icon={Megaphone}>
       {block.items.length ? (

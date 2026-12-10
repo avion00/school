@@ -236,7 +236,7 @@ export function DataSection() {
         <h2 id="data-imports" className="text-2xs font-semibold uppercase tracking-wider text-fg-muted">
           Import
         </h2>
-        <div className="grid gap-grid md:grid-cols-2">
+        <div className="grid grid-cols-1 gap-grid md:grid-cols-2">
           <ModuleActionCard to="/students/import" icon={Upload} title="Import students" description="From an Excel or CSV file." />
           <ModuleActionCard to="/users/new" icon={UserPlus} title="Add users in bulk" description="Accounts from records or a file." />
           <ModuleActionCard to="/teachers/new" icon={Users} title="Add teachers" description="With details read from a CV." />

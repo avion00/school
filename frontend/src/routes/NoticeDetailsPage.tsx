@@ -38,7 +38,7 @@ function StatChip({ label, value, color }: { label: string; value: number; color
   return (
     <div className={cn("rounded-xl p-4 text-center", color)}>
       <p className="text-2xl font-bold">{value}</p>
-      <p className="text-[11px] font-medium mt-0.5">{label}</p>
+      <p className="text-[0.6875rem] font-medium mt-0.5">{label}</p>
     </div>
   );
 }
@@ -63,7 +63,7 @@ export function NoticeDetailsPage() {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-4">
         <AlertCircle className="h-10 w-10 text-muted-foreground" />
-        <p className="text-[15px] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Notice not found"}</p>
+        <p className="text-[0.9375rem] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Notice not found"}</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/notices")}>
           <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />Back to Notice Board
         </Button>
@@ -103,20 +103,20 @@ export function NoticeDetailsPage() {
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1">
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[0.6875rem] font-semibold">
                   {notice.category}
                 </span>
-                <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-[0.6875rem] font-semibold">
                   {notice.noticeId}
                 </span>
                 {notice.pinned && (
-                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-0.5 text-[0.6875rem] font-semibold">
                     <Pin className="h-3 w-3 fill-white" />Pinned
                   </span>
                 )}
               </div>
               <h1 className="text-xl font-bold leading-snug">{notice.title}</h1>
-              <p className="mt-2 text-[13px] text-white/80 line-clamp-2">{notice.summary}</p>
+              <p className="mt-2 text-[0.8125rem] text-white/80 line-clamp-2">{notice.summary}</p>
             </div>
             <div className="flex shrink-0 flex-col gap-1.5 items-end">
               <NoticeStatusBadge status={notice.status}
@@ -127,7 +127,7 @@ export function NoticeDetailsPage() {
           </div>
 
           {/* Meta row */}
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-[12px] text-white/80">
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-[0.75rem] text-white/80">
             <span className="flex items-center gap-1">
               <FileText className="h-3.5 w-3.5" />By {notice.publishedBy || notice.createdBy || "—"}
             </span>
@@ -155,16 +155,16 @@ export function NoticeDetailsPage() {
         <div className="lg:col-span-2 space-y-5">
           {/* Notice body */}
           <DetailCard icon={FileText} title="Notice Content">
-            <div className="text-[13px] text-foreground leading-relaxed whitespace-pre-line">
+            <div className="text-[0.8125rem] text-foreground leading-relaxed whitespace-pre-line">
               {notice.body}
             </div>
 
             {notice.importantInstructions && (
               <div className="rounded-xl border border-amber-200 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20 p-4">
-                <p className="text-[12px] font-semibold text-amber-700 dark:text-amber-300 mb-1">
+                <p className="text-[0.75rem] font-semibold text-amber-700 dark:text-amber-300 mb-1">
                   Important Instructions
                 </p>
-                <p className="text-[12px] text-amber-700 dark:text-amber-400">
+                <p className="text-[0.75rem] text-amber-700 dark:text-amber-400">
                   {notice.importantInstructions}
                 </p>
               </div>
@@ -172,7 +172,7 @@ export function NoticeDetailsPage() {
 
             {notice.externalLink && (
               <a href={notice.externalLink} target="_blank" rel="noreferrer"
-                className="text-[12px] text-primary hover:underline">
+                className="text-[0.75rem] text-primary hover:underline">
                 {notice.externalLink}
               </a>
             )}
@@ -189,10 +189,10 @@ export function NoticeDetailsPage() {
                       <FileText className="h-4 w-4 text-indigo-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[12px] font-medium text-foreground truncate">{a.name}</p>
-                      <p className="text-[10px] text-muted-foreground">{a.type} · {a.size}</p>
+                      <p className="text-[0.75rem] font-medium text-foreground truncate">{a.name}</p>
+                      <p className="text-[0.625rem] text-muted-foreground">{a.type} · {a.size}</p>
                     </div>
-                    <button className="text-[11px] text-primary hover:underline flex items-center gap-1"
+                    <button className="text-[0.6875rem] text-primary hover:underline flex items-center gap-1"
                       onClick={() => downloadFile({ id: a.id, original_name: a.name, download_url: a.downloadUrl } as Parameters<typeof downloadFile>[0]).catch(fail)}>
                       <Download className="h-3 w-3" />Download
                     </button>
@@ -207,7 +207,7 @@ export function NoticeDetailsPage() {
             <DetailCard icon={Users} title="Target Classes">
               <div className="flex flex-wrap gap-2">
                 {notice.targetClasses.map((c: string) => (
-                  <span key={c} className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[12px] font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-300">
+                  <span key={c} className="inline-flex items-center rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-[0.75rem] font-medium text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/30 dark:text-indigo-300">
                     {c}
                   </span>
                 ))}
@@ -219,7 +219,7 @@ export function NoticeDetailsPage() {
             <DetailCard icon={Users} title="Target Sections">
               <div className="flex flex-wrap gap-2">
                 {notice.targetSections.map((sct) => (
-                  <span key={sct} className="inline-flex items-center rounded-full border border-border px-3 py-1 text-[12px] font-medium">{sct}</span>
+                  <span key={sct} className="inline-flex items-center rounded-full border border-border px-3 py-1 text-[0.75rem] font-medium">{sct}</span>
                 ))}
               </div>
             </DetailCard>
@@ -228,7 +228,7 @@ export function NoticeDetailsPage() {
           {/* Recipients */}
           <DetailCard icon={Eye} title="Recipients & Read Status">
             {notice.status === "Draft"
-              ? <p className="text-[12px] text-muted-foreground">Recipients are worked out when the notice is published.</p>
+              ? <p className="text-[0.75rem] text-muted-foreground">Recipients are worked out when the notice is published.</p>
               : <NoticeRecipientsTable recipients={recipients} />}
           </DetailCard>
 
@@ -244,7 +244,7 @@ export function NoticeDetailsPage() {
           <DetailCard icon={Pencil} title="Actions">
             <div className="space-y-2">
               {canPublish && notice.status === "Draft" && (
-                <Button className="w-full justify-start gap-2 text-[12px]" size="sm" disabled={publish.isPending}
+                <Button className="w-full justify-start gap-2 text-[0.75rem]" size="sm" disabled={publish.isPending}
                   onClick={() => window.confirm("Publish this notice now (or at its scheduled time)?") && publish.mutate(notice.id, {
                     onSuccess: (r) => toast.success(r.status === "scheduled" ? "Notice scheduled." : `Published${r.notified ? `; ${r.notified} people notified` : ""}.`),
                     onError: fail,
@@ -253,17 +253,17 @@ export function NoticeDetailsPage() {
                 </Button>
               )}
               {canManage && notice.status !== "Archived" && (
-                <Button variant={notice.status === "Draft" ? "outline" : "default"} className="w-full justify-start gap-2 text-[12px]" size="sm"
+                <Button variant={notice.status === "Draft" ? "outline" : "default"} className="w-full justify-start gap-2 text-[0.75rem]" size="sm"
                   onClick={() => navigate(`/notices/${notice.id}/edit`)}>
                   <Pencil className="h-3.5 w-3.5" />Edit Notice
                 </Button>
               )}
-              <Button variant="outline" className="w-full justify-start gap-2 text-[12px]" size="sm"
+              <Button variant="outline" className="w-full justify-start gap-2 text-[0.75rem]" size="sm"
                 onClick={() => window.print()}>
                 <Printer className="h-3.5 w-3.5" />Print Notice
               </Button>
               {canManage && (
-                <Button variant="outline" className="w-full justify-start gap-2 text-[12px]" size="sm" disabled={actions.pending}
+                <Button variant="outline" className="w-full justify-start gap-2 text-[0.75rem]" size="sm" disabled={actions.pending}
                   onClick={() => actions.duplicate(notice.id)
                     .then((nid) => { toast.success("Copied as a new draft."); navigate(`/notices/${nid}/edit`); })
                     .catch(fail)}>
@@ -271,14 +271,14 @@ export function NoticeDetailsPage() {
                 </Button>
               )}
               {canPublish && (notice.status === "Published" || notice.status === "Scheduled") && (
-                <Button variant="outline" className="w-full justify-start gap-2 text-[12px] text-rose-600" size="sm" disabled={archive.isPending}
+                <Button variant="outline" className="w-full justify-start gap-2 text-[0.75rem] text-rose-600" size="sm" disabled={archive.isPending}
                   onClick={() => window.confirm("Archive this notice? Readers will no longer see it.") && archive.mutate(notice.id, {
                     onSuccess: () => toast.success("Notice archived."), onError: fail,
                   })}>
                   <Archive className="h-3.5 w-3.5" />Archive
                 </Button>
               )}
-              <Button variant="outline" className="w-full justify-start gap-2 text-[12px]" size="sm"
+              <Button variant="outline" className="w-full justify-start gap-2 text-[0.75rem]" size="sm"
                 onClick={() => navigate("/notices")}>
                 <ArrowLeft className="h-3.5 w-3.5" />Back to Board
               </Button>
@@ -298,7 +298,7 @@ export function NoticeDetailsPage() {
               {/* Read progress bar */}
               {stats.totalRecipients > 0 && (
                 <div>
-                  <div className="flex justify-between text-[11px] text-muted-foreground mb-1">
+                  <div className="flex justify-between text-[0.6875rem] text-muted-foreground mb-1">
                     <span>Read rate</span>
                     <span className="font-semibold text-foreground">
                       {Math.round((stats.read / stats.totalRecipients) * 100)}%
@@ -319,14 +319,14 @@ export function NoticeDetailsPage() {
           {notice.internalNotes && (
             <DetailCard icon={StickyNote} title="Internal Notes">
               <div className="rounded-xl border border-amber-200 bg-amber-50/60 p-4 dark:border-amber-800 dark:bg-amber-950/20">
-                <p className="text-[12px] text-amber-700 dark:text-amber-400 leading-relaxed">{notice.internalNotes}</p>
+                <p className="text-[0.75rem] text-amber-700 dark:text-amber-400 leading-relaxed">{notice.internalNotes}</p>
               </div>
             </DetailCard>
           )}
 
           {/* Notification channels */}
           <DetailCard icon={Bell} title="Notification Channels">
-            <div className="space-y-2 text-[12px]">
+            <div className="space-y-2 text-[0.75rem]">
               {([
                 ["In-app notification", notice.sendNotification],
                 ["Email to readers",    notice.sendEmail],
@@ -351,8 +351,8 @@ export function NoticeDetailsPage() {
                 {related.map((r: { id: string; title: string; publishDate: string }) => (
                   <button key={r.id} onClick={() => navigate(`/notices/${r.id}`)}
                     className="w-full text-left rounded-lg border border-border/40 p-3 hover:bg-muted/30 transition-colors">
-                    <p className="text-[12px] font-medium text-foreground line-clamp-1">{r.title}</p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">{r.publishDate}</p>
+                    <p className="text-[0.75rem] font-medium text-foreground line-clamp-1">{r.title}</p>
+                    <p className="text-[0.625rem] text-muted-foreground mt-0.5">{r.publishDate}</p>
                   </button>
                 ))}
               </div>

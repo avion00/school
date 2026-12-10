@@ -15,6 +15,7 @@ export function PrintTable({
   summary,
   headers,
   rows,
+  landscape = false,
 }: {
   title: string;
   subtitle?: string;
@@ -22,11 +23,14 @@ export function PrintTable({
   summary?: { label: string; value: string | number }[];
   headers: string[];
   rows: TableCell[][];
+  /** A4 landscape (wide tables such as a weekly timetable). */
+  landscape?: boolean;
 }) {
   // Printing doesn't wait for the settings: the school's defaults stand in until they arrive.
   const profile = useSchoolDocumentProfile().data ?? schoolProfileNow();
   return (
     <PrintSheet title={title}>
+      {landscape && <style>{"@page { size: A4 landscape; }"}</style>}
       <div className="space-y-4 text-fg">
         <Letterhead profile={profile} layout="stacked" title={title} subtitle={subtitle} />
         {summary && (

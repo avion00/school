@@ -51,11 +51,11 @@ function Field({ label, required, error, children }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[12.5px]">
+      <Label className="text-[0.78125rem]">
         {label}{required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>
       {children}
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-destructive">{error}</p>}
     </div>
   );
 }
@@ -214,7 +214,7 @@ export function ParentForm({ mode }: { mode: "create" | "edit" }) {
           <h2 className="text-xl font-bold text-foreground">
             {mode === "create" ? "Add New Parent" : "Edit Parent"}
           </h2>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {mode === "create" ? "Fill in parent/guardian details below." : "Update guardian information."}
           </p>
         </div>
@@ -313,7 +313,7 @@ export function ParentForm({ mode }: { mode: "create" | "edit" }) {
               onChange={(e) => handleSameAddress(e.target.checked)}
               className="h-4 w-4 rounded border-input accent-primary"
             />
-            <label htmlFor="sameAddr" className="text-[12.5px] text-muted-foreground cursor-pointer">
+            <label htmlFor="sameAddr" className="text-[0.78125rem] text-muted-foreground cursor-pointer">
               Permanent address same as present address
             </label>
           </div>
@@ -334,7 +334,7 @@ export function ParentForm({ mode }: { mode: "create" | "edit" }) {
         subtitle="Students associated with this parent" defaultOpen>
         <div className="space-y-4">
           {form.linkedChildren.length === 0 && (
-            <p className="text-[12.5px] text-muted-foreground">No children linked yet. Click "Add Child" below.</p>
+            <p className="text-[0.78125rem] text-muted-foreground">No children linked yet. Click "Add Child" below.</p>
           )}
           {form.linkedChildren.map((child, idx) => (
             <div key={child.tempId} className="relative rounded-xl border border-border/60 bg-muted/30 p-4">
@@ -345,7 +345,7 @@ export function ParentForm({ mode }: { mode: "create" | "edit" }) {
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-              <p className="mb-3 text-[12px] font-semibold text-muted-foreground">Child {idx + 1}</p>
+              <p className="mb-3 text-[0.75rem] font-semibold text-muted-foreground">Child {idx + 1}</p>
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="sm:col-span-2">
                   <Field label="Student">

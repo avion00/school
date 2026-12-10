@@ -46,7 +46,7 @@ export function PremiumDropdownMenu({
           if (entry === "separator") return <DropdownMenuSeparator key={i} />;
           if ("heading" in entry) {
             return (
-              <DropdownMenuLabel key={i} className="px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70">
+              <DropdownMenuLabel key={i} className="px-2 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground/70">
                 {entry.heading}
               </DropdownMenuLabel>
             );
@@ -58,7 +58,7 @@ export function PremiumDropdownMenu({
               onClick={entry.onClick}
               disabled={entry.disabled}
               className={cn(
-                "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium",
+                "flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-[0.8125rem] font-medium",
                 entry.danger
                   ? "text-destructive focus:bg-destructive/10 focus:text-destructive"
                   : "text-foreground/85 focus:bg-accent/70 focus:text-foreground",

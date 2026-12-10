@@ -228,7 +228,7 @@ export function LoginPage() {
 
               <div className="mt-6 flex items-center gap-3">
                 <span className="h-px flex-1 bg-border" />
-                <span className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+                <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">
                   Demo access
                 </span>
                 <span className="h-px flex-1 bg-border" />
@@ -245,8 +245,8 @@ export function LoginPage() {
                       "dark:border-neutral-800 dark:bg-neutral-900",
                     )}
                   >
-                    <p className="text-[12px] font-medium text-foreground">{account.label}</p>
-                    <p className="truncate text-[11px] text-muted-foreground">{account.email}</p>
+                    <p className="text-[0.75rem] font-medium text-foreground">{account.label}</p>
+                    <p className="truncate text-[0.6875rem] text-muted-foreground">{account.email}</p>
                   </button>
                 ))}
               </div>

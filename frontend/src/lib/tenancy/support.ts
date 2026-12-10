@@ -22,8 +22,8 @@ const start = (session: SupportSession, now: number, approvedBy?: string): Suppo
 });
 
 /**
- * A new session. Read-only starts at once; full access waits for a School Admin
- * unless the school allows it without approval.
+ * A new session. Read-only and Super Admin sessions start at once; full access
+ * waits for a School Admin unless the school allows it without approval.
  */
 export function openSession(request: SupportRequest, schoolAllowsFull: boolean, now: number): SupportSession {
   const reason = request.reason.trim();
@@ -41,7 +41,7 @@ export function openSession(request: SupportRequest, schoolAllowsFull: boolean, 
     expiresAt: null,
     durationMinutes: request.durationMinutes ?? DEFAULT_SUPPORT_MINUTES,
   };
-  return request.mode === "read-only" || schoolAllowsFull ? start(session, now) : session;
+  return request.mode !== "full" || schoolAllowsFull ? start(session, now) : session;
 }
 
 export function decideSession(session: SupportSession, approve: boolean, by: string, now: number): SupportSession {

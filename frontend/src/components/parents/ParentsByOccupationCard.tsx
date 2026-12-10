@@ -27,8 +27,8 @@ export function ParentsByOccupationCard({ stats }: { stats: ParentStats }) {
     <Reveal className="h-full">
       <Card className="h-full rounded-2xl border-border/60 shadow-elevated">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="font-display text-[15px] font-semibold">Parents by Occupation</CardTitle>
-          <Link to="/parents" className="text-[12.5px] font-medium text-primary hover:underline">
+          <CardTitle className="font-display text-[0.9375rem] font-semibold">Parents by Occupation</CardTitle>
+          <Link to="/parents" className="text-[0.78125rem] font-medium text-primary hover:underline">
             View All
           </Link>
         </CardHeader>
@@ -39,7 +39,7 @@ export function ParentsByOccupationCard({ stats }: { stats: ParentStats }) {
                 <Briefcase className="h-4 w-4" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium text-foreground">{r.label}</p>
+                <p className="truncate text-[0.8125rem] font-medium text-foreground">{r.label}</p>
                 <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={cn("h-full rounded-full transition-all", BAR_TONES[i % BAR_TONES.length])}
@@ -47,8 +47,8 @@ export function ParentsByOccupationCard({ stats }: { stats: ParentStats }) {
                   />
                 </div>
               </div>
-              <span className="shrink-0 text-[13px] font-semibold tabular-nums text-foreground">{r.count}</span>
-              <span className="w-9 shrink-0 text-right text-[12px] tabular-nums text-muted-foreground">
+              <span className="shrink-0 text-[0.8125rem] font-semibold tabular-nums text-foreground">{r.count}</span>
+              <span className="w-9 shrink-0 text-right text-[0.75rem] tabular-nums text-muted-foreground">
                 {total ? Math.round((r.count / total) * 100) : 0}%
               </span>
             </div>

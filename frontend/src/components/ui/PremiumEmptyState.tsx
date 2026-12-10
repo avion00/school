@@ -23,8 +23,8 @@ export function PremiumEmptyState({
           <Icon className="h-5 w-5" />
         </span>
       )}
-      <p className="text-[13.5px] font-medium text-foreground">{title}</p>
-      {description && <p className="max-w-xs text-[12px] text-muted-foreground">{description}</p>}
+      <p className="text-[0.84375rem] font-medium text-foreground">{title}</p>
+      {description && <p className="max-w-xs text-[0.75rem] text-muted-foreground">{description}</p>}
       {action && <div className="mt-2">{action}</div>}
     </div>
   );

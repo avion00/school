@@ -11,16 +11,17 @@ import { formatMoney, formatTime } from "@/lib/format";
 import type { MethodFilter, Payment } from "@/types/dashboard";
 
 const COLUMNS: DataTableColumn<Payment>[] = [
-  { key: "receipt", header: "Receipt No.", render: (p) => <span className="text-fg">{p.receiptNo}</span>, sortValue: (p) => p.receiptNo },
-  { key: "student", header: "Student Name", render: (p) => <span className="font-medium">{p.studentName}</span>, sortValue: (p) => p.studentName },
+  { key: "receipt", header: "Receipt No.", render: (p) => <span className="text-fg">{p.receiptNo}</span>, sortValue: (p) => p.receiptNo, showFrom: 520 },
+  { key: "student", header: "Student Name", card: "title", render: (p) => <span className="font-medium">{p.studentName}</span>, sortValue: (p) => p.studentName },
   { key: "method", header: "Method", render: (p) => <StatusChip tone={PAYMENT_METHOD[p.method]}>{p.method}</StatusChip>, sortValue: (p) => p.method },
   {
     key: "amount",
     header: "Amount",
+    align: "right",
     render: (p) => <span className="font-semibold tabular text-success">{formatMoney(p.amount)}</span>,
     sortValue: (p) => p.amount,
   },
-  { key: "time", header: "Time", render: (p) => <span className="tabular text-fg-muted">{formatTime(p.paidAt, { pad: true })}</span>, sortValue: (p) => p.paidAt, hideOnMobile: true },
+  { key: "time", header: "Time", render: (p) => <span className="tabular text-fg-muted">{formatTime(p.paidAt, { pad: true })}</span>, sortValue: (p) => p.paidAt, hideOnMobile: true, showFrom: 640 },
 ];
 
 /** Latest fee payments, filterable by method from the page header. */
@@ -42,6 +43,7 @@ export function RecentPaymentsCard({ method }: { method: MethodFilter }) {
         {(rows) => (
           <DataTable
             caption="Recent fee payments"
+            cardsOnPhone
             columns={COLUMNS}
             rows={rows.filter((p) => method === "all" || p.method === method)}
             rowKey={(p) => p.id}

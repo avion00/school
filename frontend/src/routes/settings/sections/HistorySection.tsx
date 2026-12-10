@@ -64,7 +64,7 @@ export function HistorySection() {
   };
 
   const columns: DataTableColumn<SettingHistoryEntry>[] = [
-    { key: "at", header: "Time", card: "full", render: (e) => <span className="whitespace-nowrap text-xs tabular">{format.dateTime(e.at)}</span>, sortValue: (e) => e.at },
+    { key: "at", header: "Time", card: "full", render: (e) => <span className="block min-w-[6.5rem] whitespace-normal text-xs tabular">{format.dateTime(e.at)}</span>, sortValue: (e) => e.at },
     {
       key: "user",
       header: "User",
@@ -76,7 +76,6 @@ export function HistorySection() {
         </span>
       ),
     },
-    { key: "section", header: "Section", render: (e) => <StatusChip tone="neutral">{sectionLabel(e.section)}</StatusChip>, hideOnMobile: true, card: "hidden" },
     {
       key: "setting",
       header: "Setting",
@@ -84,13 +83,18 @@ export function HistorySection() {
       render: (e) => {
         const field = e.change && isSettingKey(e.change.key) ? e.change.key : undefined;
         const target = field ? settingDef(field).section : isSectionId(e.section) ? e.section : null;
-        return target ? (
-          <Link to={settingsPath(target, field)} className="inline-flex items-center gap-1 text-left text-sm font-medium text-fg hover:text-primary hover:underline">
-            {e.label}
-            <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
-          </Link>
-        ) : (
-          e.label
+        return (
+          <span className="block whitespace-normal">
+            {target ? (
+              <Link to={settingsPath(target, field)} className="inline-flex items-center gap-1 text-left text-sm font-medium text-fg hover:text-primary hover:underline">
+                {e.label}
+                <ExternalLink aria-hidden className="h-3 w-3 shrink-0" />
+              </Link>
+            ) : (
+              <span className="text-sm font-medium text-fg">{e.label}</span>
+            )}
+            <span className="block text-xs text-fg-muted">{sectionLabel(e.section)}</span>
+          </span>
         );
       },
     },

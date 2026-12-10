@@ -1,44 +1,36 @@
 import type { LucideIcon } from "lucide-react";
 
-import { Card } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
-
-/** Small dark-pattern call-to-action card (sidebar "Parent App" promo). */
+/** A quiet one-line call to action on the sidebar (the "Parent App" promo). */
 export function PromoCard({
   icon: Icon,
   title,
   description,
   action,
-  className,
 }: {
   icon: LucideIcon;
   title: string;
   description?: string;
-  action: { label: string; icon?: LucideIcon; onClick: () => void };
-  className?: string;
+  action: { label: string; icon: LucideIcon; onClick: () => void };
 }) {
   const ActionIcon = action.icon;
   return (
-    <Card variant="dark-pattern" className={cn("rounded-tile", className)}>
-      <div className="flex flex-col gap-3 p-4">
-        <Icon className="h-5 w-5 text-primary-foreground" aria-hidden />
-        <p className="text-sm font-medium leading-snug text-primary-foreground">
-          {title}
-          {description && <span className="block font-normal text-primary-foreground/85">{description}</span>}
-        </p>
-        <button
-          type="button"
-          onClick={action.onClick}
-          className={cn(
-            "flex h-9 items-center justify-center gap-2 rounded-pill bg-primary-mid text-body font-medium text-primary-foreground",
-            "transition-[background-color,transform] duration-fast ease-out hover:bg-primary active:scale-[0.97]",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-foreground/70",
-          )}
-        >
-          {ActionIcon && <ActionIcon className="h-4 w-4" aria-hidden />}
-          {action.label}
-        </button>
-      </div>
-    </Card>
+    <div className="flex items-center gap-3 rounded-tile border border-border/60 bg-surface-muted/60 p-2.5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-control bg-primary-soft text-primary">
+        <Icon className="h-[1.125rem] w-[1.125rem]" aria-hidden />
+      </span>
+      <p className="min-w-0 flex-1">
+        <span className="block truncate text-body font-semibold text-fg">{title}</span>
+        {description && <span className="block truncate text-2xs text-fg-muted">{description}</span>}
+      </p>
+      <button
+        type="button"
+        onClick={action.onClick}
+        aria-label={action.label}
+        title={action.label}
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-control border border-border bg-surface text-fg transition-colors duration-normal ease-out hover:border-primary/40 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      >
+        <ActionIcon className="h-4 w-4" aria-hidden />
+      </button>
+    </div>
   );
 }

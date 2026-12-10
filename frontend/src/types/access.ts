@@ -144,7 +144,7 @@ export interface SignInDay {
 
 /* ── Audit (shared by every module) ───────────────────────────────────── */
 
-export type AuditModule = "users" | "roles" | "security" | "fees" | "settings" | "students" | "teachers" | "attendance" | "timetable" | "exams" | "communication" | "reports" | "system";
+export type AuditModule = "users" | "roles" | "security" | "fees" | "settings" | "students" | "teachers" | "parents" | "academics" | "attendance" | "timetable" | "exams" | "communication" | "reports" | "system";
 
 /** What kind of thing happened, whatever words a module uses for it. */
 export type AuditKind = "create" | "update" | "delete" | "approve" | "reject" | "view-sensitive" | "export" | "print" | "sign-in" | "sign-out" | "sign-in-failed" | "permission-change" | "settings-change" | "revert" | "access-request" | "access-grant" | "other";

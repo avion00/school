@@ -39,12 +39,12 @@ export function PermissionMatrix({ roles, permissions }: { roles: Role[]; permis
   }
 
   if (roles.length === 0 || permissions.length === 0) {
-    return <p className="py-8 text-center text-[12.5px] text-muted-foreground">No roles or permissions available yet.</p>;
+    return <p className="py-8 text-center text-[0.78125rem] text-muted-foreground">No roles or permissions available yet.</p>;
   }
 
   return (
     <div className="overflow-x-auto rounded-2xl border border-border/60 bg-card shadow-elevated">
-      <table className="w-full min-w-[720px] border-collapse text-[12px]">
+      <table className="w-full min-w-[720px] border-collapse text-[0.75rem]">
         <thead className="sticky top-0 z-10 bg-muted/60">
           <tr>
             <th className="sticky left-0 z-20 bg-muted/60 px-4 py-2.5 text-left font-semibold text-foreground">Permission</th>
@@ -62,7 +62,7 @@ export function PermissionMatrix({ roles, permissions }: { roles: Role[]; permis
           {grouped.map(([module, perms]) => (
             <Fragment key={module}>
               <tr className="bg-muted/30">
-                <td colSpan={roles.length + 1} className="px-4 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                <td colSpan={roles.length + 1} className="px-4 py-1.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">
                   {module}
                 </td>
               </tr>
@@ -70,7 +70,7 @@ export function PermissionMatrix({ roles, permissions }: { roles: Role[]; permis
                 <tr key={perm.id} className="border-t border-border/40 hover:bg-muted/20">
                   <td className="sticky left-0 z-10 bg-card px-4 py-2 text-foreground">
                     <span className="font-medium">{perm.name}</span>
-                    <span className="ml-1.5 font-mono text-[10.5px] text-muted-foreground">{perm.code}</span>
+                    <span className="ml-1.5 font-mono text-[0.65625rem] text-muted-foreground">{perm.code}</span>
                   </td>
                   {roles.map((role) => {
                     const checked = role.permissions.includes(perm.code);

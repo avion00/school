@@ -38,12 +38,12 @@ export function LineChartCard<T extends object>({
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -12, right: 4, top: 4 }}>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
-            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" />
-            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 12 }} stroke="hsl(var(--muted-foreground))" width={42} tickFormatter={valueFormatter} />
+            <XAxis dataKey={xKey} tickLine={false} axisLine={false} tickMargin={8} tick={{ fontSize: "0.75rem" }} stroke="hsl(var(--muted-foreground))" />
+            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: "0.75rem" }} stroke="hsl(var(--muted-foreground))" width={42} tickFormatter={valueFormatter} />
             <RTooltip cursor={{ stroke: "hsl(var(--border))" }} content={<ChartTooltip valueFormatter={valueFormatter} />} />
-            {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} formatter={(v) => <span className="text-muted-foreground">{v}</span>} />}
+            {series.length > 1 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} formatter={(v) => <span className="text-muted-foreground">{v}</span>} />}
             {series.map((s, i) => (
-              <Line
+              <Line animationDuration={700}
                 key={s.key}
                 dataKey={s.key}
                 name={s.label}

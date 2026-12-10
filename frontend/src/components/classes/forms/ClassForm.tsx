@@ -41,11 +41,11 @@ function Field({ label: text, required, error, children }: {
 }) {
   return (
     <div className="space-y-1.5">
-      <Label className="text-[12.5px]">
+      <Label className="text-[0.78125rem]">
         {text}{required && <span className="ml-0.5 text-destructive">*</span>}
       </Label>
       {children}
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-destructive">{error}</p>}
     </div>
   );
 }
@@ -165,7 +165,7 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h2 className="text-xl font-bold text-foreground">{mode === "create" ? "Add New Class" : "Edit Class"}</h2>
-          <p className="text-[13px] text-muted-foreground">
+          <p className="text-[0.8125rem] text-muted-foreground">
             {mode === "create" ? "Set up a class with its sections and subjects." : "Update class information, sections and subjects."}
           </p>
         </div>
@@ -221,8 +221,8 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
       <FormSection icon={BookOpen} title="Sections" subtitle="Sections, rooms and capacity (enrolment can't exceed capacity)"
         errorCount={Object.keys(errors).filter((k) => k.startsWith("sec") || k === "sections").length}>
         <div className="space-y-4">
-          {errors.sections && <p className="text-[12px] text-destructive">{errors.sections}</p>}
-          {form.sections.length === 0 && <p className="text-[12.5px] text-muted-foreground">No sections. Students can still be enrolled in the class.</p>}
+          {errors.sections && <p className="text-[0.75rem] text-destructive">{errors.sections}</p>}
+          {form.sections.length === 0 && <p className="text-[0.78125rem] text-muted-foreground">No sections. Students can still be enrolled in the class.</p>}
           {form.sections.map((sec, idx) => (
             <div key={sec.tempId} className="relative rounded-xl border border-border/60 bg-muted/30 p-4">
               <button type="button" onClick={() => set("sections", form.sections.filter((s) => s.tempId !== sec.tempId))}
@@ -230,7 +230,7 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
                 aria-label="Remove section">
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-              <p className="mb-3 text-[12px] font-semibold text-muted-foreground">Section {idx + 1}</p>
+              <p className="mb-3 text-[0.75rem] font-semibold text-muted-foreground">Section {idx + 1}</p>
               <div className="grid gap-3 sm:grid-cols-4">
                 <Field label="Name" required error={errors[`sec_name_${idx}`]}>
                   <Input value={sec.name} onChange={(e) => updateSection(sec.tempId, "name", e.target.value)} placeholder="A" />
@@ -252,7 +252,7 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
             onClick={() => set("sections", [...form.sections, emptySection()])}>
             <Plus className="h-3.5 w-3.5" />Add Section
           </Button>
-          <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-[0.71875rem] text-muted-foreground">
             <Info className="h-3.5 w-3.5" /> Class teachers are set from each teacher's assignments.
           </p>
         </div>
@@ -262,8 +262,8 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
       <FormSection icon={BookOpen} title="Curriculum" subtitle="Subjects this class takes in the current academic year"
         errorCount={errors.subjects ? 1 : 0}>
         <div className="space-y-3">
-          {errors.subjects && <p className="text-[12px] text-destructive">{errors.subjects}</p>}
-          {form.subjects.length === 0 && <p className="text-[12.5px] text-muted-foreground">No subjects added yet.</p>}
+          {errors.subjects && <p className="text-[0.75rem] text-destructive">{errors.subjects}</p>}
+          {form.subjects.length === 0 && <p className="text-[0.78125rem] text-muted-foreground">No subjects added yet.</p>}
           {form.subjects.map((sub) => (
             <div key={sub.tempId} className="grid items-end gap-3 rounded-xl border border-border/60 bg-muted/30 p-3 sm:grid-cols-[2fr_1fr_auto_auto]">
               <Field label="Subject">
@@ -274,7 +274,7 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
                 <Input type="number" min="0" value={sub.weeklyPeriods}
                   onChange={(e) => updateSubject(sub.tempId, { weeklyPeriods: e.target.value })} placeholder="5" />
               </Field>
-              <label className="flex h-9 items-center gap-2 text-[12.5px] text-muted-foreground">
+              <label className="flex h-9 items-center gap-2 text-[0.78125rem] text-muted-foreground">
                 <input type="checkbox" checked={sub.isOptional}
                   onChange={(e) => updateSubject(sub.tempId, { isOptional: e.target.checked })} />
                 Optional
@@ -289,7 +289,7 @@ export function ClassForm({ mode }: { mode: "create" | "edit" }) {
             onClick={() => set("subjects", [...form.subjects, emptySubject()])}>
             <Plus className="h-3.5 w-3.5" />Add Subject
           </Button>
-          <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-[0.71875rem] text-muted-foreground">
             <Info className="h-3.5 w-3.5" /> Marks schemes come from each subject; fees are set under Billing → Fee structures.
           </p>
         </div>

@@ -64,8 +64,8 @@ export function TicketDetailsDrawer({
           <div className="shrink-0 border-b border-border/60 p-4">
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-mono text-[11.5px] text-muted-foreground">{ticket.ticketId}</p>
-                <DialogPrimitive.Title className="mt-0.5 text-[15px] font-semibold leading-snug text-foreground">
+                <p className="font-mono text-[0.71875rem] text-muted-foreground">{ticket.ticketId}</p>
+                <DialogPrimitive.Title className="mt-0.5 text-[0.9375rem] font-semibold leading-snug text-foreground">
                   {ticket.subject}
                 </DialogPrimitive.Title>
               </div>
@@ -84,7 +84,7 @@ export function TicketDetailsDrawer({
               <TicketStatusBadge status={ticket.status} />
               <SlaBadge dueAt={ticket.sla.dueAt} status={ticket.sla.status} ticketStatus={ticket.status} />
             </div>
-            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[11px] text-muted-foreground">
+            <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-0.5 text-[0.6875rem] text-muted-foreground">
               <span>Created {formatDateTime(ticket.createdAt)}</span>
               <span>Updated {formatDateTime(ticket.updatedAt)}</span>
               <span>Requester role: {r.role}</span>
@@ -97,12 +97,12 @@ export function TicketDetailsDrawer({
               icon={UserRound}
               title="Requester Information"
               action={
-                <Button variant="outline" size="sm" className="h-7 text-[11.5px]" onClick={() => toast.info(`Opening profile — ${r.name}`)}>
+                <Button variant="outline" size="sm" className="h-7 text-[0.71875rem]" onClick={() => toast.info(`Opening profile — ${r.name}`)}>
                   View Profile
                 </Button>
               }
             >
-              <div className="grid grid-cols-2 gap-2.5 text-[12px]">
+              <div className="grid grid-cols-2 gap-2.5 text-[0.75rem]">
                 <div className="col-span-2 flex items-center gap-2 text-foreground">
                   <UserRound className="h-3.5 w-3.5 text-muted-foreground" /> {r.name} <span className="text-muted-foreground">· {r.role}</span>
                 </div>
@@ -128,16 +128,16 @@ export function TicketDetailsDrawer({
 
             {/* Issue details */}
             <DetailCard icon={FileText} title="Issue Details">
-              <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+              <div className="flex flex-wrap gap-1.5 text-[0.6875rem] text-muted-foreground">
                 <span className="rounded-md bg-muted px-2 py-0.5">{ticket.category}</span>
                 <span className="rounded-md bg-muted px-2 py-0.5">Module: {ticket.module}</span>
                 <span className="rounded-md bg-muted px-2 py-0.5">Source: {ticket.source}</span>
               </div>
-              <p className="text-[12.5px] leading-relaxed text-foreground">{ticket.description}</p>
+              <p className="text-[0.78125rem] leading-relaxed text-foreground">{ticket.description}</p>
               {ticket.attachments.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {ticket.attachments.map((a) => (
-                    <span key={a.id} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-[11px] text-muted-foreground">
+                    <span key={a.id} className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-1 text-[0.6875rem] text-muted-foreground">
                       <Paperclip className="h-3 w-3" /> {a.name} · {a.size}
                     </span>
                   ))}
@@ -145,7 +145,7 @@ export function TicketDetailsDrawer({
               )}
               {ticket.relatedRecords.length > 0 && (
                 <div>
-                  <p className="mb-1.5 text-[11px] font-medium text-muted-foreground">Related Records</p>
+                  <p className="mb-1.5 text-[0.6875rem] font-medium text-muted-foreground">Related Records</p>
                   <RelatedRecordsCard records={ticket.relatedRecords} />
                 </div>
               )}
@@ -154,10 +154,10 @@ export function TicketDetailsDrawer({
             {/* Tabs */}
             <Tabs defaultValue={defaultTab} key={ticket.id}>
               <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="details" className="text-[11.5px]">Conversation</TabsTrigger>
-                <TabsTrigger value="notes" className="text-[11.5px]">Notes</TabsTrigger>
-                <TabsTrigger value="assign" className="text-[11.5px]">Assign</TabsTrigger>
-                <TabsTrigger value="activity" className="text-[11.5px]">Activity</TabsTrigger>
+                <TabsTrigger value="details" className="text-[0.71875rem]">Conversation</TabsTrigger>
+                <TabsTrigger value="notes" className="text-[0.71875rem]">Notes</TabsTrigger>
+                <TabsTrigger value="assign" className="text-[0.71875rem]">Assign</TabsTrigger>
+                <TabsTrigger value="activity" className="text-[0.71875rem]">Activity</TabsTrigger>
               </TabsList>
 
               <TabsContent value="details" className="space-y-3">

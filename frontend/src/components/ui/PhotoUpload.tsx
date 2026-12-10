@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { Camera, RefreshCw, Trash2 } from "lucide-react";
+import { Camera, Crop, RefreshCw, Trash2 } from "lucide-react";
 
 import { PersonAvatar } from "@/components/ui/avatar";
+import { ImageEditor } from "@/components/ui/ImageEditor";
+import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-const DEFAULT_MAX_MB = 2;
-const ACCEPT = "image/jpeg,image/png";
+/** Before editing: the editor crops and compresses it to ~100 KB. */
+const DEFAULT_MAX_MB = 15;
+const ACCEPT = "image/jpeg,image/png,image/webp";
 
 export interface PhotoValue {
   url: string;
@@ -16,6 +19,8 @@ export interface PhotoValue {
  * Round photo picker. Empty: dashed circle "Upload photo · JPG, PNG".
  * With a photo (or an illustration for `name`): the image plus Change / Remove.
  * Validates type and size and reports the problem through `onError`.
+ * Every picked image goes through the editor (crop to a square, rotate,
+ * zoom) and is saved compressed, so a 5 MB phone photo becomes ~100 KB.
  */
 export function PhotoUpload({
   value,
@@ -36,26 +41,48 @@ export function PhotoUpload({
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [editing, setEditing] = useState<File | null>(null);
 
-  // Revoke object URLs we created when they are replaced.
+  // Revoke a picked photo's object URL once it is replaced (not on unmount:
+  // the form keeps showing it after this step is left).
+  const shown = useRef<string | null>(null);
   useEffect(() => {
     const url = value?.file ? value.url : null;
-    return () => {
-      if (url) URL.revokeObjectURL(url);
-    };
+    if (shown.current && shown.current !== url) URL.revokeObjectURL(shown.current);
+    shown.current = url;
   }, [value]);
 
   const pick = (file: File | undefined) => {
     if (!file) return;
     if (!ACCEPT.split(",").includes(file.type)) return onError?.("Use a JPG or PNG image.");
     if (file.size > maxMb * 1024 * 1024) return onError?.(`Photo must be smaller than ${maxMb} MB.`);
-    onChange({ url: URL.createObjectURL(file), file });
+    setEditing(file);
   };
 
   const hasImage = !!value || !!name;
   return (
     <div className={cn("flex flex-col items-center gap-3", className)}>
-      <input ref={inputRef} id={inputId} type="file" accept={ACCEPT} className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        accept={ACCEPT}
+        className="sr-only"
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <ImageEditor
+        open={!!editing}
+        file={editing}
+        preset="photo"
+        onCancel={() => setEditing(null)}
+        onDone={(r) => {
+          setEditing(null);
+          onChange({ url: r.url, file: r.file });
+        }}
+      />
       <label
         htmlFor={inputId}
         onDragOver={(e) => {
@@ -93,6 +120,12 @@ export function PhotoUpload({
             <RefreshCw className="h-4 w-4" aria-hidden />
             Change
           </button>
+          {value?.file && (
+            <button type="button" onClick={() => setEditing(value.file ?? null)} className="flex items-center gap-1.5 font-medium text-primary hover:underline">
+              <Crop className="h-4 w-4" aria-hidden />
+              Edit
+            </button>
+          )}
           {value && (
             <button type="button" onClick={() => onChange(null)} className="flex items-center gap-1.5 text-fg-muted hover:text-danger">
               <Trash2 className="h-4 w-4" aria-hidden />
@@ -101,6 +134,7 @@ export function PhotoUpload({
           )}
         </div>
       )}
+      {value?.file && <p className="text-xs text-fg-muted">{formatBytes(value.file.size)} · optimised</p>}
     </div>
   );
 }

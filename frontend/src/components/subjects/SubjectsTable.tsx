@@ -49,7 +49,7 @@ export function SubjectsTable({
       key: "subjectName", header: "Subject", width: "w-[200px]", sortable: true, render: (s) => (
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-foreground">{s.subjectName}</p>
-          <p className="truncate text-[11px] text-muted-foreground">{s.department}</p>
+          <p className="truncate text-[0.6875rem] text-muted-foreground">{s.department}</p>
         </div>
       ),
     },
@@ -60,7 +60,7 @@ export function SubjectsTable({
     { key: "fullMarks", header: "Full Marks", width: "w-[90px]", align: "right", sortable: true, render: (s) => <span className="tabular-nums text-sm">{s.fullMarks}</span> },
     {
       key: "assignedClasses", header: "Classes", render: (s) => (
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[0.6875rem] text-muted-foreground">
           {s.assignedClasses.length > 3
             ? `${s.assignedClasses.slice(0, 2).join(", ")} +${s.assignedClasses.length - 2}`
             : s.assignedClasses.join(", ")}

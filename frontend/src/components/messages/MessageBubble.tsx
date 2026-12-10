@@ -51,7 +51,7 @@ export function MessageBubble({
   if (message.type === "system") {
     return (
       <div className="my-2 flex justify-center">
-        <span className="rounded-full bg-muted/70 px-3 py-1 text-[11px] text-muted-foreground">{message.body}</span>
+        <span className="rounded-full bg-muted/70 px-3 py-1 text-[0.6875rem] text-muted-foreground">{message.body}</span>
       </div>
     );
   }
@@ -60,7 +60,7 @@ export function MessageBubble({
     return (
       <div className={cn("flex gap-2.5", isOwn ? "flex-row-reverse" : "flex-row")}>
         {!isOwn && <div className="w-8 shrink-0" />}
-        <div className="max-w-[70%] rounded-2xl border border-dashed border-border/60 px-4 py-2 text-[12.5px] italic text-muted-foreground">
+        <div className="max-w-[70%] rounded-2xl border border-dashed border-border/60 px-4 py-2 text-[0.78125rem] italic text-muted-foreground">
           This message was deleted
         </div>
       </div>
@@ -71,18 +71,18 @@ export function MessageBubble({
     <div className={cn("group flex gap-2.5", isOwn ? "flex-row-reverse" : "flex-row")}>
       {!isOwn && (
         <Avatar className="h-8 w-8 shrink-0 self-end">
-          <AvatarFallback className="text-[10.5px]">{initialsOf(sender?.name ?? "?")}</AvatarFallback>
+          <AvatarFallback className="text-[0.65625rem]">{initialsOf(sender?.name ?? "?")}</AvatarFallback>
         </Avatar>
       )}
 
       <div className={cn("flex max-w-[72%] flex-col gap-1", isOwn ? "items-end" : "items-start")}>
         {showSenderName && !isOwn && (
-          <span className="px-1 text-[11px] font-medium text-muted-foreground">{sender?.name}</span>
+          <span className="px-1 text-[0.6875rem] font-medium text-muted-foreground">{sender?.name}</span>
         )}
 
         <div
           className={cn(
-            "relative rounded-2xl px-3.5 py-2.5 text-[13.5px] leading-relaxed shadow-sm",
+            "relative rounded-2xl px-3.5 py-2.5 text-[0.84375rem] leading-relaxed shadow-sm",
             isOwn
               ? "rounded-br-md bg-primary text-primary-foreground"
               : "rounded-bl-md border border-border/60 bg-muted/60 text-foreground",
@@ -91,7 +91,7 @@ export function MessageBubble({
           {replyToMessage && (
             <div
               className={cn(
-                "mb-1.5 rounded-lg border-l-2 px-2 py-1 text-[11.5px]",
+                "mb-1.5 rounded-lg border-l-2 px-2 py-1 text-[0.71875rem]",
                 isOwn ? "border-primary-foreground/40 bg-white/10" : "border-primary/40 bg-background/60",
               )}
             >
@@ -104,7 +104,7 @@ export function MessageBubble({
 
           {message.type === "image" && message.attachments[0] && (
             <div className="w-56 overflow-hidden rounded-lg border border-black/5">
-              <div className="flex aspect-video items-center justify-center bg-black/10 text-[11px] text-muted-foreground">
+              <div className="flex aspect-video items-center justify-center bg-black/10 text-[0.6875rem] text-muted-foreground">
                 {message.attachments[0].name}
               </div>
             </div>
@@ -113,7 +113,7 @@ export function MessageBubble({
           {(message.type === "file" || message.type === "audio") &&
             message.attachments.map((a) => <AttachmentPreview key={a.id} attachment={a} dense />)}
 
-          <div className={cn("mt-1 flex items-center gap-1 text-[10.5px]", isOwn ? "justify-end text-primary-foreground/70" : "justify-start text-muted-foreground")}>
+          <div className={cn("mt-1 flex items-center gap-1 text-[0.65625rem]", isOwn ? "justify-end text-primary-foreground/70" : "justify-start text-muted-foreground")}>
             {message.editedAt && <span className="italic">edited</span>}
             <span>{timeOf(message.createdAt)}</span>
             {isOwn && <ReadReceipt status={message.status} />}
@@ -126,7 +126,7 @@ export function MessageBubble({
               <button
                 key={r.emoji}
                 onClick={() => onReact(message.id, r.emoji)}
-                className="flex items-center gap-1 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-[11px] hover:bg-muted"
+                className="flex items-center gap-1 rounded-full border border-border/60 bg-card px-1.5 py-0.5 text-[0.6875rem] hover:bg-muted"
               >
                 <span>{r.emoji}</span>
                 <span className="text-muted-foreground">{r.userIds.length}</span>
@@ -142,7 +142,7 @@ export function MessageBubble({
             <button
               key={emoji}
               onClick={() => onReact(message.id, emoji)}
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[13px] hover:bg-muted"
+              className="flex h-6 w-6 items-center justify-center rounded-full text-[0.8125rem] hover:bg-muted"
               aria-label={`React ${emoji}`}
             >
               {emoji}

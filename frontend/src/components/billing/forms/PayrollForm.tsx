@@ -55,15 +55,15 @@ export function PayrollForm({
             onChange={(e) => setWorkingDays(e.target.value)} className={fieldInputClass(!!errors.workingDays)} />
         </FormField>
       </div>
-      <p className="text-[11px] text-muted-foreground">
+      <p className="text-[0.6875rem] text-muted-foreground">
         One payslip is created for every teacher with a salary structure. Unpaid absences from staff attendance are
         deducted. You can add bonuses or deductions to each payslip while the run is a draft; someone else then
         approves it before salaries are paid.
       </p>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={create.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={create.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {create.isPending ? "Generating…" : submitLabel}
         </Button>
       </div>

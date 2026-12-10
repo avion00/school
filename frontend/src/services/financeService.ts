@@ -6,6 +6,7 @@
  * here, not in the pages.
  */
 import { captureSchool } from "@/lib/tenancy/context";
+import { academicData, classOptions, subjectFee } from "@/services/academicsStore";
 import { scopedService } from "@/services/tenantClient";
 import { tenantMap } from "@/lib/tenancy/tenantStore";
 import { agingSummary, bucketOf, daysOverdue } from "@/lib/finance/aging";
@@ -154,7 +155,7 @@ function reference() {
     today: financeToday(),
     month: FINANCE_MONTH,
     academicYear: currentYearName(),
-    classes: Array.from({ length: 10 }, (_, i) => ({ id: `c${i + 1}`, name: `Class ${i + 1}`, grade: i + 1 })),
+    classes: classOptions().map((c) => ({ id: c.value, name: c.label, grade: Number(c.value.slice(1)) })),
     sections,
     categories: s.categories.filter((c) => !c.archived).map((c) => ({ ...c })),
     settings: structuredClone(s.settings),
@@ -268,10 +269,9 @@ function structure(): StructureView {
   const s = db();
   const categories = s.categories.filter((c) => !c.archived);
   const sizes = classSizes();
-  const rows = Array.from({ length: 10 }, (_, i) => {
-    const classId = `c${i + 1}`;
+  const rows = classOptions().map(({ value: classId, label }) => {
     const amounts = Object.fromEntries(categories.map((c) => [c.id, priceOf(classId, c.id)]));
-    return { classId, className: `Class ${i + 1}`, students: sizes.get(classId) ?? 0, amounts, annual: annualTotal(categories, amounts) };
+    return { classId, className: label, students: sizes.get(classId) ?? 0, amounts, annual: annualTotal(categories, amounts) };
   });
   const students = rows.reduce((a, r) => a + r.students, 0);
   const builtIn = ["tuition", "exam", "computer", "library", "sports"];
@@ -299,7 +299,7 @@ function structurePreview(changes: StructureChange[]): StructurePreview {
       const category = requireCategory(c.categoryId);
       if (!Number.isInteger(c.amount) || c.amount < 0) fail("Amounts must be zero or more.");
       const from = priceOf(c.classId, c.categoryId);
-      const students = [...s.students.values()].filter((x) => x.classId === c.classId && (!category.optional || s.optional.get(x.id)?.includes(c.categoryId))).length;
+      const students = [...s.students.values()].filter((x) => x.classId === c.classId && (!category.optional || s.optional.get(x.id)?.includes(c.categoryId)) && subjectFee(x.id, x.classId, c.categoryId) !== "not-taken").length;
       // Term, yearly and one-time fees are shown as their monthly share.
       const monthly = Math.round(((c.amount - from) * students * Math.max(PER_YEAR[category.frequency], 1)) / 12);
       return { ...c, className: `Class ${c.classId.slice(1)}`, categoryName: category.name, from, students, monthly };
@@ -363,8 +363,8 @@ function saveCategory(input: CategoryInput) {
   }
   const id = nextId("fee");
   s.categories.push({ id, name, frequency: input.frequency, optional: input.optional, icon: input.icon });
-  for (let i = 1; i <= 10; i++) {
-    s.structures.push({ id: nextId("fs"), academicYear: currentYearName(), classId: `c${i}`, categoryId: id, amount: input.amount ?? 0, effectiveFrom: nextBillingMonth() });
+  for (const { value: classId } of classOptions()) {
+    s.structures.push({ id: nextId("fs"), academicYear: currentYearName(), classId, categoryId: id, amount: input.amount ?? 0, effectiveFrom: nextBillingMonth() });
   }
   touch();
   writeAudit({ action: "created", area: "rules", item: `Fee category ${name}`, after: input.amount ? formatMoney(input.amount) : "No amount yet" });
@@ -384,15 +384,18 @@ function assignmentRow(student: FinanceStudent): AssignmentRow {
   const s = db();
   const categories = s.categories.filter((c) => !c.archived);
   const chosen = s.optional.get(student.id) ?? [];
-  const monthly = categories.filter((c) => c.frequency === "monthly" && (!c.optional || chosen.includes(c.id)));
+  const fromSubject = new Map(categories.map((c) => [c.id, subjectFee(student.id, student.classId, c.id)]));
+  const monthly = categories.filter((c) => c.frequency === "monthly" && fromSubject.get(c.id) !== "not-taken" && (!c.optional || chosen.includes(c.id)));
+  /** Shown beside the optional fees: added by choice, or by the subject chosen. */
+  const extra = (c: FeeCategory) => monthly.includes(c) ? c.optional || fromSubject.get(c.id) === "chosen" : c.optional && chosen.includes(c.id) && fromSubject.get(c.id) !== "not-taken";
   const lines = monthly.map((c) => ({ id: c.id, categoryId: c.id, amount: priceOf(student.classId, c.id) }));
   const discount = applyConcessions(lines, grantsFor(student.id));
   const grants = grantsFor(student.id).map((g) => ({ id: g.id, kind: g.kind, label: g.label, pending: false }));
   const waiting = s.concessions.filter((c) => c.studentId === student.id && c.status === "pending").map((c) => ({ id: c.id, kind: "custom" as const, label: c.label, pending: true }));
   return {
     student,
-    base: sumMoney(monthly.filter((c) => !c.optional).map((c) => priceOf(student.classId, c.id))),
-    optional: categories.filter((c) => c.optional && chosen.includes(c.id)).map((c) => ({ categoryId: c.id, label: c.name.replace(/ Fee$/, ""), amount: priceOf(student.classId, c.id) })),
+    base: sumMoney(monthly.filter((c) => !extra(c)).map((c) => priceOf(student.classId, c.id))),
+    optional: categories.filter(extra).map((c) => ({ categoryId: c.id, label: c.name.replace(/ Fee$/, ""), amount: priceOf(student.classId, c.id) })),
     concessions: [...grants, ...waiting],
     net: sumMoney(lines.map((l) => l.amount)) - discount.total,
   };
@@ -445,6 +448,33 @@ function applyConcession(input: ConcessionInput) {
   }
   touch();
   return { applied, pending, skipped: input.studentIds.length - applied - pending };
+}
+
+/** Yearly tuition (paisa) for a student at today's fee structure. */
+export function yearlyTuition(studentId: string): Paisa {
+  const student = requireStudent(studentId);
+  return priceOf(student.classId, "tuition") * 12;
+}
+
+/**
+ * Financial aid already approved by two people (Parents › Financial Aid):
+ * becomes an active tuition concession straight away, replacing an older one.
+ * Future invoices carry it; the change is audited here and in Parents.
+ */
+export function grantAidConcession(input: { studentIds: string[]; percent: number; label: string; approvedBy: string }): { ids: string[] } {
+  checkConcession(input);
+  const s = db();
+  const ids: string[] = [];
+  for (const studentId of input.studentIds) {
+    const student = requireStudent(studentId);
+    for (const c of s.concessions) if (c.studentId === studentId && (c.status === "active" || c.status === "pending")) c.status = "removed";
+    const id = nextId("sc");
+    s.concessions.push({ id, studentId, label: `${input.label} ${input.percent}%`, percent: input.percent, scope: "tuition", status: "active", approvalId: null });
+    writeAudit({ action: "created", area: "billing", item: `Financial aid concession for ${student.name} (${student.label})`, after: `${input.label} ${input.percent}% · approved by ${input.approvedBy}` });
+    ids.push(id);
+  }
+  touch();
+  return { ids };
 }
 
 function removeConcessions(studentIds: string[]) {
@@ -540,7 +570,14 @@ function draftsFor(month: string) {
   const s = db();
   const billed = new Set<string>();
   for (const invoice of s.invoices) if (invoice.month === month) for (const l of invoice.lines) billed.add(billedKey(invoice.studentId, l.categoryId));
-  const students: BillableStudent[] = [...s.students.values()].map((x) => ({ id: x.id, classId: x.classId, optionalCategoryIds: s.optional.get(x.id) ?? [], grants: grantsFor(x.id) }));
+  const linked = [...new Set(academicData().subjects.flatMap((x) => (x.linkedFeeCategoryId ? [x.linkedFeeCategoryId] : [])))];
+  const students: BillableStudent[] = [...s.students.values()].map((x) => ({
+    id: x.id,
+    classId: x.classId,
+    optionalCategoryIds: s.optional.get(x.id) ?? [],
+    excludedCategoryIds: linked.filter((id) => subjectFee(x.id, x.classId, id) === "not-taken"),
+    grants: grantsFor(x.id),
+  }));
   return buildInvoiceDrafts({ month, students, categories: s.categories, structures: s.structures, billed });
 }
 
@@ -1354,7 +1391,7 @@ function report(config: FinanceReportConfig): FinanceReportData {
   const split = (list: typeof receipts) => [total(list.filter((r) => r.method === "cash")), total(list.filter((r) => ONLINE.has(r.method))), total(list.filter((r) => BANKED.has(r.method)))];
   const money = (label: string, amount: Paisa) => ({ label, value: formatMoney(amount) });
   const base = { config, title: REPORT_TITLES[config.type] };
-  const classes = Array.from({ length: 10 }, (_, i) => `c${i + 1}`).filter((c) => config.classId === "all" || c === config.classId);
+  const classes = classOptions().map((c) => c.value).filter((c) => config.classId === "all" || c === config.classId);
 
   switch (config.type) {
     case "collection": {

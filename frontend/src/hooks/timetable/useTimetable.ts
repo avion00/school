@@ -40,6 +40,7 @@ export const timetableKeys = {
   teacher: (teacherId: string, weekOf: string) => ["timetable", "teacher", teacherId, weekOf] as const,
   freeBusy: (date: string) => ["timetable", "free-busy", date] as const,
   master: (by: MasterTimetable["by"], day: SchoolDay) => ["timetable", "master", by, day] as const,
+  masterGrid: (by: MasterTimetable["by"], date: string, source: string) => ["timetable", "master-grid", by, date, source] as const,
   rooms: (date: string) => ["timetable", "room-usage", date] as const,
   conflicts: (versionId?: string) => ["timetable", "conflicts", versionId ?? "published"] as const,
   fixes: (lessonId: string) => ["timetable", "fixes", lessonId] as const,
@@ -105,6 +106,12 @@ export const useTeachersFreeBusy = (date: string, enabled = true) =>
 
 export const useMasterTimetable = (by: MasterTimetable["by"], day: SchoolDay) =>
   useQuery({ queryKey: timetableKeys.master(by, day), queryFn: () => timetableService.getMasterTimetable({ by, day }), placeholderData: keepPreviousData });
+
+/** Under the timetable key, so publishing or a curriculum change refreshes it. */
+export const usePeriodMismatches = () => useQuery({ queryKey: ["timetable", "mismatches"], queryFn: () => timetableService.getPeriodMismatches() });
+
+export const useMasterGrid = (by: MasterTimetable["by"], date: string, source: "published" | "draft" = "published") =>
+  useQuery({ queryKey: timetableKeys.masterGrid(by, date, source), queryFn: () => timetableService.getMasterGrid({ by, date, source }), placeholderData: keepPreviousData });
 
 export const useRoomUsage = (date: string) => useQuery({ queryKey: timetableKeys.rooms(date), queryFn: () => timetableService.getRoomUsage(date), staleTime: STALE });
 
@@ -222,7 +229,9 @@ export const useSetSpecialDay = () =>
   useTimetableWrite(({ date, day }: { date: string; day: Omit<SpecialDay, "date"> | null }) => timetableService.setSpecialDay(date, day));
 
 export const useCreateAdjustment = () => useTimetableWrite((input: AdjustmentInput) => timetableService.createAdjustment(input));
-export const useAssignAdjustment = () => useTimetableWrite(({ id, teacherId }: { id: string; teacherId: string }) => timetableService.assignAdjustment(id, teacherId));
+export const useAssignAdjustment = () =>
+  useTimetableWrite(({ id, teacherId, notify, reason }: { id: string; teacherId: string; notify?: boolean; reason?: string }) => timetableService.assignAdjustment(id, teacherId, { notify, reason }));
+export const useSendTeacherTimetable = () => useTimetableWrite((teacherId: string) => timetableService.sendTeacherTimetable(teacherId));
 export const useApproveAdjustment = () => useTimetableWrite((id: string) => timetableService.approveAdjustment(id));
 export const useRejectAdjustment = () => useTimetableWrite((id: string) => timetableService.rejectAdjustment(id));
 export const useNotifyAdjustments = () => useTimetableWrite((date: string) => timetableService.notifyAdjustments(date));

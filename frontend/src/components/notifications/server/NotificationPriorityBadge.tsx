@@ -10,7 +10,7 @@ const STYLES: Record<NotificationPriority, string> = {
 
 export function NotificationPriorityBadge({ priority, className }: { priority: NotificationPriority; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", STYLES[priority], className)}>
+    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-medium capitalize", STYLES[priority], className)}>
       {priority}
     </span>
   );

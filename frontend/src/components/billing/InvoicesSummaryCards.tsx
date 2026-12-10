@@ -46,7 +46,7 @@ export function InvoicesSummaryCards({ stats: summary }: { stats: InvoiceStats }
       ))}
       {overdueCount > 0 && (
         <Reveal delay={160} className="col-span-2 sm:col-span-4">
-          <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[12px] text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">
+          <div className="flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[0.75rem] text-rose-700 dark:border-rose-900/40 dark:bg-rose-950/20 dark:text-rose-300">
             <FileWarning className="h-3.5 w-3.5 shrink-0" />
             {overdueCount} invoice{overdueCount !== 1 ? "s are" : " is"} overdue.
           </div>

@@ -21,7 +21,8 @@ import { indexLessons, type SchedulerContext } from "@/lib/scheduler/context";
 import { scoreTimetable } from "@/lib/scheduler/score";
 import { findSubstitutes } from "@/lib/scheduler/substitutes";
 import { classSlots, DEFAULT_SCHEDULES } from "@/lib/timetable/bellDefaults";
-import { buildContext, scheduleForDay } from "@/lib/timetable/buildContext";
+import { buildContext, mergeParallel, scheduleForDay } from "@/lib/timetable/buildContext";
+import type { SchedAssignment } from "@/lib/scheduler/context";
 import { DEFAULT_TIMETABLE_RULES } from "@/lib/timetable/rulesDefaults";
 import { DEFAULT_SUBJECT_COLORS } from "@/lib/timetable/subjectColors";
 import { DAY_LONG, SCHOOL_DAYS, schoolDayOf, weekStart } from "@/lib/timetable/week";
@@ -53,6 +54,9 @@ import type {
   HappeningNow,
   Lesson,
   LessonView,
+  MasterBy,
+  MasterGrid,
+  MasterRow,
   MasterTimetable,
   MoveCheck,
   Room,
@@ -65,6 +69,7 @@ import type {
   SubstituteChoice,
   TeacherAvailability,
   TeacherInfo,
+  TeacherStats,
   TeacherWeek,
   TimetableMetrics,
   TimetableNotification,
@@ -74,6 +79,8 @@ import type {
   TimetableVersion,
 } from "@/types/timetable";
 import { assertCan } from "@/services/accessSession";
+import { teachersOf } from "@/lib/scheduler/context";
+import { academicData, academicsVersion, operationalSections, subjectById } from "@/services/academicsStore";
 import { activeYears, termTitle } from "@/lib/settings/academicYear";
 
 /* ── Store ────────────────────────────────────────────────────────────── */
@@ -186,6 +193,7 @@ function syncExams(s: Store) {
 /** Tests: start again from the seed. */
 export function resetTimetableStore() {
   store = null;
+  academicsSeen = -1;
   refCache = null;
   ctxCache = null;
   conflictsCache.clear();
@@ -207,7 +215,7 @@ interface Ref {
   subjects: SubjectInfo[];
   subjectBy: Map<string, SubjectInfo>;
   roomBy: Map<string, Room>;
-  input: ReturnType<ReturnType<typeof getStaffFacts>["timetableInput"]>;
+  input: Omit<ReturnType<ReturnType<typeof getStaffFacts>["timetableInput"]>, "assignments"> & { assignments: SchedAssignment[] };
 }
 
 let refCache: Ref | null = null;
@@ -228,13 +236,33 @@ const initials = (name: string) =>
     .toUpperCase();
 const SUBJECT_SHORT: Record<string, string> = { math: "Math", science: "Sci", english: "Eng", nepali: "Nep", social: "Soc", computer: "Comp", hpe: "PE" };
 
+/** Home rooms and lessons follow the academic master (sections and their rooms). */
+let academicsSeen = -1;
+tenantState("timetable-academics", { init: () => -1, save: () => academicsSeen, load: (v) => (academicsSeen = v) });
+function followAcademics() {
+  const version = academicsVersion();
+  if (academicsSeen === version) return;
+  academicsSeen = version;
+  refCache = null;
+  ctxCache = null;
+  const s = db();
+  const sections = operationalSections();
+  const home = new Map(sections.filter((x) => x.roomId).reverse().map((x) => [x.roomId as string, x.id]));
+  for (const room of s.rooms) if (room.type === "classroom") room.homeSectionId = home.get(room.id);
+  const live = new Set(sections.map((x) => x.id));
+  for (const id of Object.keys(s.lessons)) s.lessons[id] = id === publishedVersion()?.id || id === "draft" ? s.lessons[id].filter((l) => live.has(l.sectionId)) : s.lessons[id];
+  s.stamp = ++stampCounter;
+}
+
 function ref(): Ref {
+  followAcademics();
   if (refCache) return refCache;
-  const input = getStaffFacts().timetableInput();
+  const raw = getStaffFacts().timetableInput();
+  const input = { ...raw, assignments: mergeParallel(raw.assignments, academicData().groups) };
   const s = db();
   const teachers: TeacherInfo[] = input.teachers.map((t) => ({ id: t.id, name: t.name, photoUrl: t.photoUrl, department: t.department, initials: initials(t.fullName), maxPerWeek: t.maxPerWeek, partTime: t.partTime, classTeacherOf: t.classTeacherOf }));
   const sections: SectionInfo[] = input.sections.map((x) => ({ id: x.id, classId: x.classId, className: x.className, section: x.section, short: x.short, grade: x.grade }));
-  const subjects: SubjectInfo[] = input.subjects.map((x) => ({ id: x.id, name: x.name, short: SUBJECT_SHORT[x.id] ?? x.name.slice(0, 4), colorIndex: s.subjectColors[x.id] ?? 10, department: x.department, periodsPerWeek: x.periodsPerWeek }));
+  const subjects: SubjectInfo[] = input.subjects.map((x) => ({ id: x.id, name: x.name, short: SUBJECT_SHORT[x.id] ?? x.name.slice(0, 4), colorIndex: subjectById(x.id)?.colorIndex ?? s.subjectColors[x.id] ?? 10, department: x.department, periodsPerWeek: x.periodsPerWeek }));
   refCache = {
     teachers,
     teacherBy: new Map(teachers.map((t) => [t.id, t])),
@@ -256,6 +284,7 @@ export function invalidateTimetableReference() {
 }
 
 function ctx(): SchedulerContext {
+  followAcademics();
   if (ctxCache) return ctxCache;
   const s = db();
   const r = ref();
@@ -339,12 +368,26 @@ function lessonsOnDate(date: string, source: Lesson[]): { lesson: Lesson; slot: 
 
 /* ── Views ────────────────────────────────────────────────────────────── */
 
+const teaches = (l: Pick<Lesson, "teacherId" | "parallel">, teacherId: string) => teachersOf(l).includes(teacherId);
+
+/** A parallel block as the given co-teacher takes it: their subject. */
+const asTaughtBy = (l: Lesson, teacherId: string): Lesson => {
+  const co = l.parallel?.find((x) => x.teacherId === teacherId);
+  return co ? { ...l, teacherId, subjectId: co.subjectId } : l;
+};
+
 const FALLBACK_SUBJECT: SubjectInfo = { id: "?", name: "Lesson", short: "—", colorIndex: 10, department: "", periodsPerWeek: 0 };
 
 function viewOf(l: Lesson, extra: Partial<LessonView> = {}): LessonView {
   const r = ref();
   const section = r.sectionBy.get(l.sectionId) ?? { id: l.sectionId, classId: l.classId, className: l.classId, section: "", short: l.sectionId, grade: 0 };
-  return { ...l, subject: r.subjectBy.get(l.subjectId) ?? FALLBACK_SUBJECT, teacher: l.teacherId ? (r.teacherBy.get(l.teacherId) ?? null) : null, room: l.roomId ? (r.roomBy.get(l.roomId) ?? null) : null, section, ...extra };
+  let subject = r.subjectBy.get(l.subjectId) ?? FALLBACK_SUBJECT;
+  if (l.parallel?.length) {
+    // A parallel block names every subject taught in the period.
+    const others = l.parallel.map((x) => r.subjectBy.get(x.subjectId) ?? FALLBACK_SUBJECT);
+    subject = { ...subject, name: [subject, ...others].map((x) => x.name).join(" | "), short: [subject, ...others].map((x) => x.short).join(" | ") };
+  }
+  return { ...l, subject, teacher: l.teacherId ? (r.teacherBy.get(l.teacherId) ?? null) : null, room: l.roomId ? (r.roomBy.get(l.roomId) ?? null) : null, section, ...extra };
 }
 
 /** Adjustments of a date, by "section|slotId". */
@@ -355,7 +398,8 @@ function adjustedView(l: Lesson, adj: Adjustment | undefined): LessonView {
   if (!adj) return viewOf(l);
   const r = ref();
   const patch: Partial<LessonView> = { adjustment: adj };
-  if (adj.type === "substitution" && adj.newTeacherId) patch.teacher = r.teacherBy.get(adj.newTeacherId) ?? null;
+  // A parallel subject's substitute does not replace the lesson's main teacher.
+  if (adj.type === "substitution" && adj.newTeacherId && adj.originalTeacherId === l.teacherId) patch.teacher = r.teacherBy.get(adj.newTeacherId) ?? null;
   if (adj.type === "room-change" && adj.roomId) patch.room = r.roomBy.get(adj.roomId) ?? null;
   return viewOf(l, patch);
 }
@@ -381,10 +425,15 @@ function classTimetable(classId: string, sectionKey: string, mode: "view" | "edi
   const published = publishedVersion();
   if (!published) throw new ServiceError("No published timetable yet.");
   const editing = mode === "edit";
-  const source = editing ? ensureDraft() : publishedLessons();
-  const versionId = editing ? "draft" : published.id;
+  // Editors see the draft's ids; the draft itself is only created by the first edit.
+  const drafting = editing && hasDraft();
+  const asDraftId = (id: string) => id.replace(/^v\d+-/, "d-");
+  const source = drafting ? ensureDraft() : editing ? publishedLessons().map((l) => ({ ...l, id: asDraftId(l.id), versionId: "draft" })) : publishedLessons();
+  const versionId = drafting ? "draft" : published.id;
   const lessons = source.filter((l) => l.sectionId === sec.id);
-  const conflicts = conflictsFor(versionId).filter((c) => c.sectionId === sec.id || c.lessonIds.some((id) => lessons.some((l) => l.id === id)));
+  const conflicts = conflictsFor(versionId)
+    .map((c) => (editing && !drafting ? { ...c, lessonIds: c.lessonIds.map(asDraftId) } : c))
+    .filter((c) => c.sectionId === sec.id || c.lessonIds.some((id) => lessons.some((l) => l.id === id)));
   const conflictOf = new Map<string, string>();
   for (const c of conflicts) if (c.severity === "error") for (const id of c.lessonIds) conflictOf.set(id, c.message);
   const r = ref();
@@ -394,9 +443,9 @@ function classTimetable(classId: string, sectionKey: string, mode: "view" | "edi
   return {
     section: sec,
     classTeacher: classTeacher ? { id: classTeacher.id, name: classTeacher.name, photoUrl: classTeacher.photoUrl } : null,
-    version: editing && hasDraft() ? draftVersion() : published,
+    version: drafting ? draftVersion() : published,
     published,
-    isDraft: editing,
+    isDraft: drafting,
     schedule: sched,
     slotsByDay: slotsByDay(),
     lessons: lessons.map((l) => viewOf(l, { conflict: conflictOf.get(l.id) ?? null })),
@@ -498,7 +547,7 @@ function teacherWeek(teacherId: string, anchor: string): TeacherWeek {
   if (!teacher) throw new ServiceError("Teacher not found.");
   const pub = publishedVersion();
   if (!pub) throw new ServiceError("No published timetable yet.");
-  const lessons = publishedLessons().filter((l) => l.teacherId === teacherId);
+  const lessons = publishedLessons().filter((l) => teaches(l, teacherId));
   const start = weekStart(parseIsoDay(anchor));
   const weekDates = SCHOOL_DAYS.map((d) => isoDay(shift(start, { days: d })));
   const covering: TeacherWeek["covering"] = [];
@@ -512,8 +561,14 @@ function teacherWeek(teacherId: string, anchor: string): TeacherWeek {
   }
   const slots = slotsByDay();
   const total = SCHOOL_DAYS.reduce<number>((n, d) => n + slots[d].length, 0);
+  const leaveDays = r.input.approvedLeaves
+    .filter((l) => l.teacherId === teacherId)
+    .flatMap((l) => weekDates.flatMap((date, day) => (l.from <= date && date <= l.to ? [{ date, day: day as SchoolDay, type: l.type }] : [])));
   return {
     teacher,
+    limit: teacher.maxPerWeek,
+    weekDates,
+    leaveDays,
     version: pub,
     slotsByDay: slots,
     schedule: scheduleForDay(db().schedules, 0) ?? db().schedules[0],
@@ -538,19 +593,30 @@ function freeBusy(date: string): { slots: Slot[]; rows: FreeBusyRow[] } {
   const today = lessonsOnDate(date, publishedLessons());
   const adj = db().adjustments.filter((a) => a.date === date && a.status !== "rejected");
   const absent = absentOn(date);
+  const taught = new Map<string, Set<string>>();
+  for (const l of publishedLessons()) {
+    for (const t of teachersOf(l)) {
+      const set = taught.get(t) ?? new Set<string>();
+      set.add(r.subjectBy.get(l.subjectId)?.name ?? l.subjectId);
+      taught.set(t, set);
+    }
+  }
   const rows: FreeBusyRow[] = r.teachers
     .filter((t) => r.input.teachers.find((x) => x.id === t.id)?.active)
     .map((t) => ({
       teacher: t,
       cells: slots.map((slot) => {
         if (absent.has(t.id)) return { slotId: slot.id, state: "leave" as const, label: "On leave" };
+        const tag = (sectionId: string, subjectId: string) => ({ sectionShort: r.sectionBy.get(sectionId)?.short ?? "", subject: r.subjectBy.get(subjectId)?.name ?? "", colorIndex: r.subjectBy.get(subjectId)?.colorIndex ?? 0 });
         const duty = adj.find((a) => a.slotId === slot.id && a.newTeacherId === t.id && a.type === "duty");
         if (duty) return { slotId: slot.id, state: "duty" as const, label: duty.reason };
         const cover = adj.find((a) => a.slotId === slot.id && a.newTeacherId === t.id && a.type === "substitution");
-        if (cover) return { slotId: slot.id, state: "covering" as const, label: `${r.sectionBy.get(cover.sectionId)?.short ?? ""} · cover` };
+        if (cover) return { slotId: slot.id, state: "covering" as const, label: `${r.sectionBy.get(cover.sectionId)?.short ?? ""} · cover`, ...tag(cover.sectionId, cover.subjectId) };
         const l = today.find((x) => x.slot.id === slot.id && x.lesson.teacherId === t.id && !x.event);
-        return l ? { slotId: slot.id, state: "busy" as const, label: `${r.sectionBy.get(l.lesson.sectionId)?.short ?? ""} · ${r.subjectBy.get(l.lesson.subjectId)?.short ?? ""}` } : { slotId: slot.id, state: "free" as const, label: null };
+        return l ? { slotId: slot.id, state: "busy" as const, label: `${r.sectionBy.get(l.lesson.sectionId)?.short ?? ""} · ${r.subjectBy.get(l.lesson.subjectId)?.short ?? ""}`, ...tag(l.lesson.sectionId, l.lesson.subjectId) } : { slotId: slot.id, state: "free" as const, label: null };
       }),
+      onLeave: absent.has(t.id),
+      subjects: [...(taught.get(t.id) ?? [])].sort(),
     }))
     .sort((a, b) => a.teacher.name.localeCompare(b.teacher.name));
   return { slots, rows };
@@ -568,23 +634,167 @@ function master(by: MasterTimetable["by"], day: SchoolDay): MasterTimetable {
     by === "class"
       ? r.sections.map((sec) => ({ id: sec.id, label: sec.short, sub: sec.className, cells: cell((l) => l.sectionId === sec.id) }))
       : by === "teacher"
-        ? r.teachers.filter((t) => lessons.some((l) => l.teacherId === t.id)).map((t) => ({ id: t.id, label: t.name, sub: t.department, cells: cell((l) => l.teacherId === t.id) }))
+        ? r.teachers.filter((t) => lessons.some((l) => teaches(l, t.id))).map((t) => ({ id: t.id, label: t.name, sub: t.department, cells: cell((l) => teaches(l, t.id)) }))
         : db().rooms.filter((room) => lessons.some((l) => l.roomId === room.id)).map((room) => ({ id: room.id, label: room.name, sub: room.type, cells: cell((l) => l.roomId === room.id) }));
   return { by, day, slots: classSlots(scheduleForDay(db().schedules, day) ?? { slots: [] }), rows };
 }
 
 function roomUsage(date: string): RoomUsage[] {
-  const day = schoolDayOf(parseIsoDay(date)) ?? 0;
-  const slots = slotsByDay()[day].length || 1;
-  const lessons = publishedLessons().filter((l) => l.day === day);
+  const slots = classSlots(scheduleFor(date)).length || 1;
+  const entries = dayEntries(date, publishedLessons()).filter((e) => !e.cancelled);
   return db()
     .rooms.filter((room) => !room.homeSectionId)
     .map((room) => {
-      const used = lessons.filter((l) => l.roomId === room.id).length + (room.type === "hall" ? db().specialDays.filter((d) => d.date === date && d.eventPlace === room.name).reduce((n, d) => n + (d.eventSlotIds?.length ?? 0), 0) : 0);
+      const used = new Set(entries.filter((e) => e.roomId === room.id).map((e) => e.slot.id)).size + (room.type === "hall" ? db().specialDays.filter((d) => d.date === date && d.eventPlace === room.name).reduce((n, d) => n + (d.eventSlotIds?.length ?? 0), 0) : 0);
       return { room, used, total: slots, pct: Math.round((Math.min(used, slots) / slots) * 100) };
     })
     .filter((u) => u.room.type !== "classroom" || u.used > 0)
     .sort((a, b) => b.pct - a.pct);
+}
+
+/* ── Master grid (a date: its bell schedule + adjustments) ─────────── */
+
+interface DayEntry {
+  lesson: Lesson;
+  view: LessonView;
+  slot: Slot;
+  adj: Adjustment | undefined;
+  /** Who actually teaches it this date (substitutes in, absent teacher out). */
+  teacherIds: string[];
+  roomId: string | null;
+  cancelled: boolean;
+}
+
+/** A date's lessons as they happen: the date's slots, substitutes and room changes applied. */
+function dayEntries(date: string, source: Lesson[]): DayEntry[] {
+  const adj = adjustmentsOn(date);
+  return lessonsOnDate(date, source)
+    .filter((x) => !x.event)
+    .map(({ lesson, slot }) => {
+      const a = adj.get(`${lesson.sectionId}|${slot.id}`) ?? adj.get(`${lesson.sectionId}|${lesson.slotId}`);
+      const cancelled = a?.type === "cancelled" || a?.type === "event";
+      const view = adjustedView({ ...lesson, slotId: slot.id }, a);
+      let teacherIds = teachersOf(lesson);
+      if (a?.type === "substitution" && a.originalTeacherId) teacherIds = [...teacherIds.filter((t) => t !== a.originalTeacherId), ...(a.newTeacherId ? [a.newTeacherId] : [])];
+      return { lesson, view, slot, adj: a, teacherIds: cancelled ? [] : teacherIds, roomId: cancelled ? null : (view.room?.id ?? null), cancelled };
+    });
+}
+
+const DAY_CONFLICTS = new Set<Conflict["type"]>(["teacher-clash", "room-clash", "class-clash", "unavailable"]);
+
+/** Clashes as the date runs (each teacher / room once per period) + the week's teacher limits touching it. */
+function dayConflicts(entries: DayEntry[], day: SchoolDay, versionId: string): Conflict[] {
+  const lessons: Lesson[] = entries
+    .filter((e) => !e.cancelled)
+    .map((e) => {
+      // The substitute takes the absent teacher's place (main teacher or a parallel co-teacher).
+      const a = e.adj?.type === "substitution" ? e.adj : undefined;
+      const swap = (t: string | null) => (a && t === a.originalTeacherId ? a.newTeacherId : t);
+      return {
+        ...e.lesson,
+        day,
+        slotId: e.slot.id,
+        teacherId: swap(e.lesson.teacherId),
+        roomId: e.roomId,
+        parallel: e.lesson.parallel?.flatMap((p) => {
+          const t = swap(p.teacherId);
+          return t ? [{ ...p, teacherId: t }] : [];
+        }),
+      };
+    });
+  const clashes = detectConflicts(lessons, ctx()).filter((c) => DAY_CONFLICTS.has(c.type));
+  const todays = new Set(entries.map((e) => e.lesson.id));
+  const limits = versionId === "draft" ? [] : conflictsFor(versionId).filter((c) => c.type === "over-limit" && c.lessonIds.some((id) => todays.has(id)));
+  return [...clashes, ...limits];
+}
+
+function masterGrid(by: MasterBy, date: string, source: "published" | "draft"): MasterGrid {
+  const r = ref();
+  const day = schoolDayOf(parseIsoDay(date)) ?? 0;
+  const useDraft = source === "draft" && hasDraft();
+  const pool = useDraft ? ensureDraft() : publishedLessons();
+  const schedule = scheduleFor(date);
+  const slots = classSlots(schedule);
+  const entries = dayEntries(date, pool);
+  const events = new Set(lessonsOnDate(date, pool).filter((x) => x.event).map((x) => `${x.lesson.sectionId}|${x.slot.id}`));
+  // An event day also closes its periods for the classes taking part, lesson or not.
+  const special = specialDayOn(date);
+  if (special?.eventSlotIds?.length)
+    for (const sec of r.sections) if (!special.eventGrades?.length || special.eventGrades.includes(sec.grade)) for (const id of special.eventSlotIds) if (slots.some((x) => x.id === id)) events.add(`${sec.id}|${id}`);
+  const conflicts = dayConflicts(entries, day, useDraft ? "draft" : (publishedVersion()?.id ?? ""));
+  const flagged = new Map<string, string>();
+  for (const c of conflicts) for (const id of c.lessonIds) if (!flagged.has(id) || c.severity === "error") flagged.set(id, c.message);
+  const viewFor = (e: DayEntry, teacherId?: string) => {
+    const conflict = flagged.get(e.lesson.id) ?? null;
+    if (teacherId && e.lesson.parallel?.some((x) => x.teacherId === teacherId)) return adjustedView({ ...asTaughtBy(e.lesson, teacherId), slotId: e.slot.id }, e.adj);
+    return conflict ? { ...e.view, conflict } : e.view;
+  };
+  const cells = (pick: (e: DayEntry) => boolean, teacherId?: string) => {
+    const out: Record<string, LessonView | null> = {};
+    for (const s of slots) {
+      const e = entries.find((x) => x.slot.id === s.id && pick(x));
+      out[s.id] = e ? viewFor(e, teacherId) : null;
+    }
+    return out;
+  };
+  const subjectsOf = (pick: (e: DayEntry) => boolean) => [...new Set(entries.filter(pick).flatMap((e) => [e.lesson.subjectId, ...(e.lesson.parallel?.map((x) => x.subjectId) ?? [])]))];
+  const absent = absentOn(date);
+  const active = new Set(r.input.teachers.filter((t) => t.active).map((t) => t.id));
+  const taught = new Map<string, Set<string>>();
+  for (const l of pool) for (const t of teachersOf(l)) taught.set(t, (taught.get(t) ?? new Set<string>()).add(l.subjectId));
+  const ROOM_ORDER: Record<string, number> = { lab: 0, "computer-lab": 1, hall: 2, library: 3, classroom: 4 };
+
+  const rows: MasterRow[] =
+    by === "class"
+      ? r.sections.map((sec) => {
+          const own = (e: DayEntry) => e.lesson.sectionId === sec.id;
+          return {
+            id: sec.id,
+            label: sec.short,
+            sub: sec.className,
+            grade: sec.grade,
+            teacher: r.teachers.find((t) => t.classTeacherOf === sec.id) ?? null,
+            subjectIds: subjectsOf(own),
+            cells: cells(own),
+            eventSlots: slots.filter((s) => events.has(`${sec.id}|${s.id}`)).map((s) => s.id),
+          };
+        })
+      : by === "teacher"
+        ? r.teachers
+            .filter((t) => active.has(t.id))
+            .sort((a, b) => a.name.localeCompare(b.name))
+            .map((t) => {
+              const own = (e: DayEntry) => e.teacherIds.includes(t.id);
+              return { id: t.id, label: t.name, sub: t.department, teacher: t, onLeave: absent.has(t.id), subjectIds: [...(taught.get(t.id) ?? [])], cells: cells(own, t.id) };
+            })
+        : [...db().rooms]
+            .sort((a, b) => (ROOM_ORDER[a.type] ?? 9) - (ROOM_ORDER[b.type] ?? 9) || a.name.localeCompare(b.name, undefined, { numeric: true }))
+            .map((room) => {
+              const own = (e: DayEntry) => e.roomId === room.id;
+              return { id: room.id, label: room.name, sub: room.type, room, teacher: null, subjectIds: subjectsOf(own), cells: cells(own) };
+            });
+
+  const teaching = entries.filter((e) => !e.cancelled).length;
+  const roomBookings: Record<string, number> = {};
+  for (const e of entries) if (e.roomId) roomBookings[`${e.roomId}|${e.slot.id}`] = (roomBookings[`${e.roomId}|${e.slot.id}`] ?? 0) + 1;
+  return {
+    by,
+    date,
+    day,
+    schedule,
+    special: specialDayOn(date),
+    holiday: Boolean(holidayOnDate(date)),
+    source: useDraft ? "draft" : "published",
+    hasDraft: hasDraft(),
+    rows,
+    conflicts,
+    roomBookings,
+    summary: {
+      teaching,
+      free: Math.max(0, r.sections.length * slots.length - teaching - events.size),
+      substitutions: db().adjustments.filter((a) => a.date === date && a.type === "substitution" && a.status !== "rejected").length,
+    },
+  };
 }
 
 /* ── Draft edits (undo / redo by class snapshots) ──────────────────── */
@@ -862,7 +1072,7 @@ function applyLeave(leave: { id: string; teacherId: string; from: string; to: st
   const start = leave.from > s.today ? leave.from : s.today;
   for (let d = parseIsoDay(start); isoDay(d) <= leave.to; d = shift(d, { days: 1 })) {
     const date = isoDay(d);
-    for (const { lesson, slot } of lessonsOnDate(date, publishedLessons()).filter((x) => x.lesson.teacherId === leave.teacherId && !x.event)) {
+    for (const { lesson, slot } of lessonsOnDate(date, publishedLessons()).filter((x) => teaches(x.lesson, leave.teacherId) && !x.event).map((x) => ({ ...x, lesson: asTaughtBy(x.lesson, leave.teacherId) }))) {
       lessons.push({ date, slotId: slot.id, sectionId: lesson.sectionId, subjectId: lesson.subjectId });
     }
   }
@@ -919,8 +1129,8 @@ function requireAdjustment(id: string): Adjustment {
   return a;
 }
 
-function createAdjustment(input: AdjustmentInput): Adjustment {
-  const s = db();
+/** The lesson(s) an adjustment changes, after every check; throws a plain reason when it can't be done. */
+function prepareAdjustment(input: AdjustmentInput): { lesson: Lesson; partner: Lesson | null } {
   const r = ref();
   const day = schoolDayOf(parseIsoDay(input.date));
   if (day === null) throw new ServiceError("No school on that day.");
@@ -935,8 +1145,36 @@ function createAdjustment(input: AdjustmentInput): Adjustment {
     const used = lessonsOnDate(input.date, publishedLessons()).some((x) => x.slot.id === input.slotId && x.lesson.roomId === input.roomId);
     if (used) throw new ServiceError(`${r.roomBy.get(input.roomId)?.name ?? "That room"} is in use then.`);
   }
-  // Replace any earlier adjustment of this period.
-  s.adjustments = s.adjustments.filter((a) => !(a.date === input.date && a.sectionId === input.sectionId && a.slotId === input.slotId));
+  // Swap: both periods must work after the exchange (teachers free, rooms free).
+  let partner: Lesson | null = null;
+  if (input.type === "swap") {
+    if (!input.swapWithSlotId || input.swapWithSlotId === input.slotId) throw new ServiceError("Pick the other period to swap with.");
+    partner = lessonsOnDate(input.date, publishedLessons()).find((x) => x.lesson.sectionId === input.sectionId && x.slot.id === input.swapWithSlotId)?.lesson ?? null;
+    if (!partner) throw new ServiceError("That class has no lesson in the other period.");
+    const all = publishedLessons();
+    const check = validateSwap(lesson, partner, ctx(), indexLessons(all));
+    if (check.verdict === "blocked") throw new ServiceError(check.reason ?? "Those two lessons can't be swapped.");
+  }
+  return { lesson, partner };
+}
+
+/** Why an adjustment can't be made (null = fine). For live checks in the form. */
+function checkAdjustment(input: AdjustmentInput): string | null {
+  try {
+    prepareAdjustment(input);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : "That change isn't possible.";
+  }
+}
+
+function createAdjustment(input: AdjustmentInput): Adjustment {
+  const s = db();
+  const r = ref();
+  const { lesson, partner } = prepareAdjustment(input);
+  // Replace any earlier adjustment of the period(s).
+  const touched = new Set([input.slotId, ...(partner ? [partner.slotId] : [])]);
+  s.adjustments = s.adjustments.filter((a) => !(a.date === input.date && a.sectionId === input.sectionId && touched.has(a.slotId)));
   const a: Adjustment = {
     id: nextId("adj"),
     date: input.date,
@@ -954,13 +1192,31 @@ function createAdjustment(input: AdjustmentInput): Adjustment {
     createdAt: new Date().toISOString(),
   };
   s.adjustments.push(a);
+  const posLabel = (slotId: string) => `P${periodOf(input.date, slotId)?.number ?? "?"}`;
+  if (partner) {
+    a.reason = input.reason?.trim() || `Swapped with ${posLabel(partner.slotId)}`;
+    s.adjustments.push({ ...a, id: nextId("adj"), slotId: partner.slotId, subjectId: partner.subjectId, originalTeacherId: partner.teacherId, newTeacherId: partner.teacherId, reason: input.reason?.trim() || `Swapped with ${posLabel(input.slotId)}` });
+  }
   touch();
+  const sectionShort = r.sectionBy.get(a.sectionId)?.short ?? a.sectionId;
+  auditService.record({ module: "timetable", area: "adjustments", action: "created", item: `${ADJ_LABEL[a.type]} for Class ${sectionShort}, ${posLabel(a.slotId)} on ${formatDate(a.date)}`, record: { module: "timetable", type: "adjustment", id: a.id, label: `Class ${sectionShort} ${posLabel(a.slotId)}`, route: `/timetable/adjustments?date=${a.date}` } });
   tellSubstitute(a);
+  if (partner?.teacherId && partner.teacherId !== a.originalTeacherId) emitNotification("timetable-changed", { id: `${a.id}-b`, to: { teacherIds: [partner.teacherId] }, data: { when: formatDate(a.date), change: "Periods swapped" } });
   if (a.type !== "substitution" && a.originalTeacherId) {
     const changes = { cancelled: "Lesson cancelled", "room-change": "Room changed", swap: "Periods swapped" } as Record<string, string>;
     emitNotification("timetable-changed", { id: a.id, to: { teacherIds: [a.originalTeacherId] }, data: { when: formatDate(a.date), change: changes[a.type] ?? "Lesson changed" } });
   }
   return a;
+}
+
+const ADJ_LABEL: Record<Adjustment["type"], string> = { substitution: "Substitution", swap: "Swap", "room-change": "Room change", cancelled: "Cancelled period", event: "Event", duty: "Exam duty" };
+
+/** An adjustment decision in the audit log. */
+function auditDecision(a: Adjustment, action: "approved" | "rejected") {
+  const r = ref();
+  const short = r.sectionBy.get(a.sectionId)?.short ?? a.sectionId;
+  const p = `P${periodOf(a.date, a.slotId)?.number ?? "?"}`;
+  auditService.record({ module: "timetable", area: "adjustments", action, item: `${ADJ_LABEL[a.type]} for Class ${short}, ${p} on ${formatDate(a.date)} ${action}`, record: { module: "timetable", type: "adjustment", id: a.id, label: `Class ${short} ${p}`, route: `/timetable/adjustments?date=${a.date}` } });
 }
 
 /** The teacher asked to cover a period hears about it. */
@@ -1026,10 +1282,12 @@ export function getTimetableFacts() {
     slotsByCell: (): Map<string, TeacherSlot[]> => {
       const out = new Map<string, TeacherSlot[]>();
       for (const l of publishedLessons()) {
-        const k = `${l.sectionId}|${l.subjectId}`;
-        const list = out.get(k) ?? [];
-        list.push({ day: l.day, period: posOf(l.day, l.slotId) });
-        out.set(k, list);
+        for (const subjectId of [l.subjectId, ...(l.parallel?.map((x) => x.subjectId) ?? [])]) {
+          const k = `${l.sectionId}|${subjectId}`;
+          const list = out.get(k) ?? [];
+          list.push({ day: l.day, period: posOf(l.day, l.slotId) });
+          out.set(k, list);
+        }
       }
       return out;
     },
@@ -1051,7 +1309,7 @@ export function getTimetableFacts() {
       if (duty) return { sectionId: "", subjectId: "", covering: false, duty: duty.reason };
       const cover = adj.find((a) => a.newTeacherId === teacherId && a.type === "substitution");
       if (cover) return { sectionId: cover.sectionId, subjectId: cover.subjectId, covering: true };
-      const own = lessonsOnDate(date, publishedLessons()).find((x) => x.slot.id === slotId && x.lesson.teacherId === teacherId && !x.event);
+      const own = lessonsOnDate(date, publishedLessons()).find((x) => x.slot.id === slotId && teaches(x.lesson, teacherId) && !x.event);
       if (!own) return null;
       const replaced = adj.find((a) => a.sectionId === own.lesson.sectionId && (a.type === "cancelled" || (a.type === "substitution" && a.originalTeacherId === teacherId)));
       return replaced ? null : { sectionId: own.lesson.sectionId, subjectId: own.lesson.subjectId, covering: false };
@@ -1066,7 +1324,7 @@ export function getTimetableFacts() {
       const adj = db().adjustments.filter((a) => a.date === date && a.status !== "rejected");
       return classSlots(scheduleFor(date)).map((slot, i) => {
         const period: Period = { number: i + 1, start: slot.start, end: slot.end };
-        const hit = on.find((x) => x.slot.id === slot.id && x.lesson.teacherId === teacherId);
+        const hit = on.find((x) => x.slot.id === slot.id && teaches(x.lesson, teacherId));
         const own = hit && !hit.event ? { sectionId: hit.lesson.sectionId, subjectId: hit.lesson.subjectId } : null;
         const replaced = own ? adj.find((a) => a.slotId === slot.id && a.sectionId === own.sectionId && (a.type === "cancelled" || (a.type === "substitution" && a.originalTeacherId === teacherId))) : undefined;
         const cover = adj.find((a) => a.slotId === slot.id && a.type === "substitution" && a.newTeacherId === teacherId);
@@ -1087,7 +1345,7 @@ export function getTimetableFacts() {
     /** A teacher's regular week: (day, period) → class/subject. */
     weekOf: (teacherId: string) =>
       publishedLessons()
-        .filter((l) => l.teacherId === teacherId)
+        .filter((l) => teaches(l, teacherId))
         .map((l) => ({ day: l.day, period: posOf(l.day, l.slotId), sectionId: l.sectionId, subjectId: l.subjectId, roomId: l.roomId })),
     substitutions: (date?: string): Substitution[] =>
       db()
@@ -1108,7 +1366,7 @@ export function getTimetableFacts() {
         const st = substituteState(date);
         st.absent.add(leave.teacherId);
         for (const [k, v] of covering) if (k.startsWith(`${date}|`)) st.covering.set(k.split("|")[1], v);
-        for (const { lesson, slot } of lessonsOnDate(date, publishedLessons()).filter((x) => x.lesson.teacherId === leave.teacherId && !x.event).sort((a, b) => a.slot.order - b.slot.order)) {
+        for (const { lesson, slot } of lessonsOnDate(date, publishedLessons()).filter((x) => teaches(x.lesson, leave.teacherId) && !x.event).map((x) => ({ ...x, lesson: asTaughtBy(x.lesson, leave.teacherId) })).sort((a, b) => a.slot.order - b.slot.order)) {
           const best = findSubstitutes({ day, slotId: lesson.slotId, sectionId: lesson.sectionId, subjectId: lesson.subjectId }, ctx(), st, 1)[0];
           if (best) {
             const k = `${date}|${best.teacherId}`;
@@ -1142,22 +1400,25 @@ export function getTimetableFacts() {
     /** Approved leave → adjustments (one store with the Adjustments page). */
     applyLeave: (leave: { id: string; teacherId: string; from: string; to: string }) => applyLeave(leave),
     /** Assign (or auto-pick) a substitute for an open substitution. */
-    assignSubstitute: (adjustmentId: string, teacherId?: string): Substitution => {
+    assignSubstitute: (adjustmentId: string, teacherId?: string, opts: { notify?: boolean; reason?: string } = {}): Substitution => {
       const a = requireAdjustment(adjustmentId);
       const pick = teacherId ?? substituteChoices(a.date, a.slotId, a.sectionId, a.subjectId, a.id)[0]?.teacher.id;
       if (!pick) throw new ServiceError("Nobody is free in this period.");
-      Object.assign(a, { newTeacherId: pick, status: "approved", source: a.source, reason: "Assigned by the principal" });
+      Object.assign(a, { newTeacherId: pick, status: "approved", source: a.source, reason: opts.reason?.trim() || "Assigned by the principal" });
       touch();
       const sub = toSubstitution(a);
       if (!sub) throw new ServiceError("Not a substitution.");
-      tellSubstitute(a);
+      if (opts.notify !== false) tellSubstitute(a);
       return sub;
     },
     /** A teacher left: their lessons become unassigned; adjustments they cover reopen. */
     teacherRemoved: (teacherId: string) => {
       const s = db();
       invalidateTimetableReference();
-      for (const list of Object.values(s.lessons)) for (const l of list) if (l.teacherId === teacherId) l.teacherId = null;
+      for (const list of Object.values(s.lessons)) for (const l of list) {
+        if (l.teacherId === teacherId) l.teacherId = null;
+        for (const co of l.parallel ?? []) if (co.teacherId === teacherId) co.teacherId = null;
+      }
       for (const a of s.adjustments) if (a.newTeacherId === teacherId && a.date >= s.today) Object.assign(a, { newTeacherId: null, status: "unassigned" });
       s.adjustments = s.adjustments.filter((a) => !(a.originalTeacherId === teacherId && a.date >= s.today && a.type === "substitution" && !a.newTeacherId));
       touch();
@@ -1172,6 +1433,10 @@ export function getTimetableFacts() {
         for (const l of s.lessons[id] ?? []) {
           const k = `${l.sectionId}|${l.subjectId}`;
           if (by.has(k)) l.teacherId = by.get(k) ?? null;
+          for (const co of l.parallel ?? []) {
+            const ck = `${l.sectionId}|${co.subjectId}`;
+            if (by.has(ck)) co.teacherId = by.get(ck) ?? null;
+          }
         }
       }
       touch();
@@ -1184,6 +1449,43 @@ export function getTimetableFacts() {
     /** Staff list / leave changed in the Teacher module. */
     staffChanged: () => invalidateTimetableReference(),
   };
+}
+
+/**
+ * Sections whose published lessons no longer match the curriculum (new section,
+ * changed periods per week): they need regenerating.
+ */
+export function periodMismatches(): { sectionId: string; short: string; subject: string; placed: number; required: number }[] {
+  const r = ref();
+  const placed = new Map<string, number>();
+  for (const l of publishedLessons()) placed.set(`${l.sectionId}|${l.subjectId}`, (placed.get(`${l.sectionId}|${l.subjectId}`) ?? 0) + 1);
+  return r.input.assignments
+    .map((a) => ({ sectionId: a.sectionId, short: r.sectionBy.get(a.sectionId)?.short ?? a.sectionId, subject: r.subjectBy.get(a.subjectId)?.name ?? a.subjectId, placed: placed.get(`${a.sectionId}|${a.subjectId}`) ?? 0, required: a.periodsPerWeek }))
+    .filter((x) => x.placed !== x.required);
+}
+
+/** Class periods the bell schedules offer in a week. */
+export const weeklySlots = () => SCHOOL_DAYS.reduce<number>((n, d) => n + slotsByDay()[d].length, 0);
+
+/** The school's rooms (sections pick their home room from these). */
+export const roomList = () => db().rooms.map((r) => ({ ...r }));
+
+/** Lessons in the published timetable, by section. */
+export const publishedLessonsOf = (sectionId: string) => publishedLessons().filter((l) => l.sectionId === sectionId).length;
+
+/** Students of an optional block moved or the block changed: re-attach parallel subjects to lessons. */
+export function refreshParallelLessons() {
+  const r = ref();
+  const alongside = new Map(r.input.assignments.map((a) => [`${a.sectionId}|${a.subjectId}`, a.alongside]));
+  for (const id of [publishedVersion()?.id, "draft"]) {
+    if (!id) continue;
+    for (const l of db().lessons[id] ?? []) {
+      const co = alongside.get(`${l.sectionId}|${l.subjectId}`);
+      if (co) l.parallel = co.map((x) => ({ ...x }));
+      else delete l.parallel;
+    }
+  }
+  touch();
 }
 
 export type TimetableFacts = ReturnType<typeof getTimetableFacts>;
@@ -1236,6 +1538,7 @@ function applyGenerated(lessons: Lesson[], config: GenerationConfig) {
   s.redo = [];
   s.lastConfig = config;
   touch();
+  auditService.record({ module: "timetable", area: "versions", action: "generated", item: `Timetable generated for ${scope.length} ${scope.length === 1 ? "class" : "classes"} (draft)`, record: { module: "timetable", type: "timetable", id: "draft", label: "draft", route: "/timetable/class?mode=edit" } });
 }
 
 /* ── Public API ───────────────────────────────────────────────────────── */
@@ -1251,10 +1554,14 @@ export const timetableService = scopedService({
     }, EMPTY_REF),
   getOverview: (date: string) => mockRequest(() => (publishedVersion() ? overview(date) : null), null),
   getHappeningNow: () => mockRequest(() => (publishedVersion() ? happeningNow() : null), null),
+  /** Sections whose published week no longer matches the curriculum. */
+  getPeriodMismatches: () => mockRequest(() => (publishedVersion() ? periodMismatches() : []), []),
   getClassTimetable: (classId: string, sectionId: string, mode: "view" | "edit" = "view") => mockRequest(() => (publishedVersion() ? classTimetable(classId, sectionId, mode) : null), null),
   getTeacherTimetable: (teacherId: string, weekOf: string) => mockRequest(() => (publishedVersion() ? teacherWeek(teacherId, weekOf) : null), null),
   getTeachersFreeBusy: (date: string) => mockRequest(() => freeBusy(date), { slots: [], rows: [] }),
   getMasterTimetable: ({ by, day }: { by: MasterTimetable["by"]; day: SchoolDay }) => mockRequest(() => (publishedVersion() ? master(by, day) : null), null),
+  getMasterGrid: ({ by, date, source = "published" }: { by: MasterBy; date: string; source?: "published" | "draft" }) =>
+    mockRequest(() => (publishedVersion() ? masterGrid(by, date, source) : null), null),
   getRoomUsage: (date: string) => mockRequest(() => roomUsage(date), []),
   getConflicts: (versionId?: string) => mockRequest(() => conflictsFor(versionId ?? publishedVersion()?.id ?? ""), []),
   /** Sync check while dragging (no delay). */
@@ -1358,12 +1665,40 @@ export const timetableService = scopedService({
       return lesson ? substituteChoices(date, slotId, sectionId, lesson.subjectId) : [];
     }, []),
   createAdjustment: (input: AdjustmentInput) => mockRequest(() => createAdjustment(input), null),
-  assignAdjustment: (id: string, teacherId: string) => mockRequest(() => getTimetableFacts().assignSubstitute(id, teacherId), null),
+  /** Live check for the New Adjustment form (sync). */
+  checkAdjustment: (input: AdjustmentInput) => checkAdjustment(input),
+  /** The class's lessons on a date, by period (the New Adjustment form). */
+  lessonsOfDay: (date: string, sectionId: string) => {
+    const r = ref();
+    return lessonsOnDate(date, publishedLessons())
+      .filter((x) => x.lesson.sectionId === sectionId)
+      .sort((a, b) => a.slot.order - b.slot.order)
+      .map((x) => ({ slotId: x.slot.id, subject: r.subjectBy.get(x.lesson.subjectId)?.name ?? x.lesson.subjectId, teacher: x.lesson.teacherId ? (r.teacherBy.get(x.lesson.teacherId)?.name ?? null) : null, roomId: x.lesson.roomId }));
+  },
+  assignAdjustment: (id: string, teacherId: string, opts?: { notify?: boolean; reason?: string }) => mockRequest(() => getTimetableFacts().assignSubstitute(id, teacherId, opts), null),
+  /** Periods, free periods, classes and cover for one teacher's week. */
+  getTeacherStats: (teacherId: string, weekOf: string) =>
+    mockRequest((): TeacherStats | null => {
+      if (!publishedVersion()) return null;
+      const { periodsPerWeek, limit, freePeriods, classes, substitutionsThisWeek, workloadByDay } = teacherWeek(teacherId, weekOf);
+      return { periodsPerWeek, limit, freePeriods, classes, substitutionsThisWeek, workloadByDay };
+    }, null),
+  /** Messages the teacher their timetable (in-app). */
+  sendTeacherTimetable: (teacherId: string) =>
+    mockRequest(() => {
+      const t = ref().teacherBy.get(teacherId);
+      if (!t) throw new ServiceError("Teacher not found.");
+      toPeople([teacherId], { source: "timetable", trigger: "Timetable shared", automationId: "auto-timetable", channels: ["app"], title: "Your timetable", body: "The office shared your weekly timetable. Open Timetable to see it.", label: t.name });
+      db().notifications.unshift({ id: nextId("ntf"), at: new Date().toISOString(), audience: "teachers", channel: "app", message: `${t.name}: weekly timetable shared` });
+      touch();
+      return { ok: true };
+    }, { ok: false }),
   approveAdjustment: (id: string) =>
     mockRequest(() => {
       const a = requireAdjustment(id);
       a.status = "approved";
       touch();
+      auditDecision(a, "approved");
       return { ...a };
     }, null),
   rejectAdjustment: (id: string) =>
@@ -1371,6 +1706,7 @@ export const timetableService = scopedService({
       const a = requireAdjustment(id);
       a.status = "rejected";
       touch();
+      auditDecision(a, "rejected");
       return { ...a };
     }, null),
   notifyAdjustments: (date: string) =>

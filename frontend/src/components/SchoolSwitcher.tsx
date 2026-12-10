@@ -40,7 +40,7 @@ export function SchoolSwitcher() {
         onChange={onChange}
         options={options}
         disabled={busy}
-        className="h-8 w-[9.5rem] text-[13px] sm:w-[12rem]"
+        className="h-8 w-[9.5rem] text-[0.8125rem] sm:w-[12rem]"
       />
     </div>
   );

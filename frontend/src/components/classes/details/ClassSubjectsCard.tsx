@@ -28,10 +28,10 @@ export function ClassSubjectsCard({ subjects }: { subjects: ClassSubject[] }) {
     <DetailCard
       icon={BookOpen}
       title="Subjects"
-      action={<Badge variant="outline" className="text-[11px]">{subjects.length} subjects</Badge>}
+      action={<Badge variant="outline" className="text-[0.6875rem]">{subjects.length} subjects</Badge>}
     >
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[0.78125rem]">
             <thead>
               <tr className="border-b border-border/60">
                 {["Code","Subject","Teacher","Periods/Week","Full Marks","Pass Marks","Type","Status"].map((h) => (
@@ -56,10 +56,10 @@ export function ClassSubjectsCard({ subjects }: { subjects: ClassSubject[] }) {
                     <td className="py-2.5 pr-4 text-center text-foreground">{s.fullMarks}</td>
                     <td className="py-2.5 pr-4 text-center text-foreground">{s.passMarks}</td>
                     <td className="py-2.5 pr-4">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${TYPE_CFG[s.type]}`}>{s.type}</span>
+                      <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${TYPE_CFG[s.type]}`}>{s.type}</span>
                     </td>
                     <td className="py-2.5">
-                      <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+                      <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${
                         s.status === "active"
                           ? "bg-emerald-50 text-emerald-700 ring-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400"
                           : "bg-muted text-muted-foreground ring-border/30"

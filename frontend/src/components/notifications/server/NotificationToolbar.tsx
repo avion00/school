@@ -18,7 +18,7 @@ export const DEFAULT_NOTIFICATION_FILTERS: NotificationFilters = {
   category: "all", priority: "all", status: "all", type: "all", dateRange: "all",
 };
 
-const selectClass = "h-8 rounded-lg border border-input bg-background px-2.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
+const selectClass = "h-8 rounded-lg border border-input bg-background px-2.5 text-[0.75rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
 function FilterSelect({ value, onChange, options, placeholder }: {
   value: string; onChange: (v: string) => void; options: string[]; placeholder: string;
@@ -58,15 +58,15 @@ export function NotificationToolbar({
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder="Search notifications…"
-            className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+            className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-[0.75rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
           />
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]" onClick={onMarkAllRead}>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={onMarkAllRead}>
             <CheckCheck className="h-3.5 w-3.5" /> Mark all as read
           </Button>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]" disabled={selectedCount === 0} onClick={onArchiveSelected}>
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]" disabled={selectedCount === 0} onClick={onArchiveSelected}>
             <Archive className="h-3.5 w-3.5" /> Archive{selectedCount > 0 ? ` (${selectedCount})` : ""}
           </Button>
           <Button variant="outline" size="icon" className="h-8 w-8" onClick={onRefresh} title="Refresh">

@@ -176,3 +176,48 @@ export async function downloadImportTemplate() {
   XLSX.utils.book_append_sheet(wb, sheet, "Students");
   XLSX.writeFile(wb, "student-import-template.xlsx");
 }
+
+/* ── Fixes and export for the review sheet ────────────────────────────── */
+
+export const GENDER_OPTIONS = ["Male", "Female", "Other"];
+export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
+
+/** "maya  TAMRAKAR" → "Maya Tamrakar". Words already in mixed case ("McDonald") are kept. */
+function tidyName(value: string): string {
+  return value
+    .trim()
+    .split(/\s+/)
+    .map((w) => (w !== w.toLowerCase() && w !== w.toUpperCase() ? w : w.toLowerCase().replace(/(^|['-])\p{L}/gu, (c) => c.toUpperCase())))
+    .join(" ");
+}
+
+/**
+ * The safe corrections for one row: spacing and case, genders like "f",
+ * dates like 14/03/2012, phones without +977, class names like "8". A value
+ * is only replaced when the fix is certain; anything else is left for a person.
+ */
+export function autoFixValues(values: Record<ImportField, string>, classNames: string[]): Record<ImportField, string> {
+  const next = { ...values };
+  for (const f of IMPORT_FIELDS) next[f.field] = (next[f.field] ?? "").trim().replace(/\s+/g, " ");
+  if (next.name) next.name = tidyName(next.name);
+  if (next.guardianName) next.guardianName = tidyName(next.guardianName);
+  next.gender = normalizeGender(next.gender) ?? next.gender;
+  next.dateOfBirth = normalizeDate(next.dateOfBirth) ?? next.dateOfBirth;
+  next.phone = normalizePhone(next.phone) ?? next.phone;
+  if (next.className) next.className = matchClass(next.className, classNames) ?? next.className;
+  next.section = next.section.toUpperCase();
+  next.email = next.email.toLowerCase();
+  const blood = next.bloodGroup.toUpperCase().replace(/\s+/g, "").replace(/([+-])VE$/, "$1").replace(/POS(ITIVE)?$/, "+").replace(/NEG(ATIVE)?$/, "-");
+  if (BLOOD_GROUPS.includes(blood)) next.bloodGroup = blood;
+  return next;
+}
+
+/** Downloads the rows as they are now (after edits) as an .xlsx with the template's headers. */
+export async function downloadImportRows(rows: { values: Record<ImportField, string> }[], fileName = "students-corrected.xlsx") {
+  const XLSX = await import("xlsx");
+  const sheet = XLSX.utils.aoa_to_sheet([IMPORT_FIELDS.map((f) => f.label), ...rows.map((r) => IMPORT_FIELDS.map((f) => r.values[f.field] ?? ""))]);
+  sheet["!cols"] = IMPORT_FIELDS.map((f) => ({ wch: Math.max(14, f.label.length + 4) }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, sheet, "Students");
+  XLSX.writeFile(wb, fileName);
+}

@@ -41,25 +41,25 @@ export function ParentsTable({
           <ParentAvatar name={p.name} size="sm" />
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">{p.name}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{p.relation}</p>
+            <p className="truncate text-[0.6875rem] text-muted-foreground">{p.relation}</p>
           </div>
         </div>
       ),
     },
-    { key: "occupation", header: "Occupation", width: "w-[140px]", sortable: true, render: (p) => <Badge variant="outline" className="text-[11px] font-medium">{p.occupation}</Badge> },
+    { key: "occupation", header: "Occupation", width: "w-[140px]", sortable: true, render: (p) => <Badge variant="outline" className="text-[0.6875rem] font-medium">{p.occupation}</Badge> },
     {
       key: "children", header: "Children", width: "w-[160px]", sortable: true, render: (p) => (
         p.linkedChildren.length === 0 ? (
-          <span className="text-[12px] text-muted-foreground/50">No children</span>
+          <span className="text-[0.75rem] text-muted-foreground/50">No children</span>
         ) : p.linkedChildren.length === 1 ? (
-          <span className="text-[12.5px] font-medium text-foreground">{p.linkedChildren[0].name}</span>
+          <span className="text-[0.78125rem] font-medium text-foreground">{p.linkedChildren[0].name}</span>
         ) : (
           <div className="flex flex-wrap gap-1">
             {p.linkedChildren.slice(0, 2).map((c) => (
-              <Badge key={c.id} variant="secondary" className="px-1.5 py-0 text-[10px]">{c.name.split(" ")[0]}</Badge>
+              <Badge key={c.id} variant="secondary" className="px-1.5 py-0 text-[0.625rem]">{c.name.split(" ")[0]}</Badge>
             ))}
             {p.linkedChildren.length > 2 && (
-              <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">+{p.linkedChildren.length - 2}</Badge>
+              <Badge variant="secondary" className="px-1.5 py-0 text-[0.625rem]">+{p.linkedChildren.length - 2}</Badge>
             )}
           </div>
         )

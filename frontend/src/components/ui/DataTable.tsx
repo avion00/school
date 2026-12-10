@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { AlertCircle, ChevronDown, ChevronUp, ChevronsUpDown, type LucideIcon } from "lucide-react";
 
@@ -25,6 +25,12 @@ export interface DataTableColumn<T> {
   width?: string;
   /** Hide below the `md` breakpoint. */
   hideOnMobile?: boolean;
+  /**
+   * Show only when the table itself is at least this many px wide. Less
+   * important columns get higher values: they drop out first when space is
+   * short (sidebar open, narrow window) and come back when there is room.
+   */
+  showFrom?: number;
   /** With `cardsOnPhone`: part of the card's first line, a full-width row, or left out. */
   card?: "title" | "full" | "hidden";
   /** Error message for this cell (outlined in red, message in a tooltip). */
@@ -169,7 +175,19 @@ export function DataTable<T>({
   const [clientSort, setClientSort] = useState<TableSort>(null);
   const [clientPage, setClientPage] = useState(1);
   const sort = onSortChange ? controlledSort ?? null : clientSort;
-  const visibleColumns = columns.filter((c) => !hiddenColumns.includes(c.key));
+  // The table's own width decides which optional columns fit (the window's width doesn't know about the sidebar).
+  const frame = useRef<HTMLDivElement>(null);
+  const [frameWidth, setFrameWidth] = useState<number | null>(null);
+  const fitsColumns = columns.some((c) => c.showFrom);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!fitsColumns || !el) return;
+    setFrameWidth(el.clientWidth);
+    const observer = new ResizeObserver(([entry]) => setFrameWidth(Math.round(entry.contentRect.width)));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fitsColumns]);
+  const visibleColumns = columns.filter((c) => !hiddenColumns.includes(c.key) && (!c.showFrom || frameWidth === null || frameWidth >= c.showFrom));
 
   const sorted = useMemo(() => {
     if (onSortChange) return rows;
@@ -325,7 +343,7 @@ export function DataTable<T>({
   );
 
   return (
-    <div className={cn("w-full", className)}>
+    <div ref={frame} className={cn("w-full", className)}>
       {asCards ? cards : (
       <div ref={scroller} className={cn("relative", ruled ? "overflow-x-auto rounded-tile border border-border/60" : "-mx-card overflow-x-auto px-card", !windowing && "scrollbar-none", (stickyHeader || windowing) && cn(maxHeight, "overflow-y-auto"))}>
         <table aria-rowcount={windowing ? visible.length + 1 : undefined} className={cn("w-full border-separate border-spacing-0 whitespace-nowrap text-body", ruled && "[&_td]:rounded-none [&_td+td]:border-l [&_th]:rounded-none [&_th+th]:border-l [&_th]:border-border/60", minWidth)}>

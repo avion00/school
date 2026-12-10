@@ -21,21 +21,21 @@ export function ClassDocumentsCard({ documents }: { documents: ClassDocument[] }
       icon={FileText}
       title="Documents"
       action={
-        <span className="text-[11px] text-muted-foreground">{documents.filter(d=>d.status==="Available").length} of {documents.length} available</span>
+        <span className="text-[0.6875rem] text-muted-foreground">{documents.filter(d=>d.status==="Available").length} of {documents.length} available</span>
       }
     >
         {documents.map((doc) => (
           <div key={doc.id} className="flex items-center gap-3 rounded-xl border border-border/50 bg-muted/30 px-4 py-3 hover:bg-muted/50 transition-colors">
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold ${TYPE_COLOR[doc.type] ?? "bg-muted text-muted-foreground"}`}>
+            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[0.625rem] font-bold ${TYPE_COLOR[doc.type] ?? "bg-muted text-muted-foreground"}`}>
               {doc.type}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[13px] font-medium text-foreground">{doc.name}</p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="truncate text-[0.8125rem] font-medium text-foreground">{doc.name}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">
                 {doc.size} · {formatDate(doc.uploadedOn)}
               </p>
             </div>
-            <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${STATUS_CFG[doc.status]}`}>
+            <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${STATUS_CFG[doc.status]}`}>
               {doc.status}
             </span>
             <div className="flex gap-1 shrink-0">

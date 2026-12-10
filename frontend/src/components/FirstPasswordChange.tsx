@@ -34,16 +34,16 @@ export function FirstPasswordChange() {
         <div className="flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary/10"><KeyRound className="h-4 w-4 text-primary" /></span>
           <div>
-            <p className="text-[15px] font-semibold">Set your password</p>
-            <p className="text-[12px] text-muted-foreground">{user?.email}</p>
+            <p className="text-[0.9375rem] font-semibold">Set your password</p>
+            <p className="text-[0.75rem] text-muted-foreground">{user?.email}</p>
           </div>
         </div>
-        <p className="text-[12.5px] text-muted-foreground">You signed in with a one-time password. Choose your own to continue.</p>
+        <p className="text-[0.78125rem] text-muted-foreground">You signed in with a one-time password. Choose your own to continue.</p>
         <input type="password" autoComplete="current-password" required value={current} onChange={(e) => setCurrent(e.target.value)} placeholder="One-time password" className={inputCls} />
         <input type="password" autoComplete="new-password" required value={next} onChange={(e) => setNext(e.target.value)} placeholder="New password (at least 10 characters)" className={inputCls} />
         <input type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Confirm new password" className={inputCls} />
         <Button type="submit" className="w-full" disabled={change.isPending}>{change.isPending ? "Saving…" : "Set Password"}</Button>
-        <button type="button" onClick={() => logout()} className="w-full text-center text-[12px] text-muted-foreground hover:underline">Sign out</button>
+        <button type="button" onClick={() => logout()} className="w-full text-center text-[0.75rem] text-muted-foreground hover:underline">Sign out</button>
       </form>
     </div>
   );

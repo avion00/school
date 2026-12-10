@@ -1,7 +1,7 @@
 import { Suspense, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Activity, BarChart3, CalendarDays, CreditCard, Droplet, FileText, IdCard, IndianRupee, MapPin, Pencil, Phone, Printer, Trophy, UserX, History } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 
 import { NoAccess } from "@/components/access/RequirePermission";
 import { Can } from "@/components/access/Can";
@@ -18,7 +18,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useStudent, useStudentFees } from "@/hooks/students/useStudents";
 import { useUrlState } from "@/hooks/useUrlState";
-import { lazyNamed } from "@/lib/lazyRoute";
+import { lazyNamed, preload } from "@/lib/lazyRoute";
 import { panelSwap } from "@/lib/motion";
 import { RecordHistory } from "@/components/audit/RecordHistory";
 import { useMayReadHistory } from "@/hooks/audit/useAudit";
@@ -31,6 +31,8 @@ const ProfileResultsTab = lazyNamed(tabs, "ProfileResultsTab");
 const ProfileFeesTab = lazyNamed(tabs, "ProfileFeesTab");
 const ProfileDocumentsTab = lazyNamed(tabs, "ProfileDocumentsTab");
 const ProfileActivityTab = lazyNamed(tabs, "ProfileActivityTab");
+// Fetched alongside the page (one tab per chunk covers the rest).
+[ProfileOverviewTab, ProfileAttendanceTab].forEach(preload);
 
 type Tab = "overview" | "attendance" | "results" | "fees" | "documents" | "activity" | "history";
 
@@ -121,6 +123,12 @@ export function StudentProfilePage() {
               <span className={chipClass}>
                 {s.className} · Section {s.section ?? "—"}
               </span>
+              {s.house && (
+                <Link to="/academics/houses" className={chipClass}>
+                  {s.house.name} House
+                </Link>
+              )}
+              {!!s.optionalSubjects?.length && <span className={chipClass}>Optional: {s.optionalSubjects.map((x) => x.name).join(", ")}</span>}
               {s.roll !== null && <span className={chipClass}>Roll {s.roll}</span>}
               <StatusChip tone={status.tone} appearance="outline" size="md" dot className="h-9 px-4 text-sm">
                 {status.label}

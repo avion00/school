@@ -64,7 +64,14 @@ export function ComposePage() {
   const [url, setUrl] = useUrlState({ type: "notice", draft: "", to: "", title: "", body: "" });
   const type = (TYPES.some((t) => t.value === url.type) ? url.type : "notice") as ComposeType;
 
-  const [rules, setRules] = useState<AudienceRule[]>(() => QUICK.find((q) => q.id === url.to)?.rules ?? []);
+  // `to` is a quick audience id, or "people:id1,id2" for named people (e.g. "Reach out" from Parents).
+  const [rules, setRules] = useState<AudienceRule[]>(() => {
+    if (url.to.startsWith("people:")) {
+      const ids = url.to.slice(7).split(",").filter(Boolean);
+      return ids.length ? [{ kind: "people", ids }] : [];
+    }
+    return QUICK.find((q) => q.id === url.to)?.rules ?? [];
+  });
   const [title, setTitle] = useState(url.title);
   const [body, setBody] = useState(url.body);
   const [bodyNe, setBodyNe] = useState("");

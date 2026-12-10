@@ -5,7 +5,6 @@ import { toast } from "sonner";
 
 import { Can } from "@/components/access/Can";
 import { SmartFilter } from "@/components/ai/SmartFilter";
-import { RingChart } from "@/components/charts/RingChart";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PresenceStatus } from "@/components/live/Live";
 import { TeacherListKpis } from "@/components/teachers/list/TeacherListKpis";
@@ -31,6 +30,7 @@ import { useTeachers } from "@/hooks/teachers/useTeachers";
 import { useBreakpoint } from "@/hooks/useMediaQuery";
 import { useUrlState } from "@/hooks/useUrlState";
 import { downloadCsv } from "@/lib/csv";
+import { cn } from "@/lib/utils";
 import { ALL_SUBJECTS, DEPARTMENTS } from "@/lib/teachers";
 import { teacherService } from "@/services/teacherService";
 import type { DepartmentId, EmploymentType, TeacherListQuery, TeacherRow, TeacherStatus, TeacherTab } from "@/types/teacher";
@@ -141,9 +141,9 @@ export function TeacherListPage() {
         </span>
       ),
     },
-    { key: "department", header: "Department", sortable: true, render: (r) => <StatusChip tone={DEPARTMENT_TONE[r.department]}>{r.departmentName}</StatusChip> },
+    { key: "department", header: "Department", sortable: true, showFrom: 720, render: (r) => <StatusChip tone={DEPARTMENT_TONE[r.department]}>{r.departmentName}</StatusChip> },
     {
-      key: "subjects", header: "Subjects", hideOnMobile: true, width: "w-52",
+      key: "subjects", header: "Subjects", showFrom: 1220,
       render: (r) => (
         <span className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
           {r.subjects.slice(0, 2).map((s) => <StatusChip key={s} tone="neutral" appearance="outline">{s}</StatusChip>)}
@@ -151,11 +151,11 @@ export function TeacherListPage() {
         </span>
       ),
     },
-    { key: "classes", header: "Classes", hideOnMobile: true, render: (r) => <ClassBubbleGroup classes={r.classes} /> },
-    { key: "workload", header: "Workload", sortable: true, width: "w-48", render: (r) => <WorkloadBar used={r.workload.used} limit={r.workload.limit} name={r.name} /> },
+    { key: "classes", header: "Classes", showFrom: 1060, render: (r) => <ClassBubbleGroup classes={r.classes} /> },
+    { key: "workload", header: "Workload", sortable: true, render: (r) => <WorkloadBar used={r.workload.used} limit={r.workload.limit} name={r.name} compact className="w-36" /> },
     {
-      key: "attendance", header: "Attendance", sortable: true, align: "center", hideOnMobile: true,
-      render: (r) => <RingChart value={r.attendancePct} showValue size="sm" thickness={6} className="h-11 w-11 text-2xs" tone={r.attendancePct < 85 ? "warning" : "success"} label={`${r.name} attendance ${r.attendancePct}%`} />,
+      key: "attendance", header: "Attendance", sortable: true, align: "right", showFrom: 880,
+      render: (r) => <span className={cn("font-medium tabular-nums", r.attendancePct < 85 ? "text-warning" : "text-fg")}>{r.attendancePct}%</span>,
     },
     { key: "today", header: "Today", render: (r) => <PresenceStatus presence={r.presence} /> },
   ];
@@ -182,19 +182,19 @@ export function TeacherListPage() {
       <PageHeader
         size="display"
         breadcrumbs={[{ label: "Teachers", to: "/teachers" }, { label: "All Teachers" }]}
-        title="All Teachers"
-        description={counts ? `${counts.all} teachers across ${DEPARTMENTS.length} departments` : "Everyone on the teaching staff"}
+        title="Teachers"
+        description="Manage your teaching staff, their classes and workload."
         actions={
           <>
             <Can permission="teachers.create">
-              <Button variant="outline-primary" size="lg" shape="pill" onClick={() => toast.info("Bulk teacher import is coming soon. Add teachers one by one or from a CV for now.")}>
-                <Download aria-hidden />
+              <Button variant="outline" size="lg" shape="pill" onClick={() => toast.info("Bulk teacher import is coming soon. Add teachers one by one or from a CV for now.")}>
+                <Upload aria-hidden />
                 Import
               </Button>
             </Can>
             <Can permission="teachers.export">
-              <Button variant="outline-primary" size="lg" shape="pill" onClick={() => void exportCsv()}>
-                <Upload aria-hidden />
+              <Button variant="outline" size="lg" shape="pill" onClick={() => void exportCsv()}>
+                <Download aria-hidden />
                 Export
               </Button>
             </Can>
@@ -214,53 +214,54 @@ export function TeacherListPage() {
         <StaggerItem>
           <Card>
             <div className="space-y-4 p-card">
-              <div className="flex flex-wrap items-center gap-3">
-                <SearchField value={state.q} onChange={(q) => setFilter({ q })} placeholder="Search by name, ID, subject…" label="Search teachers" className="w-full lg:w-80 lg:max-w-xs" />
-                <FilterBar
-                  className="flex-1"
-                  filters={[
-                    { key: "department", label: "Department", value: query.department, options: DEPARTMENTS.map((d) => ({ value: d.id, label: d.name })), onChange: (v) => setFilter({ department: v, ai: "" }) },
-                    { key: "subject", label: "Subject", value: state.subject, options: ALL_SUBJECTS.map((s) => ({ value: s, label: s })), onChange: (v) => setFilter({ subject: v, ai: "" }) },
-                    { key: "employment", label: "Employment Type", value: query.employment, options: Object.entries(EMPLOYMENT_LABEL).map(([value, label]) => ({ value, label })), onChange: (v) => setFilter({ employment: v, ai: "" }) },
-                    { key: "status", label: "Status", value: query.status, options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })), onChange: (v) => setFilter({ status: v, ai: "" }) },
-                  ]}
-                  onClearAll={() => {
-                    reset(["department", "subject", "employment", "status", "free", "ai", "page"]);
-                    setSelected([]);
-                  }}
-                  view={view}
-                  onViewChange={(v) => update({ view: v })}
-                />
-              </div>
+              {/* Search, filters and the view toggle: one row that wraps as a whole. */}
+              <FilterBar
+                leading={<SearchField value={state.q} onChange={(q) => setFilter({ q })} placeholder="Search by name, ID, subject…" label="Search teachers" className="w-full sm:w-72" />}
+                filters={[
+                  { key: "department", label: "Department", value: query.department, options: DEPARTMENTS.map((d) => ({ value: d.id, label: d.name })), onChange: (v) => setFilter({ department: v, ai: "" }) },
+                  { key: "subject", label: "Subject", value: state.subject, options: ALL_SUBJECTS.map((s) => ({ value: s, label: s })), onChange: (v) => setFilter({ subject: v, ai: "" }) },
+                  { key: "employment", label: "Employment", value: query.employment, options: Object.entries(EMPLOYMENT_LABEL).map(([value, label]) => ({ value, label })), onChange: (v) => setFilter({ employment: v, ai: "" }) },
+                  { key: "status", label: "Status", value: query.status, options: Object.entries(STATUS_LABEL).map(([value, label]) => ({ value, label })), onChange: (v) => setFilter({ status: v, ai: "" }) },
+                ]}
+                onClearAll={() => {
+                  reset(["department", "subject", "employment", "status", "free", "ai", "page"]);
+                  setSelected([]);
+                }}
+                view={view}
+                onViewChange={(v) => update({ view: v })}
+              />
 
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <SegmentedControl
-                  options={TEACHER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t], tone: t === "overloaded" ? ("danger" as const) : undefined }))}
-                  value={tab}
-                  onChange={(t) => setFilter({ tab: t })}
-                  size="md"
-                  variant="pills"
-                  ariaLabel="Teacher status"
-                />
-                <SmartFilter
-                  example={SMART_EXAMPLE}
-                  applied={state.ai || (freePeriod ? `Free in period ${freePeriod}` : undefined)}
-                  onSubmit={applySmartFilter}
-                  onClear={() => setFilter({ ai: "", free: "", department: "", subject: "", employment: "", tab: "all" })}
-                />
-              </div>
-
-              <div className="flex empty:hidden">
-                <BulkActionBar
-                  count={selected.length}
-                  onClear={() => setSelected([])}
-                  actions={[
-                    { label: "Assign Classes", icon: ClipboardList, permission: "teachers.edit", onClick: () => navigate(`/teachers/assignments?teacher=${selected.join(",")}`) },
-                    { label: "Send Message", icon: Send, permission: "communication.create", onClick: () => navigate("/messages/new") },
-                    { label: "Export", icon: Upload, permission: "teachers.export", onClick: () => void exportCsv(selected) },
-                    { label: "Deactivate", icon: Ban, tone: "danger", permission: "teachers.edit", onClick: () => danger.askDeactivate(refs(selected)) },
-                  ]}
-                />
+              {/* Tabs and the smart filter; while rows are selected their actions take this row, so the table doesn't move. */}
+              <div className="flex min-h-11 flex-wrap items-center justify-between gap-3">
+                {selected.length > 0 ? (
+                  <BulkActionBar
+                    count={selected.length}
+                    onClear={() => setSelected([])}
+                    actions={[
+                      { label: "Assign Classes", icon: ClipboardList, permission: "teachers.edit", onClick: () => navigate(`/teachers/assignments?teacher=${selected.join(",")}`) },
+                      { label: "Send Message", icon: Send, permission: "communication.create", onClick: () => navigate("/messages/new") },
+                      { label: "Export", icon: Download, permission: "teachers.export", onClick: () => void exportCsv(selected) },
+                      { label: "Deactivate", icon: Ban, tone: "danger", permission: "teachers.edit", onClick: () => danger.askDeactivate(refs(selected)) },
+                    ]}
+                  />
+                ) : (
+                  <>
+                    <SegmentedControl
+                      options={TEACHER_TABS.map((t) => ({ value: t, label: TAB_LABEL[t], count: counts?.[t], tone: t === "overloaded" ? ("danger" as const) : undefined }))}
+                      value={tab}
+                      onChange={(t) => setFilter({ tab: t })}
+                      size="md"
+                      variant="pills"
+                      ariaLabel="Teacher status"
+                    />
+                    <SmartFilter
+                      example={SMART_EXAMPLE}
+                      applied={state.ai || (freePeriod ? `Free in period ${freePeriod}` : undefined)}
+                      onSubmit={applySmartFilter}
+                      onClear={() => setFilter({ ai: "", free: "", department: "", subject: "", employment: "", tab: "all" })}
+                    />
+                  </>
+                )}
               </div>
 
               {view === "list" ? (
@@ -280,7 +281,7 @@ export function TeacherListPage() {
                   rowLabel={(r) => r.name}
                   rowActions={(r) => <TeacherRowActions row={r} onDelete={() => danger.askDelete([r])} onDeactivate={() => danger.askDeactivate([r])} />}
                   pagination={pagination}
-                  minWidth="min-w-[72rem]"
+                  minWidth="min-w-[40rem]"
                   empty={{ title: filtered || tab !== "all" ? "No teachers match these filters" : "No teachers yet", icon: UserX }}
                 />
               ) : (

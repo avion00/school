@@ -79,12 +79,12 @@ export function MessageExportPanel(_props: { currentUserId: string }) {
     }
   }
 
-  const fieldClass = "h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
+  const fieldClass = "h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
   return (
     <div className="space-y-4">
       <div>
-        <label className="mb-1.5 block text-[12px] font-medium text-foreground">Conversation</label>
+        <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">Conversation</label>
         <select value={conversationId} onChange={(e) => setConversationId(e.target.value)} className={fieldClass}>
           {options.length === 0 && <option value="">No conversations yet</option>}
           {options.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
@@ -93,22 +93,22 @@ export function MessageExportPanel(_props: { currentUserId: string }) {
 
       <div className="grid grid-cols-2 gap-3">
         <div>
-          <label className="mb-1.5 block text-[12px] font-medium text-foreground">From (optional)</label>
+          <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">From (optional)</label>
           <input type="date" value={fromDate} onChange={(e) => setFromDate(e.target.value)} className={fieldClass} />
         </div>
         <div>
-          <label className="mb-1.5 block text-[12px] font-medium text-foreground">To (optional)</label>
+          <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">To (optional)</label>
           <input type="date" value={toDate} onChange={(e) => setToDate(e.target.value)} className={fieldClass} />
         </div>
       </div>
 
       <div>
-        <p className="mb-1.5 text-[12px] font-medium text-foreground">Format</p>
+        <p className="mb-1.5 text-[0.75rem] font-medium text-foreground">Format</p>
         <div className="flex gap-1.5">
           {(["csv", "json"] as ExportFormat[]).map((f) => (
             <button key={f} onClick={() => setFormat(f)}
               className={cn(
-                "rounded-full border px-3 py-1.5 text-[11.5px] font-medium uppercase transition-colors",
+                "rounded-full border px-3 py-1.5 text-[0.71875rem] font-medium uppercase transition-colors",
                 format === f ? "border-primary bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:bg-muted",
               )}>
               {f}
@@ -117,7 +117,7 @@ export function MessageExportPanel(_props: { currentUserId: string }) {
         </div>
       </div>
 
-      <p className="text-[11.5px] text-muted-foreground">
+      <p className="text-[0.71875rem] text-muted-foreground">
         The export includes deleted messages and is recorded in the audit log with your name.
       </p>
 

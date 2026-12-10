@@ -22,6 +22,20 @@ function nextSchoolDay(from = new Date()): string {
 describe("timetable store", () => {
   beforeEach(() => resetTeacherStore());
 
+  it("master grid: every class, the date's periods, and clashes as the date runs", async () => {
+    const date = nextSchoolDay();
+    const byClass = await timetableService.getMasterGrid({ by: "class", date });
+    const ref = await timetableService.getReference();
+    expect(byClass?.rows.length).toBe(ref.sections.length);
+    const periods = byClass?.schedule.slots.filter((s) => s.type === "class").map((s) => s.id) ?? [];
+    for (const row of byClass?.rows ?? []) expect(Object.keys(row.cells).sort()).toEqual([...periods].sort());
+    // Each room hosts at most one class per period unless a conflict reports it.
+    const byRoom = await timetableService.getMasterGrid({ by: "room", date });
+    const doubled = Object.entries(byRoom?.roomBookings ?? {}).filter(([, n]) => n > 1);
+    expect(byRoom?.conflicts.filter((c) => c.type === "room-clash").length ?? 0).toBe(doubled.length);
+    expect(byRoom?.conflicts.some((c) => c.type === "teacher-clash")).toBe(false);
+  });
+
   it("seeds a published timetable with no hard conflicts and every period placed", async () => {
     const conflicts = await timetableService.getConflicts();
     expect(conflicts.filter((c) => c.severity === "error")).toEqual([]);
@@ -29,6 +43,33 @@ describe("timetable store", () => {
     const overview = await timetableService.getOverview(nextSchoolDay());
     expect(overview?.published?.number).toBe(12);
     expect(overview?.periodsThisWeek).toBe(1080);
+  });
+
+  it("swaps two lessons only when both still work, and records both periods", async () => {
+    const ref = await timetableService.getReference();
+    let date = nextSchoolDay();
+    let found: { sectionId: string; a: string; b: string } | null = null;
+    let blocked: string | null = null;
+    for (let d = 0; d < 7 && !found; d++, date = nextSchoolDay(shift(parseIsoDay(date), { days: 1 }))) {
+      for (const s of ref.sections) {
+        const day = timetableService.lessonsOfDay(date, s.id);
+        for (let i = 1; i < day.length && !found; i++) {
+          const input = { date, sectionId: s.id, type: "swap" as const, slotId: day[0].slotId, swapWithSlotId: day[i].slotId };
+          const why = timetableService.checkAdjustment(input);
+          if (why) blocked ??= why;
+          else found = { sectionId: s.id, a: day[0].slotId, b: day[i].slotId };
+        }
+        if (found) break;
+      }
+    }
+    expect(found).not.toBeNull();
+    if (blocked) expect(blocked).toMatch(/teaches|busy|in use|free/i);
+    if (!found) return;
+    expect(timetableService.checkAdjustment({ date, sectionId: found.sectionId, type: "swap", slotId: found.a })).toMatch(/other period/);
+    await timetableService.createAdjustment({ date, sectionId: found.sectionId, type: "swap", slotId: found.a, swapWithSlotId: found.b });
+    const day = await timetableService.getAdjustments(date);
+    const both = day?.adjustments.filter((x) => x.sectionId === found?.sectionId && x.type === "swap") ?? [];
+    expect(both.map((x) => x.slotId).sort()).toEqual([found.a, found.b].sort());
   });
 
   it("feeds the Teacher module: a teacher's week matches their assignments", async () => {

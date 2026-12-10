@@ -14,10 +14,10 @@ export function RecentPaymentsTable({ payments }: { payments: Payment[] }) {
   return (
     <Card className="h-full rounded-2xl border-border/60 shadow-elevated">
       <CardHeader className="pb-2">
-        <CardTitle className="text-[13px] font-semibold">Recent Payments</CardTitle>
+        <CardTitle className="text-[0.8125rem] font-semibold">Recent Payments</CardTitle>
       </CardHeader>
       <CardContent className="space-y-1 pt-0">
-        {recent.length === 0 && <p className="py-6 text-center text-[12px] text-muted-foreground">No payments recorded yet.</p>}
+        {recent.length === 0 && <p className="py-6 text-center text-[0.75rem] text-muted-foreground">No payments recorded yet.</p>}
         {recent.map((p) => (
           <button
             key={p.id}
@@ -26,12 +26,12 @@ export function RecentPaymentsTable({ payments }: { payments: Payment[] }) {
             className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-muted/50"
           >
             <div className="min-w-0">
-              <p className="truncate text-[12.5px] font-medium text-foreground">{p.studentName}</p>
-              <p className="text-[11px] text-muted-foreground">{p.invoiceNo} · {p.paymentDate}</p>
+              <p className="truncate text-[0.78125rem] font-medium text-foreground">{p.studentName}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">{p.invoiceNo} · {p.paymentDate}</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <PaymentMethodBadge method={p.method} className="hidden sm:inline-flex" />
-              <span className="text-[12.5px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
+              <span className="text-[0.78125rem] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">
                 {money(p.amount)}
               </span>
               <BillingStatusBadge status={p.status} />

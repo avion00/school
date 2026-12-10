@@ -36,14 +36,14 @@ export function ExpensesTable({
 }) {
   const money = useMoney();
   const columns: PremiumDataTableColumn<Expense>[] = [
-    { key: "expenseId", header: "Expense ID", width: "w-[130px]", sortable: true, render: (e) => <span className="font-mono text-[12px] font-medium text-foreground">{e.expenseId}</span> },
-    { key: "category", header: "Category", width: "w-[130px]", sortable: true, render: (e) => <span className="text-[12px] text-muted-foreground">{e.category}</span> },
-    { key: "vendor", header: "Vendor / Paid To", width: "w-[170px]", sortable: true, render: (e) => <span className="text-[12.5px] font-medium text-foreground">{e.vendor}</span> },
-    { key: "description", header: "Description", render: (e) => <span className="max-w-[220px] truncate text-[12px] text-muted-foreground">{e.description}</span> },
-    { key: "amount", header: "Amount", width: "w-[110px]", sortable: true, render: (e) => <span className="text-[12.5px] font-semibold tabular-nums text-rose-600 dark:text-rose-400">{money(e.amount)}</span> },
-    { key: "paymentMethod", header: "Method", width: "w-[140px]", render: (e) => e.paymentMethod ? <span className="text-[12px] text-muted-foreground">{e.paymentMethod}</span> : <span className="text-[12px] text-muted-foreground">—</span> },
-    { key: "date", header: "Date", width: "w-[110px]", sortable: true, render: (e) => <span className="whitespace-nowrap text-[12px] text-muted-foreground">{e.date}</span> },
-    { key: "approvedBy", header: "Approved By", width: "w-[130px]", render: (e) => <span className="text-[12px] text-muted-foreground">{e.approvedBy}</span> },
+    { key: "expenseId", header: "Expense ID", width: "w-[130px]", sortable: true, render: (e) => <span className="font-mono text-[0.75rem] font-medium text-foreground">{e.expenseId}</span> },
+    { key: "category", header: "Category", width: "w-[130px]", sortable: true, render: (e) => <span className="text-[0.75rem] text-muted-foreground">{e.category}</span> },
+    { key: "vendor", header: "Vendor / Paid To", width: "w-[170px]", sortable: true, render: (e) => <span className="text-[0.78125rem] font-medium text-foreground">{e.vendor}</span> },
+    { key: "description", header: "Description", render: (e) => <span className="max-w-[220px] truncate text-[0.75rem] text-muted-foreground">{e.description}</span> },
+    { key: "amount", header: "Amount", width: "w-[110px]", sortable: true, render: (e) => <span className="text-[0.78125rem] font-semibold tabular-nums text-rose-600 dark:text-rose-400">{money(e.amount)}</span> },
+    { key: "paymentMethod", header: "Method", width: "w-[140px]", render: (e) => e.paymentMethod ? <span className="text-[0.75rem] text-muted-foreground">{e.paymentMethod}</span> : <span className="text-[0.75rem] text-muted-foreground">—</span> },
+    { key: "date", header: "Date", width: "w-[110px]", sortable: true, render: (e) => <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">{e.date}</span> },
+    { key: "approvedBy", header: "Approved By", width: "w-[130px]", render: (e) => <span className="text-[0.75rem] text-muted-foreground">{e.approvedBy}</span> },
     { key: "status", header: "Status", width: "w-[110px]", sortable: true, render: (e) => <BillingStatusBadge status={e.status} /> },
   ];
 

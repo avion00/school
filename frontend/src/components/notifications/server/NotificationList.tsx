@@ -59,11 +59,11 @@ export function NotificationList({
       ))}
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/60 bg-card px-4 py-3 shadow-elevated">
-        <span className="text-[12px] text-muted-foreground">
+        <span className="text-[0.75rem] text-muted-foreground">
           Showing {start + 1}–{Math.min(start + size, total)} of {total} notifications
         </span>
         <div className="flex items-center gap-2">
-          <span className="text-[12px] text-muted-foreground">Page {page + 1} of {pageCount}</span>
+          <span className="text-[0.75rem] text-muted-foreground">Page {page + 1} of {pageCount}</span>
           <Button variant="outline" size="icon" className="h-7 w-7" disabled={page === 0} onClick={() => setPage((p) => p - 1)}><ChevronLeft className="h-3.5 w-3.5" /></Button>
           <Button variant="outline" size="icon" className="h-7 w-7" disabled={page >= pageCount - 1} onClick={() => setPage((p) => p + 1)}><ChevronRight className="h-3.5 w-3.5" /></Button>
         </div>

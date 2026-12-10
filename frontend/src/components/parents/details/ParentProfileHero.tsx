@@ -30,22 +30,22 @@ export function ParentProfileHero({ parent }: { parent: Parent }) {
           </div>
 
           <div className="mt-3 flex flex-wrap gap-2">
-            <Badge variant="outline" className="text-[11px] gap-1">
+            <Badge variant="outline" className="text-[0.6875rem] gap-1">
               <span className="text-muted-foreground">ID:</span> {parent.parentId}
             </Badge>
-            <Badge variant="outline" className="text-[11px] gap-1">
+            <Badge variant="outline" className="text-[0.6875rem] gap-1">
               <span className="text-muted-foreground">Code:</span> {parent.guardianCode}
             </Badge>
-            <Badge variant="outline" className="text-[11px] gap-1">
+            <Badge variant="outline" className="text-[0.6875rem] gap-1">
               <span className="text-muted-foreground">Gender:</span> {parent.gender}
             </Badge>
-            <Badge variant="outline" className="text-[11px] gap-1 text-primary">
+            <Badge variant="outline" className="text-[0.6875rem] gap-1 text-primary">
               <Users className="h-2.5 w-2.5" />
               {parent.linkedChildren.length} {parent.linkedChildren.length === 1 ? "child" : "children"}
             </Badge>
           </div>
 
-          <div className="mt-3 flex flex-wrap gap-4 text-[12px] text-muted-foreground">
+          <div className="mt-3 flex flex-wrap gap-4 text-[0.75rem] text-muted-foreground">
             <span className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" />{parent.phone}</span>
             <span className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" />{parent.email}</span>
           </div>
@@ -53,7 +53,7 @@ export function ParentProfileHero({ parent }: { parent: Parent }) {
           {parent.linkedChildren.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-1.5">
               {parent.linkedChildren.map((c) => (
-                <Badge key={c.id} variant="secondary" className="text-[11px]">
+                <Badge key={c.id} variant="secondary" className="text-[0.6875rem]">
                   {c.name} · {c.className} {c.section}
                 </Badge>
               ))}

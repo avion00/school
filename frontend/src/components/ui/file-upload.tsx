@@ -41,8 +41,8 @@ export function FileUpload({
         )}
       >
         <UploadCloud className="h-6 w-6 text-muted-foreground" />
-        <p className="text-[12.5px] font-medium text-foreground">Drag & drop files here, or click to browse</p>
-        {accept && <p className="text-[11px] text-muted-foreground">Accepted: {accept}</p>}
+        <p className="text-[0.78125rem] font-medium text-foreground">Drag & drop files here, or click to browse</p>
+        {accept && <p className="text-[0.6875rem] text-muted-foreground">Accepted: {accept}</p>}
         <input
           ref={inputRef}
           type="file"
@@ -56,7 +56,7 @@ export function FileUpload({
       {files && files.length > 0 && (
         <div className="mt-2 space-y-1.5">
           {files.map((f, i) => (
-            <div key={`${f.name}-${i}`} className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 text-[12px]">
+            <div key={`${f.name}-${i}`} className="flex items-center justify-between rounded-lg border border-border/60 bg-muted/30 px-3 py-1.5 text-[0.75rem]">
               <span className="truncate text-foreground">{f.name}</span>
               <span className="ml-2 shrink-0 text-muted-foreground">{f.size}</span>
               {onRemove && (

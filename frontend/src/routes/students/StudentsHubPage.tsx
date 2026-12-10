@@ -1,4 +1,4 @@
-import { CreditCard, Filter, FileSpreadsheet, TrendingUp, Upload, UserPlus, Users } from "lucide-react";
+import { Filter, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import {
@@ -13,7 +13,6 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { PlanLimitWarning } from "@/components/tenancy/TenantNotices";
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { ModuleActionCard } from "@/components/ui/ModuleActionCard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
 import { useStudentAcademics, useStudentOverview } from "@/hooks/students/useStudents";
@@ -25,14 +24,6 @@ const SCOPES = [
   { value: "all" as const, label: "All" },
   { value: "active" as const, label: "Active" },
   { value: "inactive" as const, label: "Inactive" },
-];
-
-const QUICK_LINKS = [
-  { to: "/students/list", icon: Users, title: "All Students", description: "Search, filter and manage" },
-  { to: "/students/new", icon: UserPlus, title: "Add Student", description: "New admission form" },
-  { to: "/students/import", icon: FileSpreadsheet, title: "Bulk Import", description: "From Excel or CSV" },
-  { to: "/students/promotion", icon: TrendingUp, title: "Promotion", description: "Move to the next class" },
-  { to: "/students/id-cards", icon: CreditCard, title: "ID Cards", description: "Design and print" },
 ];
 
 const DEFAULTS = { scope: "active", class: "" };
@@ -83,14 +74,6 @@ export function StudentsHubPage() {
       />
 
       <Stagger className="space-y-grid">
-        <nav aria-label="Student tools" className="grid gap-grid sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
-          {QUICK_LINKS.map((q) => (
-            <StaggerItem key={q.to}>
-              <ModuleActionCard {...q} />
-            </StaggerItem>
-          ))}
-        </nav>
-
         <HubKpis query={overview} />
 
         <div className="grid gap-grid xl:grid-cols-dash-3-2">

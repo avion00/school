@@ -45,6 +45,7 @@ import type {
   SeatingRules,
   TestPolicy,
 } from "@/types/exam";
+import { siblingKeyOf } from "@/services/parentsStore";
 
 export interface ExamSeedInput {
   now: Date;
@@ -508,7 +509,7 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
   const dutySlots: { date: string; roomId: string; subjectIds: string[] }[] = [];
   for (const date of t2Days) {
     const writing = routine.filter((r) => r.examId === t2.id && r.date === date);
-    const pool = writing.flatMap((r) => (studentsByClass.get(r.classId) ?? []).map((st) => ({ id: st.id, classId: r.classId, siblingKey: st.guardianPhone, specialNeeds: specialNeeds.includes(st.id) })));
+    const pool = writing.flatMap((r) => (studentsByClass.get(r.classId) ?? []).map((st) => ({ id: st.id, classId: r.classId, siblingKey: siblingKeyOf(st.id), specialNeeds: specialNeeds.includes(st.id) })));
     const plan = generateSeating(pool, rooms, seatingRules, hashSeed(`${t2.id}-${date}`));
     for (const s of plan.seats) seats.push({ examId: t2.id, date, roomId: s.roomId, row: s.row, col: s.col, studentId: s.studentId, classId: s.classId });
     const used = [...new Set(plan.seats.map((s) => s.roomId))];

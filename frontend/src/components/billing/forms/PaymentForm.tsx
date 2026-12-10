@@ -103,7 +103,7 @@ export function PaymentForm({
           <div className="flex gap-2">
             <input id="amount" type="number" min="0" value={form.amount} onChange={(e) => set("amount", e.target.value)} className={fieldInputClass(!!errors.amount)} />
             {selectedInvoice && (
-              <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 text-[11px]"
+              <Button type="button" variant="outline" size="sm" className="h-9 shrink-0 text-[0.6875rem]"
                 onClick={() => set("amount", String(selectedInvoice.balance))}>Full</Button>
             )}
           </div>
@@ -128,8 +128,8 @@ export function PaymentForm({
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={record.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={record.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {record.isPending ? "Saving…" : submitLabel}
         </Button>
       </div>

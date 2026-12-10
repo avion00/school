@@ -13,7 +13,7 @@ const LABEL: Record<SubjectStatus, string> = {
 
 export function SubjectStatusBadge({ status }: { status: SubjectStatus }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${CFG[status]}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${CFG[status]}`}>
       {LABEL[status]}
     </span>
   );

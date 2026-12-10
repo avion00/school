@@ -22,6 +22,8 @@ export interface MatrixCell {
   highlight?: boolean;
   /** Order in a batch fill (auto-assign), for the staggered pop-in. */
   fillIndex?: number;
+  /** The class doesn't study this subject: a dash, nothing to assign. */
+  notTaught?: boolean;
 }
 
 /** Drop payload for a matrix cell. */
@@ -92,6 +94,7 @@ export function AssignmentMatrix({
   cells,
   onCellClick,
   rowHeader = "Class",
+  minCellWidth = "7.75rem",
   className,
 }: {
   rows: { id: string; label: string }[];
@@ -100,12 +103,18 @@ export function AssignmentMatrix({
   cells: Record<string, MatrixCell>;
   onCellClick: (key: string) => void;
   rowHeader?: string;
+  /** Narrowest a subject column gets before the grid scrolls sideways. */
+  minCellWidth?: string;
   className?: string;
 }) {
-  const template: CSSProperties = { gridTemplateColumns: `6.5rem repeat(${columns.length}, minmax(7.75rem, 1fr))` };
+  // Columns share the width and only scroll sideways once they reach their minimum (long names truncate).
+  const template: CSSProperties = {
+    gridTemplateColumns: `6.5rem repeat(${columns.length}, minmax(${minCellWidth}, 1fr))`,
+    minWidth: `calc(6.5rem + ${columns.length} * ${minCellWidth})`,
+  };
   return (
-    <div className={cn("overflow-auto rounded-tile border border-border/60", className)}>
-      <div role="grid" aria-label="Assignment matrix" aria-rowcount={rows.length + 1} className="grid min-w-max" style={template}>
+    <div className={cn("scrollbar-auto relative overscroll-contain overflow-auto rounded-tile border border-border/60", className)}>
+      <div role="grid" aria-label="Assignment matrix" aria-rowcount={rows.length + 1} className="grid" style={template}>
         <div role="row" className="contents">
           <div role="columnheader" className="sticky left-0 top-0 z-20 flex items-center bg-surface-muted px-3 py-3 text-sm font-medium text-fg">
             {rowHeader}
@@ -126,7 +135,14 @@ export function AssignmentMatrix({
               const key = cellKey(r.id, c.id);
               return (
                 <div key={key} role="gridcell" className="border-t border-border/60 px-1.5 py-1.5">
-                  <Cell id={key} cell={cells[key] ?? { person: null }} label={`${r.label} ${c.label}`} onClick={() => onCellClick(key)} />
+                  {cells[key]?.notTaught ? (
+                    <span className="flex h-full items-center justify-center text-fg-muted">
+                      <span aria-hidden>—</span>
+                      <span className="sr-only">{`${r.label} does not study ${c.label}`}</span>
+                    </span>
+                  ) : (
+                    <Cell id={key} cell={cells[key] ?? { person: null }} label={`${r.label} ${c.label}`} onClick={() => onCellClick(key)} />
+                  )}
                 </div>
               );
             })}

@@ -37,7 +37,7 @@ export function NotificationSummaryCards({ counts }: { counts: NotificationCount
                 <Icon className="h-[18px] w-[18px]" />
               </span>
               <div className="min-w-0">
-                <p className="text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{stat.label}</p>
+                <p className="text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">{stat.label}</p>
                 <p className="mt-0.5 font-display text-2xl font-bold tabular-nums tracking-tight text-foreground">
                   <PopNumber value={stat.value} />
                 </p>

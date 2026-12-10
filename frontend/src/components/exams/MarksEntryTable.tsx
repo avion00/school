@@ -44,7 +44,7 @@ function MarkInput({ value, max, onChange, disabled }: {
         if (raw === "") { onChange(null); return; }
         onChange(clamp(Number(raw), 0, max));
       }}
-      className="w-16 rounded border border-input bg-background px-2 py-1 text-center text-[12px] focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
+      className="w-16 rounded border border-input bg-background px-2 py-1 text-center text-[0.75rem] focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-40 disabled:cursor-not-allowed"
     />
   );
 }
@@ -87,18 +87,18 @@ export function MarksEntryTable({ sheet, scale }: Props) {
     });
   }
 
-  const th = "px-3 py-2.5 text-[11px] font-semibold text-muted-foreground uppercase tracking-wide";
+  const th = "px-3 py-2.5 text-[0.6875rem] font-semibold text-muted-foreground uppercase tracking-wide";
 
   return (
     <div className="space-y-4">
       {sheet.locked && (
-        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-[12px] text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+        <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-[0.75rem] text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
           <Lock className="h-3.5 w-3.5" /> Marks for this exam are locked. Unlock the exam on the Results page to make changes.
         </div>
       )}
 
       {/* Stats bar */}
-      <div className="flex flex-wrap gap-4 text-[12px]">
+      <div className="flex flex-wrap gap-4 text-[0.75rem]">
         <span><span className="font-semibold">{rows.length}</span> students</span>
         <span className="text-emerald-600"><span className="font-semibold">{passCount}</span> pass</span>
         <span className="text-rose-600"><span className="font-semibold">{failCount}</span> fail</span>
@@ -108,17 +108,17 @@ export function MarksEntryTable({ sheet, scale }: Props) {
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-border/60 shadow-elevated">
-        <table className="min-w-full text-[12px]">
+        <table className="min-w-full text-[0.75rem]">
           <thead className="bg-muted/40 border-b border-border/60">
             <tr>
               <th className={cn(th, "text-left")}>Roll</th>
               <th className={cn(th, "text-left")}>Student Name</th>
               <th className={cn(th, "text-left")}>Adm No</th>
               {parts.map((c) => (
-                <th key={c} className={cn(th, "text-center capitalize")}>{c}<br /><span className="text-[10px] normal-case font-normal">/{sheet.components[c]}</span></th>
+                <th key={c} className={cn(th, "text-center capitalize")}>{c}<br /><span className="text-[0.625rem] normal-case font-normal">/{sheet.components[c]}</span></th>
               ))}
-              {parts.length === 0 && <th className={cn(th, "text-center")}>Marks<br /><span className="text-[10px] normal-case font-normal">/{paper.fullMarks}</span></th>}
-              {parts.length > 0 && <th className={cn(th, "text-center")}>Total<br /><span className="text-[10px] normal-case font-normal">/{paper.fullMarks}</span></th>}
+              {parts.length === 0 && <th className={cn(th, "text-center")}>Marks<br /><span className="text-[0.625rem] normal-case font-normal">/{paper.fullMarks}</span></th>}
+              {parts.length > 0 && <th className={cn(th, "text-center")}>Total<br /><span className="text-[0.625rem] normal-case font-normal">/{paper.fullMarks}</span></th>}
               <th className={cn(th, "text-center")}>%</th>
               <th className={cn(th, "text-center")}>Grade</th>
               <th className={cn(th, "text-center")}>Result</th>
@@ -131,7 +131,7 @@ export function MarksEntryTable({ sheet, scale }: Props) {
               <tr key={r.studentId} className={cn("hover:bg-muted/20 transition-colors", r.isAbsent && "bg-muted/30 opacity-60")}>
                 <td className="px-3 py-2 text-center text-muted-foreground">{r.roll || "—"}</td>
                 <td className="px-3 py-2 font-medium text-foreground whitespace-nowrap">
-                  {r.studentName}{r.section && <span className="ml-1 text-[10px] text-muted-foreground">({r.section})</span>}
+                  {r.studentName}{r.section && <span className="ml-1 text-[0.625rem] text-muted-foreground">({r.section})</span>}
                 </td>
                 <td className="px-3 py-2 text-muted-foreground font-mono">{r.admissionNo}</td>
                 {parts.map((c) => (
@@ -163,7 +163,7 @@ export function MarksEntryTable({ sheet, scale }: Props) {
                   <input type="text" value={r.remarks} disabled={sheet.locked}
                     onChange={(e) => update(r.studentId, { remarks: e.target.value })}
                     placeholder="Remarks…"
-                    className="w-28 rounded border border-input bg-background px-2 py-1 text-[11px] focus:outline-none focus:ring-1 focus:ring-ring" />
+                    className="w-28 rounded border border-input bg-background px-2 py-1 text-[0.6875rem] focus:outline-none focus:ring-1 focus:ring-ring" />
                 </td>
               </tr>
             ))}
@@ -173,11 +173,11 @@ export function MarksEntryTable({ sheet, scale }: Props) {
 
       {!sheet.locked && (
       <div className="flex flex-wrap items-center gap-3">
-        <Button size="sm" className="h-8 gap-1.5 text-[12px]" disabled={save.isPending || !dirty} onClick={handleSave}>
+        <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" disabled={save.isPending || !dirty} onClick={handleSave}>
           <Save className="h-3.5 w-3.5" />
           {save.isPending ? "Saving…" : "Save Marks"}
         </Button>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[0.6875rem] text-muted-foreground">
           {dirty ? "Unsaved changes." : "All changes saved."}
           {incomplete > 0 && ` ${incomplete} row(s) have only some components filled and won't be saved until complete.`}
           {" "}Results are locked and published from the Results page.

@@ -40,7 +40,8 @@ export function AppShell({
       <div className="relative flex h-full overflow-hidden bg-shell  md:shadow-shell print:block print:h-auto print:overflow-visible print:rounded-none print:shadow-none">
         <aside
           className={cn(
-            "relative z-10 hidden shrink-0 border-r border-border/60 md:block print:hidden",
+            "relative z-10 hidden shrink-0 overflow-hidden border-r border-border/60 md:block print:hidden",
+            "transition-[width] duration-slow ease-out motion-reduce:transition-none",
             collapsed ? "w-sidebar-collapsed" : "w-sidebar",
           )}
         >
@@ -65,7 +66,7 @@ export function AppShell({
           <Dialog.Overlay className="fixed inset-0 z-50 bg-fg/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 md:hidden" />
           <Dialog.Content
             aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] shadow-pop focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left data-[state=open]:duration-300 md:hidden"
+            className="fixed inset-y-0 left-0 z-50 w-[min(18rem,85vw)] overflow-hidden shadow-pop focus:outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left data-[state=open]:duration-300 md:hidden"
           >
             <Dialog.Title className="sr-only">Navigation</Dialog.Title>
             {drawerSidebar}

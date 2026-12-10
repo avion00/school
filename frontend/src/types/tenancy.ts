@@ -91,7 +91,8 @@ export interface PlatformUser {
 
 /* ── Support sessions ─────────────────────────────────────────────────── */
 
-export type SupportMode = "read-only" | "full";
+/** "manage": a Platform Super Admin running the school, with no approval step. */
+export type SupportMode = "read-only" | "full" | "manage";
 export type SupportStatus = "pending" | "active" | "ended" | "expired" | "denied";
 
 export interface SupportSession extends TenantScoped {

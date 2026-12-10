@@ -80,19 +80,19 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
       {/* Toolbar */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-[14px] font-semibold text-foreground">
+          <h2 className="text-[0.875rem] font-semibold text-foreground">
             {monthName} {year} · {className ?? ""} {section ?? ""}
           </h2>
-          <p className="text-[11px] text-muted-foreground mt-0.5">
+          <p className="text-[0.6875rem] text-muted-foreground mt-0.5">
             {totalWorkingDays} working days · {students.length} students
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]"
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
             onClick={exportCsv}>
             <Download className="h-3.5 w-3.5" />Export
           </Button>
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]"
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
             onClick={() => window.print()}>
             <Printer className="h-3.5 w-3.5" />Print Sheet
           </Button>
@@ -100,7 +100,7 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
       </div>
 
       {/* Legend */}
-      <div className="flex flex-wrap gap-3 text-[10px] text-muted-foreground">
+      <div className="flex flex-wrap gap-3 text-[0.625rem] text-muted-foreground">
         {(["present","absent","late","half-day","leave"] as AttendanceStatus[]).map((s) => {
           const labels: Record<string, string> = { present:"P=Present", absent:"A=Absent", late:"L=Late", "half-day":"H=Half Day", leave:"LV=Leave" };
           const cls: Record<string, string> = {
@@ -120,14 +120,14 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
 
       {/* Grid */}
       <div className="overflow-x-auto rounded-2xl border border-neutral-200/80 shadow-elevated dark:border-neutral-800">
-        <table className="min-w-full text-[11px] border-collapse">
+        <table className="min-w-full text-[0.6875rem] border-collapse">
           <thead>
             {/* Day number row */}
             <tr>
-              <th className="sticky left-0 z-10 bg-muted/60 border-b border-r border-border/60 px-3 py-2 text-left text-[11px] font-semibold text-foreground whitespace-nowrap min-w-[160px]">
+              <th className="sticky left-0 z-10 bg-muted/60 border-b border-r border-border/60 px-3 py-2 text-left text-[0.6875rem] font-semibold text-foreground whitespace-nowrap min-w-[160px]">
                 Student
               </th>
-              <th className="border-b border-r border-border/60 px-2 py-2 text-[10px] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
+              <th className="border-b border-r border-border/60 px-2 py-2 text-[0.625rem] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
                 Roll
               </th>
               {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((d) => {
@@ -140,20 +140,20 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
                       "border-b border-r border-border/40 px-1 py-1 text-center font-semibold w-8",
                       dayHeaderCls(isWeekendDow(dow), isHoliday),
                     )}>
-                    <div className="text-[11px]">{d}</div>
-                    <div className={cn("text-[9px] font-normal", isNonWorking ? "" : "text-muted-foreground")}>
+                    <div className="text-[0.6875rem]">{d}</div>
+                    <div className={cn("text-[0.5625rem] font-normal", isNonWorking ? "" : "text-muted-foreground")}>
                       {DAY_ABBR[dow]}
                     </div>
                   </th>
                 );
               })}
-              <th className="border-b border-border/60 px-2 py-2 text-center text-[10px] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
+              <th className="border-b border-border/60 px-2 py-2 text-center text-[0.625rem] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
                 Present
               </th>
-              <th className="border-b border-border/60 px-2 py-2 text-center text-[10px] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
+              <th className="border-b border-border/60 px-2 py-2 text-center text-[0.625rem] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
                 Absent
               </th>
-              <th className="border-b border-border/60 px-2 py-2 text-center text-[10px] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
+              <th className="border-b border-border/60 px-2 py-2 text-center text-[0.625rem] font-semibold text-muted-foreground bg-muted/40 whitespace-nowrap">
                 %
               </th>
             </tr>
@@ -191,7 +191,7 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
                           <AttendanceGridCell status={status} />
                         ) : (
                           <span className={cn(
-                            "flex h-6 w-6 items-center justify-center text-[9px] mx-auto",
+                            "flex h-6 w-6 items-center justify-center text-[0.5625rem] mx-auto",
                             isWeekend || isHoliday ? "text-muted-foreground/40" : "",
                           )}>
                             {isWeekend ? "—" : isHoliday ? "H" : ""}
@@ -203,7 +203,7 @@ export function MonthlyAttendanceGrid({ students, attendance, year, month, class
                   <td className="px-2 py-1.5 text-center font-semibold text-emerald-700">{counts.present}</td>
                   <td className="px-2 py-1.5 text-center font-semibold text-rose-600">{counts.absent}</td>
                   <td className={cn(
-                    "px-2 py-1.5 text-center font-bold text-[11px]",
+                    "px-2 py-1.5 text-center font-bold text-[0.6875rem]",
                     pct >= 90 ? "text-emerald-700" : pct >= 75 ? "text-amber-600" : "text-rose-600",
                   )}>
                     {totalWorkingDays > 0 ? `${pct}%` : "—"}

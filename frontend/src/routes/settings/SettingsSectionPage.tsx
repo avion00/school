@@ -1,25 +1,28 @@
-import { useEffect, useState, type ComponentType } from "react";
-import { ArrowLeft } from "lucide-react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { motion } from "framer-motion";
+import { Navigate, useParams } from "react-router-dom";
 
 import { NoAccess } from "@/components/access/RequirePermission";
-import { SettingsLayout, type SettingsSection } from "@/components/layout/SettingsLayout";
 import { SECTION_ICON } from "@/components/settings/module/sectionIcons";
-import { SettingsSearch } from "@/components/settings/module/SettingsSearch";
+import { SettingsNav, type SettingsNavItem } from "@/components/settings/module/SettingsNav";
 import { useFieldHighlight } from "@/components/settings/module/useFieldHighlight";
 import { useSystemLinks } from "@/components/settings/module/useSystemLinks";
 import { useVisibleSections } from "@/components/settings/module/useVisibleSections";
-import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ErrorState } from "@/components/ui/EmptyState";
 import { Skeleton } from "@/components/ui/skeleton";
 import { routeRequirement } from "@/lib/access/routes";
-import { GROUP_LABEL, isSectionId } from "@/lib/settings/sections";
+import { panelSwap } from "@/lib/motion";
+import { GROUP_LABEL, isSectionId, settingsPath } from "@/lib/settings/sections";
+import { cn } from "@/lib/utils";
 import type { SettingsSectionId } from "@/types/settings";
 
-import { SECTION_LOADERS } from "./registry";
+import { loadedSections, loadSection } from "./registry";
 
-const loaded = new Map<SettingsSectionId, ComponentType>();
+/** Settings opens here. */
+const START: SettingsSectionId = "profile";
+// Fetched with the page, so Settings opens without a second loading step.
+void loadSection(START).catch(() => undefined);
 
 function SectionSkeleton() {
   return (
@@ -41,18 +44,17 @@ function SectionSkeleton() {
 }
 
 /**
- * `/settings/:section`: the grouped nav with search, and the section. The
- * section on screen stays until the next one has loaded, so switching never
- * flashes a blank panel.
+ * `/settings/:section`: the section navigation and the section. The section on
+ * screen stays until the next one has loaded, so switching never flashes a
+ * blank panel. `/settings` itself goes straight to your profile.
  */
 export function SettingsSectionPage() {
   const { section = "" } = useParams();
-  const navigate = useNavigate();
   const { sections, ids } = useVisibleSections();
   const systemLinks = useSystemLinks();
   const known = isSectionId(section) ? section : null;
   const allowed = known && ids.has(known) ? known : null;
-  const [shown, setShown] = useState<SettingsSectionId | null>(() => (allowed && loaded.has(allowed) ? allowed : null));
+  const [shown, setShown] = useState<SettingsSectionId | null>(() => (allowed && loadedSections.has(allowed) ? allowed : null));
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -60,15 +62,12 @@ export function SettingsSectionPage() {
     if (!allowed) return;
     let live = true;
     setFailed(false);
-    if (loaded.has(allowed)) {
+    if (loadedSections.has(allowed)) {
       setShown(allowed);
       return;
     }
-    SECTION_LOADERS[allowed]().then(
-      (component) => {
-        loaded.set(allowed, component);
-        if (live) setShown(allowed);
-      },
+    loadSection(allowed).then(
+      () => live && setShown(allowed),
       () => live && setFailed(true),
     );
     return () => {
@@ -78,31 +77,20 @@ export function SettingsSectionPage() {
 
   useFieldHighlight(!!allowed && shown === allowed);
 
-  if (!known) return <Navigate to="/settings" replace />;
+  if (!known) return <Navigate to={settingsPath(START)} replace />;
 
-  const nav: SettingsSection<string>[] = [
-    ...sections.map((s) => ({ id: s.id as string, label: s.label, icon: SECTION_ICON[s.id], group: GROUP_LABEL[s.group] })),
-    ...systemLinks.map((l) => ({ id: l.id, label: l.label, icon: l.icon, group: GROUP_LABEL.system })),
+  const nav: SettingsNavItem[] = [
+    ...sections.map((s) => ({ id: s.id as string, label: s.label, icon: SECTION_ICON[s.id], group: GROUP_LABEL[s.group], to: settingsPath(s.id) })),
+    ...systemLinks.map((l) => ({ id: l.id, label: l.label, icon: l.icon, group: GROUP_LABEL.system, to: l.to, external: true })),
   ];
-  const Content = shown ? loaded.get(shown) : null;
+  const Content = shown ? loadedSections.get(shown) : null;
+  const busy = !!allowed && !!shown && shown !== allowed && !failed;
 
   return (
-    <div className="space-y-4">
-      <Button asChild variant="ghost" size="sm" shape="pill" className="-ml-2">
-        <Link to="/settings">
-          <ArrowLeft aria-hidden />
-          All settings
-        </Link>
-      </Button>
-      <SettingsLayout
-        sections={nav}
-        active={known}
-        contentKey={shown ?? "loading"}
-        busy={!!allowed && !!shown && shown !== allowed && !failed}
-        onChange={(id) => navigate(systemLinks.find((l) => l.id === id)?.to ?? `/settings/${id}`)}
-        label="Settings sections"
-        navTop={<SettingsSearch />}
-      >
+    <div className="grid items-start gap-grid lg:grid-cols-[minmax(0,16.5rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,18.5rem)_minmax(0,1fr)]">
+      <SettingsNav items={nav} active={known} onIntent={(id) => isSectionId(id) && !loadedSections.has(id) && void loadSection(id).catch(() => undefined)} />
+      {/* Enter only: waiting for an exit never finished when the section held a sliding SegmentedControl, freezing the switch. */}
+      <motion.div key={shown ?? "loading"} variants={panelSwap} initial="hidden" animate="show" aria-busy={busy || undefined} className={cn("min-w-0 space-y-grid transition-opacity duration-fast", busy && "opacity-60")}>
         {!allowed ? (
           <NoAccess need={routeRequirement(`/settings/${known}`) ?? undefined} />
         ) : failed ? (
@@ -112,7 +100,7 @@ export function SettingsSectionPage() {
         ) : (
           <SectionSkeleton />
         )}
-      </SettingsLayout>
+      </motion.div>
     </div>
   );
 }

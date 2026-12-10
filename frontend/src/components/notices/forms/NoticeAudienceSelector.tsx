@@ -20,12 +20,12 @@ function MultiSelect({ label, options, selected, onChange }: {
   }
   return (
     <div>
-      <p className="text-[11px] font-medium text-foreground mb-1.5">{label}</p>
+      <p className="text-[0.6875rem] font-medium text-foreground mb-1.5">{label}</p>
       <div className="flex flex-wrap gap-1.5">
-        {options.length === 0 && <p className="text-[11px] text-muted-foreground">None available.</p>}
+        {options.length === 0 && <p className="text-[0.6875rem] text-muted-foreground">None available.</p>}
         {options.map((o) => (
           <button key={o.value} type="button" onClick={() => toggle(o.value)}
-            className={`h-7 rounded-full border px-3 text-[11px] font-medium transition-colors
+            className={`h-7 rounded-full border px-3 text-[0.6875rem] font-medium transition-colors
               ${selected.includes(o.value)
                 ? "border-primary bg-primary text-primary-foreground"
                 : "border-border bg-background text-muted-foreground hover:bg-muted"}`}>
@@ -56,14 +56,14 @@ export function NoticeAudienceSelector({
       <div>
         <div className="flex items-center gap-1.5 mb-2">
           <Users className="h-3.5 w-3.5 text-muted-foreground" />
-          <label className="text-[12px] font-medium text-foreground">
+          <label className="text-[0.75rem] font-medium text-foreground">
             Audience Type<span className="ml-0.5 text-rose-500">*</span>
           </label>
         </div>
         <div className="flex flex-wrap gap-2">
           {NOTICE_AUDIENCE_OPTIONS.map((a) => (
             <button key={a} type="button" onClick={() => onAudienceChange(a)}
-              className={`h-8 rounded-lg border px-3 text-[12px] font-medium transition-colors
+              className={`h-8 rounded-lg border px-3 text-[0.75rem] font-medium transition-colors
                 ${audience === a
                   ? "border-primary bg-primary text-primary-foreground"
                   : "border-border bg-background text-muted-foreground hover:bg-muted"}`}>
@@ -71,7 +71,7 @@ export function NoticeAudienceSelector({
             </button>
           ))}
         </div>
-        {audienceError && <p className="mt-1 text-[11px] text-rose-500">{audienceError}</p>}
+        {audienceError && <p className="mt-1 text-[0.6875rem] text-rose-500">{audienceError}</p>}
       </div>
 
       {/* Class + section filter */}
@@ -95,7 +95,7 @@ export function NoticeAudienceSelector({
             onChange={onTargetSectionsChange}
           />
           {audience === "All" && (
-            <p className="text-[11px] text-muted-foreground">With "All", class filters apply to students, parents and teachers; other staff always receive it.</p>
+            <p className="text-[0.6875rem] text-muted-foreground">With "All", class filters apply to students, parents and teachers; other staff always receive it.</p>
           )}
         </>
       )}

@@ -68,7 +68,7 @@ export function SchoolProfileSettings() {
     }
   }
 
-  const inputCls = (err?: string) => `h-9 text-[13px] ${err ? "border-rose-500 focus-visible:ring-rose-300" : ""}`;
+  const inputCls = (err?: string) => `h-9 text-[0.8125rem] ${err ? "border-rose-500 focus-visible:ring-rose-300" : ""}`;
   const text = (k: keyof Form, label: string, opts: { required?: boolean; hint?: string; type?: string } = {}) => (
     <SettingsField label={label} required={opts.required} hint={opts.hint} error={errors[k]}>
       <Input type={opts.type} value={form[k] ?? ""} disabled={!canEdit} onChange={(e) => set(k, e.target.value)} className={inputCls(errors[k])} />
@@ -86,13 +86,13 @@ export function SchoolProfileSettings() {
             {canEdit && (
               <div>
                 <button type="button" onClick={() => fileRef.current?.click()}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[12px] font-medium text-foreground hover:bg-muted transition-colors">
+                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-3 text-[0.75rem] font-medium text-foreground hover:bg-muted transition-colors">
                   <Upload className="h-3.5 w-3.5" />
                   {save.isPending ? "Uploading…" : "Upload Logo"}
                 </button>
                 <input ref={fileRef} type="file" accept="image/png,image/jpeg,image/webp" className="hidden"
                   onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void uploadLogo(f); }} />
-                <p className="mt-1 text-[11px] text-muted-foreground">PNG or JPG. Recommended 200×200px.</p>
+                <p className="mt-1 text-[0.6875rem] text-muted-foreground">PNG or JPG. Recommended 200×200px.</p>
               </div>
             )}
           </div>

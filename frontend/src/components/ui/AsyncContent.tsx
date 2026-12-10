@@ -1,10 +1,8 @@
-import type { ReactNode } from "react";
-import { motion } from "framer-motion";
+import { useRef, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import type { UseQueryResult } from "@tanstack/react-query";
 
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
-import { fadeIn } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export interface AsyncContentProps<T> {
@@ -32,7 +30,9 @@ const defaultIsEmpty = (data: unknown) => data === null || (Array.isArray(data) 
 
 /**
  * Renders the right state for a query inside the same box:
- * skeleton → (fade) content | error with retry | empty state.
+ * skeleton → content | error with retry | empty state.
+ * The skeleton only appears if loading takes noticeable time, and content fades
+ * in only after a wait: cached or quick data simply appears.
  * Data stays visible during background refetches; while a new range loads
  * (placeholder data) the previous render is dimmed instead of flashing a skeleton.
  */
@@ -49,14 +49,16 @@ export function AsyncContent<T>({
 }: AsyncContentProps<T>) {
   const { data, isPending, isError, refetch, isRefetching, isPlaceholderData } = query;
 
+  const waited = useRef(false);
   let state: "loading" | "error" | "empty" | "ready";
   if (data !== undefined) state = isEmpty(data) ? "empty" : "ready";
   else if (isError) state = "error";
   else state = isPending ? "loading" : "empty";
 
   if (state === "loading") {
+    waited.current = true;
     return (
-      <div className={cn("h-full", className)} aria-busy="true" aria-live="polite">
+      <div className={cn("skeleton-delay h-full", className)} aria-busy="true" aria-live="polite">
         <span className="sr-only">Loading…</span>
         {skeleton}
       </div>
@@ -64,8 +66,7 @@ export function AsyncContent<T>({
   }
 
   return (
-    <motion.div key={state} className={cn("h-full", className)} variants={fadeIn} initial="hidden" animate="show">
-      {/* Dim lives on an inner node: framer owns the outer node's inline opacity. */}
+    <div key={state} className={cn("h-full", waited.current && "content-enter", className)}>
       <div
         className={cn("h-full transition-opacity duration-normal ease-out", isPlaceholderData && "opacity-60")}
         aria-busy={isPlaceholderData || undefined}
@@ -74,6 +75,6 @@ export function AsyncContent<T>({
         {state === "empty" && frame(<EmptyState compact={compact} inverse={inverse} {...empty} />)}
         {state === "ready" && children(data as NonNullable<T>)}
       </div>
-    </motion.div>
+    </div>
   );
 }

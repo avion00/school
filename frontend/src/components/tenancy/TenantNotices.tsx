@@ -3,7 +3,7 @@
  * trial notice, plan-limit warnings, and (in development) the school code chip.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Clock3, LifeBuoy, TriangleAlert } from "lucide-react";
+import { Clock3, LifeBuoy, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
@@ -15,7 +15,6 @@ import { minutesLeft } from "@/lib/tenancy/support";
 import { daysBetween } from "@/lib/finance/calendar";
 import { ACCESS_TODAY } from "@/services/accessSession";
 import { getTenantBadge, subscribeTenantBadge } from "@/services/platform/devFlags";
-import { endSupport } from "@/services/platform/supportService";
 import { planUsage } from "@/services/platform/usage";
 import { MOCK_AUTH } from "@/services/source";
 
@@ -33,7 +32,7 @@ const Banner = ({ tone, icon: Icon, children }: { tone: "warning" | "info"; icon
 
 /** Stays on screen for the whole support session. */
 export function SupportBanner() {
-  const { supportSession } = useTenant();
+  const { supportSession, school } = useTenant();
   const navigate = useNavigate();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -41,22 +40,26 @@ export function SupportBanner() {
     return () => window.clearInterval(timer);
   }, []);
   if (!supportSession) return null;
+  const managing = supportSession.mode === "manage";
   const mode = supportSession.mode === "read-only" ? "Read-only" : "Full access";
   return (
     <div className="sticky top-0 z-30">
-      <Banner tone="warning" icon={LifeBuoy}>
+      <Banner tone={managing ? "info" : "warning"} icon={managing ? ShieldCheck : LifeBuoy}>
         <p className="min-w-0 flex-1 font-medium">
-          Support access by {supportSession.platformUserName} · {mode} · ends in {minutesLeft(supportSession, now)} min
+          {managing
+            ? `Managing ${school?.name ?? "this school"} as Platform Super Admin · full control`
+            : `Support access by ${supportSession.platformUserName} · ${mode} · ends in ${minutesLeft(supportSession, now)} min`}
         </p>
         <Button
           size="xs"
           variant="outline"
           onClick={() => {
-            endSupport(supportSession.id);
-            navigate("/platform/schools", { replace: true });
+            // The platform console ends the session once it is on screen: ended here, the
+            // school's gate (still drawn while the console loads) would redirect elsewhere.
+            navigate(managing ? `/platform/schools/${supportSession.schoolId}` : "/platform/schools", { replace: true, state: { endSupport: supportSession.id } });
           }}
         >
-          End session
+          {managing ? "Back to platform" : "End session"}
         </Button>
       </Banner>
     </div>

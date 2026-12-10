@@ -3,6 +3,7 @@
  * scheduled / shared / downloaded reports, the monthly pack, the custom builder
  * and certificates. Figures come from the module stores (see lib/reports).
  */
+import { academicsVersion } from "@/services/academicsStore";
 import { reportsInPlan } from "@/services/platform/plan";
 import { idTag } from "@/lib/tenancy/ids";
 import { resetSequences, seedSequence, peekSequence, setSequence } from "@/lib/tenancy/sequences";
@@ -88,6 +89,7 @@ function takeSerials(issued: IssuedCertificate[], type: CertificateType, date: s
 /* ── Reference (filter choices) ───────────────────────────────────────── */
 
 let reference: ReportReference | null = null;
+let referenceVersion = -1;
 tenantState("reports", {
   init: () => ({ store: null as Store | null, reference: null as ReportReference | null }),
   save: () => ({ store, reference }),
@@ -95,7 +97,9 @@ tenantState("reports", {
 });
 
 export function getReportReference(): ReportReference {
-  if (reference) return reference;
+  // A class or section added in Academics appears in the filters.
+  if (reference && referenceVersion === academicsVersion()) return reference;
+  referenceVersion = academicsVersion();
   const att = attendanceFacts();
   const fin = feeFacts();
   const exam = examFacts();

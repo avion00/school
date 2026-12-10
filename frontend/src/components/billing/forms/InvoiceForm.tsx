@@ -104,7 +104,7 @@ export function InvoiceForm({
       </div>
 
       <div className="space-y-2" data-field="lines">
-        <p className="text-[12px] font-medium text-foreground">Line items <span className="text-rose-500">*</span></p>
+        <p className="text-[0.75rem] font-medium text-foreground">Line items <span className="text-rose-500">*</span></p>
         {form.items.map((it, i) => (
           <div key={i} className="grid grid-cols-12 gap-2">
             <select value={it.category} onChange={(e) => {
@@ -127,19 +127,19 @@ export function InvoiceForm({
           </div>
         ))}
         <div className="flex items-center justify-between">
-          <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-[12px]"
+          <Button type="button" variant="outline" size="sm" className="h-8 gap-1 text-[0.75rem]"
             onClick={() => setForm((f) => ({ ...f, items: [...f.items, { category: "", description: "", quantity: "1", unitPrice: "" }] }))}>
             <Plus className="h-3.5 w-3.5" /> Add line
           </Button>
-          <span className="text-[12px] text-muted-foreground">Total <strong className="text-foreground">{money(total)}</strong></span>
+          <span className="text-[0.75rem] text-muted-foreground">Total <strong className="text-foreground">{money(total)}</strong></span>
         </div>
-        {errors.lines && <p className="text-[11px] text-rose-500">{errors.lines}</p>}
-        <p className="text-[11px] text-muted-foreground">Discounts are requested from the invoice page and need approval.</p>
+        {errors.lines && <p className="text-[0.6875rem] text-rose-500">{errors.lines}</p>}
+        <p className="text-[0.6875rem] text-muted-foreground">Discounts are requested from the invoice page and need approval.</p>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={create.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={create.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {create.isPending ? "Saving…" : submitLabel}
         </Button>
       </div>

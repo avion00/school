@@ -34,7 +34,7 @@ export function ListItem({
   const body = (
     <>
       {leading}
-      <div className="min-w-32 flex-1">
+      <div className="min-w-32 flex-1 sm:min-w-0">
         <p className="truncate text-sm font-medium text-fg">{title}</p>
         {subtitle && <p className="truncate text-xs text-fg-muted">{subtitle}</p>}
       </div>

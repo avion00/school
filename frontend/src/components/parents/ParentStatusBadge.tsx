@@ -9,7 +9,7 @@ const CONFIG: Record<ParentStatus, { label: string; ring: string; dot: string; t
 export function ParentStatusBadge({ status }: { status: ParentStatus }) {
   const c = CONFIG[status];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${c.ring} ${c.text}`}>
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset ${c.ring} ${c.text}`}>
       <span className={`h-1.5 w-1.5 rounded-full ${c.dot}`} />
       {c.label}
     </span>

@@ -23,17 +23,17 @@ export function FormField({
 
   return (
     <div className={cn("flex flex-col gap-1.5", shake && "t-shake", className)} data-field={id}>
-      <label htmlFor={id} className="text-[12px] font-medium text-foreground">
+      <label htmlFor={id} className="text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       {children}
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-rose-500">{error}</p>}
     </div>
   );
 }
 
 export const fieldInputClass = (hasError?: boolean) => cn(
-  "h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] text-foreground shadow-sm",
+  "h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.75rem] text-foreground shadow-sm",
   "focus:outline-none focus:ring-1 focus:ring-ring",
   hasError && "border-rose-400",
 );

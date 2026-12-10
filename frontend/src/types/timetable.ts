@@ -97,6 +97,8 @@ export interface Lesson {
   roomId: string | null;
   /** Second half of a double period (labs). */
   isDouble?: boolean;
+  /** Optional subjects taught in the same period: the class splits between them. */
+  parallel?: { subjectId: string; teacherId: string | null }[];
   /** Generation keeps it where it is. */
   locked?: boolean;
 }
@@ -235,6 +237,8 @@ export interface GenerationConfig {
   preferences: GenerationPreferences;
   /** Local-search budget. */
   timeBudgetMs: number;
+  /** "current": keep lessons near where the published version has them (fewer changes). Default "empty". */
+  startFrom?: "empty" | "current";
   seed: number;
 }
 
@@ -347,11 +351,30 @@ export interface TeacherWeek {
   classes: number;
   substitutionsThisWeek: number;
   workloadByDay: { day: SchoolDay; periods: number }[];
+  /** Weekly limit (periods). */
+  limit: number;
+  /** The week's dates, Sun–Fri. */
+  weekDates: string[];
+  /** Approved leave falling in this week. */
+  leaveDays: { date: string; day: SchoolDay; type: string }[];
 }
+
+export type TeacherStats = Pick<TeacherWeek, "periodsPerWeek" | "limit" | "freePeriods" | "classes" | "substitutionsThisWeek" | "workloadByDay">;
 
 export interface FreeBusyRow {
   teacher: TeacherInfo;
-  cells: { slotId: string; state: "busy" | "free" | "leave" | "covering" | "duty"; label: string | null }[];
+  cells: {
+    slotId: string;
+    state: "busy" | "free" | "leave" | "covering" | "duty";
+    label: string | null;
+    /** Busy / covering: the class and subject (colour). */
+    sectionShort?: string;
+    subject?: string;
+    colorIndex?: number;
+  }[];
+  onLeave: boolean;
+  /** Subjects the teacher teaches (published timetable). */
+  subjects: string[];
 }
 
 export interface HappeningNow {
@@ -388,6 +411,46 @@ export interface MasterTimetable {
   day: SchoolDay;
   slots: Slot[];
   rows: { id: string; label: string; sub?: string; cells: Record<string, LessonView | null> }[];
+}
+
+export type MasterBy = MasterTimetable["by"];
+
+export interface MasterRow {
+  id: string;
+  label: string;
+  sub?: string;
+  /** Class: the class teacher; teacher rows: the teacher. */
+  teacher: TeacherInfo | null;
+  /** Room rows. */
+  room?: Room;
+  /** Class rows: the grade (filters). */
+  grade?: number;
+  /** Teacher rows: on approved leave this date. */
+  onLeave?: boolean;
+  /** Subject ids in this row (filters). */
+  subjectIds: string[];
+  /** Class rows: periods replaced by an event (Sports Day). */
+  eventSlots?: string[];
+  cells: Record<string, LessonView | null>;
+}
+
+/** Master Timetable: every class, teacher or room × one date's periods. */
+export interface MasterGrid {
+  by: MasterBy;
+  date: string;
+  day: SchoolDay;
+  /** The date's bell schedule (special days included); breaks stay as columns. */
+  schedule: BellSchedule;
+  special: SpecialDay | null;
+  holiday: boolean;
+  source: "published" | "draft";
+  hasDraft: boolean;
+  rows: MasterRow[];
+  /** Clashes on this date (substitutions and room changes applied) + teacher limits. */
+  conflicts: Conflict[];
+  summary: { teaching: number; free: number; substitutions: number };
+  /** Classes booked in a room per period ("roomId|slotId" → n; 2+ = double-booked). */
+  roomBookings: Record<string, number>;
 }
 
 export interface RoomUsage {

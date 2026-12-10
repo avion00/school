@@ -21,7 +21,7 @@ import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
-import { useExamHub, useExamReference } from "@/hooks/exams/useExams";
+import { useExamAiSummary, useExamHub, useExamReference } from "@/hooks/exams/useExams";
 import { useUrlState } from "@/hooks/useUrlState";
 import { examService } from "@/services/examService";
 
@@ -31,6 +31,8 @@ export function ExamHubPage() {
   const [url, setUrl] = useUrlState({ session: "" });
   const ref = useExamReference();
   const hub = useExamHub(url.session || undefined);
+  // Asked for with the page's data, so the AI card doesn't start loading a second time round.
+  useExamAiSummary();
   const [calendarOpen, setCalendarOpen] = useState(false);
   const today = examService.today();
   const session = hub.data?.session;

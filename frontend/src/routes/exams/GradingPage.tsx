@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import { examService } from "@/services/examService";
 import type { GradeBand, GradingSettings, GradingType } from "@/types/exam";
 import { useDraftSnapshot } from "@/hooks/useDraftSnapshot";
+import { classOptions } from "@/services/academicsStore";
 
 type Section = "scale" | "pass" | "calculation" | "ranking" | "remarks";
 
@@ -106,7 +107,7 @@ function Editor({ initial }: { initial: GradingSettings }) {
   const setSplit = (n: number) =>
     setDraft((d) => ({
       ...d,
-      schemes: d.schemes.map((s) => ({ ...s, appliesTo: Array.from({ length: 10 }, (_, i) => `c${i + 1}`).filter((c) => (s.type === "descriptive" ? Number(c.slice(1)) <= n : Number(c.slice(1)) > n)) })),
+      schemes: d.schemes.map((s) => ({ ...s, appliesTo: classOptions().map((c) => c.value).filter((c) => (s.type === "descriptive" ? Number(c.slice(1)) <= n : Number(c.slice(1)) > n)) })),
     }));
 
   const onSave = () => {

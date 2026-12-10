@@ -33,12 +33,12 @@ function Stamp({ top, bottom, image }: { top: string; bottom: string; image?: st
       <circle cx="50" cy="50" r="31" fill="none" stroke="currentColor" strokeWidth="1" />
       <path id={`${id}-top`} d="M 12 50 A 38 38 0 0 1 88 50" fill="none" />
       <path id={`${id}-bottom`} d="M 10 52 A 40 40 0 0 0 90 52" fill="none" />
-      <text className="fill-current text-[10px] font-semibold">
+      <text className="fill-current text-[0.625rem] font-semibold">
         <textPath href={`#${id}-top`} startOffset="50%" textAnchor="middle">
           {top}
         </textPath>
       </text>
-      <text className="fill-current text-[10px] font-semibold">
+      <text className="fill-current text-[0.625rem] font-semibold">
         <textPath href={`#${id}-bottom`} startOffset="50%" textAnchor="middle">
           {bottom}
         </textPath>

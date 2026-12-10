@@ -30,7 +30,7 @@ const classRoute = (sectionId: string) => sectionId.replace("-", "/");
 
 /** The module stores, loaded together the first time search opens. */
 async function sources(): Promise<Source[]> {
-  const [student, attendance, teacher, access, finance, exam, comm] = await Promise.all([
+  const [student, attendance, teacher, access, finance, exam, comm, academics, facts, parents, tools] = await Promise.all([
     import("@/services/student/mockSource"),
     import("@/services/attendanceService"),
     import("@/services/teacherService"),
@@ -38,6 +38,10 @@ async function sources(): Promise<Source[]> {
     import("@/services/financeStore"),
     import("@/services/examService"),
     import("@/services/commStore"),
+    import("@/services/academicsStore"),
+    import("@/services/academicsFacts"),
+    import("@/services/parentsStore"),
+    import("@/services/parentToolsStore"),
   ]);
   financeStudents = () => finance.db().students.values();
   const students = () => student.studentSnapshot.read().students;
@@ -99,6 +103,57 @@ async function sources(): Promise<Source[]> {
         })),
     },
     {
+      // Parents and guardians, found by their own name or a child's (phone numbers stay out: they are masked for some staff).
+      key: "parents",
+      signature: () => String(parents.parentsData().version),
+      docs: (): SearchDoc[] => {
+        const roll = new Map(roster().map((s) => [s.id, s]));
+        return [...parents.parentsData().guardians.values()]
+          .filter((g) => g.status !== "archived")
+          .map((g) => {
+            const kids = parents.linksOfGuardian(g.id).map((l) => roll.get(l.studentId)).filter((k) => k !== undefined);
+            const name = parents.fullName(g);
+            return {
+              id: `guardian:${g.id}`,
+              group: "people",
+              kind: "parent",
+              title: name,
+              subtitle: `Parent · ${kids.map((k) => k.name.split(" ")[0]).join(", ") || "No children linked"}`,
+              keywords: kids.map((k) => k.name),
+              route: `/parents/list?q=${encodeURIComponent(name)}`,
+              permission: "parents.view",
+              resource: kids[0] ? { studentId: kids[0].id, sectionId: kids[0].sectionId } : undefined,
+            };
+          });
+      },
+    },
+    {
+      // Parents › Visits, Volunteers and Financial Aid. Aid stays with the people who review it.
+      key: "parent-tools",
+      signature: () => `${tools.toolsData().version}:${parents.parentsData().version}`,
+      docs: (): SearchDoc[] => {
+        const t = tools.toolsData();
+        const name = (id: string) => {
+          const g = parents.parentsData().guardians.get(id);
+          return g ? parents.fullName(g) : "Parent";
+        };
+        const host = new Map(t.staff.map((s) => [s.staffId, s.name]));
+        const today = ACCESS_TODAY;
+        return [
+          ...t.appointments
+            .filter((a) => a.start.slice(0, 10) >= today && a.status !== "cancelled")
+            .map((a): SearchDoc => ({ id: `appointment:${a.id}`, group: "people", kind: "appointment", title: `Appointment: ${name(a.guardianId)}`, subtitle: `${a.status === "requested" ? "Requested" : "Booked"} · ${formatDate(a.start.slice(0, 10))} ${a.start.slice(11, 16)} · ${a.withStaffId ? host.get(a.withStaffId) ?? "" : a.role}`, keywords: [a.purpose], route: `/parents/visits?a=${a.id}`, permission: "parents.visits.manage" })),
+          ...t.visitors
+            .filter((v) => v.checkInAt.startsWith(today))
+            .map((v): SearchDoc => ({ id: `visitor:${v.id}`, group: "people", kind: "visitor", title: `Visitor: ${v.visitorName}`, subtitle: `${v.checkOutAt ? "Left" : "Inside"} · to see ${v.host} · ${v.passCode}`, keywords: [v.passCode, v.purpose], route: "/parents/visits?tab=visitors", permission: "parents.visits.manage" })),
+          ...[...t.volunteers.values()].map((v): SearchDoc => ({ id: `volunteer:${v.guardianId}`, group: "people", kind: "volunteer", title: `Volunteer: ${name(v.guardianId)}`, subtitle: v.skills.slice(0, 3).join(", ") || "Volunteer", keywords: v.skills, route: "/parents/volunteers", permission: "parents.volunteers.manage", level: "school" })),
+          ...t.aid
+            .filter((a) => a.status !== "draft")
+            .map((a): SearchDoc => ({ id: `aid:${a.id}`, group: "finance", kind: "aid", title: `${a.number} · ${parents.parentsData().families.get(a.familyId)?.name ?? "Family"}`, subtitle: "Financial aid application", keywords: [a.number], route: `/parents/aid/${a.id}`, permission: "parents.aid.review", level: "school" })),
+        ];
+      },
+    },
+    {
       key: "accounts",
       signature: () => String(access.db().users.length),
       docs: () =>
@@ -114,6 +169,20 @@ async function sources(): Promise<Source[]> {
             route: `/users/${u.id}`,
             permission: "users.view",
           })),
+    },
+    {
+      // Master records from Academics.
+      key: "academics",
+      signature: () => String(academics.academicsVersion()),
+      docs: (): SearchDoc[] => {
+        const data = academics.academicData();
+        return [
+          ...academics.activeClasses().map((c): SearchDoc => ({ id: `academic-class:${c.id}`, group: "classes", kind: "class", title: c.name, subtitle: "Class · sections, curriculum and teachers", route: `/academics/classes/${c.id}`, permission: "academics.view", level: "school" })),
+          ...facts.sectionViews().map((s): SearchDoc => ({ id: `academic-section:${s.id}`, group: "classes", kind: "class", title: `Section ${s.short}`, subtitle: s.classTeacher ? `Class teacher ${s.classTeacher.name}` : "No class teacher", keywords: [s.short, s.title], route: `/academics/classes/${s.classId}/sections/${s.id}`, permission: "academics.view", level: "class", resource: { sectionId: s.id } })),
+          ...data.subjects.filter((x) => x.status !== "archived").map((x): SearchDoc => ({ id: `subject:${x.id}`, group: "classes", kind: "subject", title: x.name, subtitle: x.type === "optional" ? "Optional subject" : "Subject", keywords: [x.shortName, x.code], route: `/academics/subjects?q=${encodeURIComponent(x.name)}`, permission: "academics.view", level: "school" })),
+          ...data.houses.map((h): SearchDoc => ({ id: `house:${h.id}`, group: "classes", kind: "house", title: `${h.name} House`, subtitle: "Members and points", route: "/academics/houses", permission: "academics.view", level: "school" })),
+        ];
+      },
     },
     {
       key: "classes",

@@ -743,6 +743,8 @@ export interface MarksOverview {
   sections: { id: string; short: string }[];
   subjects: SubjectRefLite[];
   cells: Record<string, MatrixStatus>;
+  /** Cell keys where the class doesn't write the subject. */
+  notTaught?: string[];
   flags: (MarksFlag & { student: { id: string; name: string; photoUrl: string | null } | null; sectionShort: string; subjectName: string; marks: string; teacher: PersonRef | null })[];
   canSimulate: boolean;
 }

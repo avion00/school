@@ -69,7 +69,7 @@ export function NoticeBoardPage() {
 
       {/* View toggle */}
       <div className="flex items-center justify-between">
-        <p className="text-[12px] text-muted-foreground">
+        <p className="text-[0.75rem] text-muted-foreground">
           {query.count} notice{query.count !== 1 ? "s" : ""}
         </p>
 
@@ -86,7 +86,7 @@ export function NoticeBoardPage() {
               key={v}
               onClick={() => changeView(v)}
               className={cn(
-                "relative z-10 flex items-center gap-1.5 px-4 py-2 text-[12px] font-medium transition-colors",
+                "relative z-10 flex items-center gap-1.5 px-4 py-2 text-[0.75rem] font-medium transition-colors",
                 view === v ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >

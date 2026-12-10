@@ -64,11 +64,11 @@ function Field({ id, label, required, error, children }: {
 }) {
   return (
     <div data-field={id} className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-[12px] font-medium text-foreground">
+      <label htmlFor={id} className="text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="text-rose-500 ml-0.5">*</span>}
       </label>
       {children}
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-rose-500">{error}</p>}
     </div>
   );
 }
@@ -80,7 +80,7 @@ function Inp({ id, value, onChange, placeholder, error, type = "text" }: {
   return (
     <input id={id} type={type} value={value} onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
-      className={`h-9 w-full rounded-md border px-3 text-[13px] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-rose-400" : "border-input"}`} />
+      className={`h-9 w-full rounded-md border px-3 text-[0.8125rem] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-rose-400" : "border-input"}`} />
   );
 }
 
@@ -90,7 +90,7 @@ function Sel({ id, value, onChange, opts, placeholder, error }: {
 }) {
   return (
     <select id={id} value={value} onChange={(e) => onChange(e.target.value)}
-      className={`h-9 w-full rounded-md border px-3 text-[13px] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-rose-400" : "border-input"}`}>
+      className={`h-9 w-full rounded-md border px-3 text-[0.8125rem] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-rose-400" : "border-input"}`}>
       <option value="">{placeholder}</option>
       {opts.map((o) => <option key={o} value={o}>{o}</option>)}
     </select>
@@ -103,7 +103,7 @@ function TA({ id, value, onChange, placeholder }: {
 }) {
   return (
     <textarea id={id} value={value} onChange={onChange} rows={3} placeholder={placeholder}
-      className="w-full rounded-md border border-input px-3 py-2 text-[13px] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none" />
+      className="w-full rounded-md border border-input px-3 py-2 text-[0.8125rem] bg-background text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-none" />
   );
 }
 
@@ -112,7 +112,7 @@ function Check({ id, checked, onChange, label }: { id: string; checked: boolean;
     <label htmlFor={id} className="flex items-center gap-2 cursor-pointer select-none">
       <input id={id} type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)}
         className="h-4 w-4 rounded border-border" />
-      <span className="text-[12.5px] text-foreground">{label}</span>
+      <span className="text-[0.78125rem] text-foreground">{label}</span>
     </label>
   );
 }
@@ -248,21 +248,21 @@ export function SubjectForm({ mode }: { mode: "create" | "edit" }) {
       {/* top bar */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[18px] font-bold text-foreground">{mode === "create" ? "Add New Subject" : "Edit Subject"}</h1>
-          <p className="text-[12px] text-muted-foreground">
+          <h1 className="text-[1.125rem] font-bold text-foreground">{mode === "create" ? "Add New Subject" : "Edit Subject"}</h1>
+          <p className="text-[0.75rem] text-muted-foreground">
             {mode === "create" ? "Register a new subject in the curriculum." : `Editing: ${form.subjectName}`}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[11px]"
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.6875rem]"
             onClick={() => navigate("/subjects/subject-form/print")}>
             <Printer className="h-3.5 w-3.5" />Print Form
           </Button>
-          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-[11px]"
+          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-[0.6875rem]"
             onClick={() => navigate("/subjects")}>
             <X className="h-3.5 w-3.5" />Cancel
           </Button>
-          <Button size="sm" className="h-8 gap-1.5 text-[11px]" onClick={handleSubmit} disabled={saving}>
+          <Button size="sm" className="h-8 gap-1.5 text-[0.6875rem]" onClick={handleSubmit} disabled={saving}>
             <Save className="h-3.5 w-3.5" />{saving ? "Saving…" : mode === "create" ? "Create Subject" : "Save Changes"}
           </Button>
         </div>
@@ -306,7 +306,7 @@ export function SubjectForm({ mode }: { mode: "create" | "edit" }) {
 
         {/* 2. Teachers */}
         <FormSection icon={Users} title="Teachers" subtitle="Who teaches this subject" defaultOpen={false}>
-          <p className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
+          <p className="flex items-center gap-1.5 text-[0.75rem] text-muted-foreground">
             <Info className="h-3.5 w-3.5" /> Teachers are linked to subjects through their class assignments (Teachers → Edit).
           </p>
         </FormSection>
@@ -314,12 +314,12 @@ export function SubjectForm({ mode }: { mode: "create" | "edit" }) {
         {/* 3. Class Mappings */}
         <FormSection icon={Layers} title="Class Mappings" subtitle="Classes that take this subject in the current academic year">
           <div className="space-y-3">
-            {errors.classMappings && <p className="text-[12px] text-destructive">{errors.classMappings}</p>}
-            {form.classMappings.length === 0 && <p className="text-[12px] text-muted-foreground">Not mapped to any class yet.</p>}
+            {errors.classMappings && <p className="text-[0.75rem] text-destructive">{errors.classMappings}</p>}
+            {form.classMappings.length === 0 && <p className="text-[0.75rem] text-muted-foreground">Not mapped to any class yet.</p>}
             {form.classMappings.map((m, i) => (
               <div key={m.tempId} className="rounded-lg border border-border/60 bg-muted/20 p-3">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-[12px] font-medium text-foreground">Mapping {i + 1}</p>
+                  <p className="text-[0.75rem] font-medium text-foreground">Mapping {i + 1}</p>
                   {(
                     <Button type="button" size="icon" variant="ghost" className="h-6 w-6"
                       onClick={() => setForm((p) => ({ ...p, classMappings: p.classMappings.filter((x) => x.tempId !== m.tempId) }))}>
@@ -343,7 +343,7 @@ export function SubjectForm({ mode }: { mode: "create" | "edit" }) {
                 </div>
               </div>
             ))}
-            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-[11px]"
+            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 text-[0.6875rem]"
               onClick={() => setForm((p) => ({ ...p, classMappings: [...p.classMappings, emptyMapping()] }))}>
               <Plus className="h-3.5 w-3.5" />Add Mapping
             </Button>

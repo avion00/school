@@ -39,6 +39,27 @@ export interface ContextInput {
   assignments: SchedAssignment[];
 }
 
+/**
+ * Optional subjects of a group share the timetabled subject's periods: the
+ * others travel with it as `alongside` instead of taking periods of their own.
+ */
+export function mergeParallel(assignments: SchedAssignment[], groups: { classId: string; primarySubjectId: string; subjectIds: string[] }[]): SchedAssignment[] {
+  const classOf = (sectionId: string) => sectionId.slice(0, sectionId.lastIndexOf("-"));
+  const merged = new Set<string>();
+  const out = assignments.map((a) => {
+    const group = groups.find((g) => g.classId === classOf(a.sectionId) && g.primarySubjectId === a.subjectId);
+    if (!group) return a;
+    const alongside = assignments
+      .filter((x) => x.sectionId === a.sectionId && x.subjectId !== a.subjectId && group.subjectIds.includes(x.subjectId))
+      .map((x) => {
+        merged.add(`${x.sectionId}|${x.subjectId}`);
+        return { subjectId: x.subjectId, teacherId: x.teacherId };
+      });
+    return alongside.length ? { ...a, alongside } : a;
+  });
+  return out.filter((a) => !merged.has(`${a.sectionId}|${a.subjectId}`));
+}
+
 /** The schedule that applies to a weekday by default. */
 export function scheduleForDay(schedules: BellSchedule[], day: SchoolDay): BellSchedule | undefined {
   return schedules.find((s) => s.appliesToDays.includes(day)) ?? schedules.find((s) => s.type === "regular");

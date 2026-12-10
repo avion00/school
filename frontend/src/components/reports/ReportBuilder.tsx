@@ -12,6 +12,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { highlightFlash } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import type { ReportConfig, ReportFormat, ReportType } from "@/types/attendance";
+import { classOptions, sectionLetters } from "@/services/academicsStore";
 
 const REPORT_TYPES: { value: ReportType; label: string }[] = [
   { value: "daily", label: "Daily" },
@@ -26,13 +27,6 @@ const FORMATS: { value: ReportFormat; label: string }[] = [
   { value: "pdf", label: "PDF" },
   { value: "excel", label: "Excel" },
   { value: "csv", label: "CSV" },
-];
-const CLASSES = [{ value: "all", label: "All classes" }, ...Array.from({ length: 10 }, (_, i) => ({ value: `c${i + 1}`, label: `Class ${i + 1}` }))];
-const SECTIONS = [
-  { value: "all", label: "All sections" },
-  { value: "A", label: "Section A" },
-  { value: "B", label: "Section B" },
-  { value: "C", label: "Section C" },
 ];
 /** Delay between fields when the AI fills the builder (one after another). */
 const FILL_STAGGER_MS = 180;
@@ -147,11 +141,11 @@ export function ReportBuilder<C extends BuilderConfig = ReportConfig>({
             </div>
           </Field>
           <Field label="Class" flash={flash.classId ?? 0} className="w-44">
-            <PremiumSelect value={value.classId} onChange={(v) => set("classId", v)} options={CLASSES} aria-label="Class" />
+            <PremiumSelect value={value.classId} onChange={(v) => set("classId", v)} options={[{ value: "all", label: "All classes" }, ...classOptions()]} aria-label="Class" />
           </Field>
           {showSection && (
             <Field label="Section" flash={flash.sectionId ?? 0} className="w-40">
-              <PremiumSelect value={value.sectionId ?? "all"} onChange={(v) => set("sectionId", v)} options={SECTIONS} aria-label="Section" />
+              <PremiumSelect value={value.sectionId ?? "all"} onChange={(v) => set("sectionId", v)} options={[{ value: "all", label: "All sections" }, ...sectionLetters().map((x) => ({ value: x, label: `Section ${x}` }))]} aria-label="Section" />
             </Field>
           )}
           {value.type === "defaulters" && (

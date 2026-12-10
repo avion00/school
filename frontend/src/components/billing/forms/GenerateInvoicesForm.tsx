@@ -86,21 +86,21 @@ export function GenerateInvoicesForm({ onSaved, onCancel }: { onSaved: () => voi
       </div>
 
       <div data-field="structures" className="space-y-1.5">
-        <p className="text-[12px] font-medium text-foreground">Fees to bill <span className="font-normal text-muted-foreground">(none ticked = all applicable)</span></p>
+        <p className="text-[0.75rem] font-medium text-foreground">Fees to bill <span className="font-normal text-muted-foreground">(none ticked = all applicable)</span></p>
         {applicable.map((s) => (
-          <label key={s.id} className="flex items-center gap-2 text-[12px]">
+          <label key={s.id} className="flex items-center gap-2 text-[0.75rem]">
             <input type="checkbox" checked={chosen.has(s.id)} className="h-3.5 w-3.5"
               onChange={(e) => setChosen((prev) => { const n = new Set(prev); if (e.target.checked) n.add(s.id); else n.delete(s.id); return n; })} />
             {s.name} · {s.className} · {money(s.amount)} / {s.frequency}
           </label>
         ))}
-        {errors.structures && <p className="text-[11px] text-rose-500">{errors.structures}</p>}
-        <p className="text-[11px] text-muted-foreground">Students already billed for this period are skipped, so it's safe to run again.</p>
+        {errors.structures && <p className="text-[0.6875rem] text-rose-500">{errors.structures}</p>}
+        <p className="text-[0.6875rem] text-muted-foreground">Students already billed for this period are skipped, so it's safe to run again.</p>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={generate.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={generate.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {generate.isPending ? "Generating…" : "Generate Invoices"}
         </Button>
       </div>

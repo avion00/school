@@ -16,7 +16,7 @@ function formatDateTime(iso: string) {
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-1.5 text-[12.5px]">
+    <div className="flex items-center justify-between gap-3 py-1.5 text-[0.78125rem]">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground">{value}</span>
     </div>
@@ -60,7 +60,7 @@ export function NotificationDetailsPanel({
                   <Icon className="h-[18px] w-[18px] text-primary" />
                 </span>
                 <div className="min-w-0">
-                  <DialogPrimitive.Title className="mt-0.5 text-[14.5px] font-semibold leading-snug text-foreground">
+                  <DialogPrimitive.Title className="mt-0.5 text-[0.90625rem] font-semibold leading-snug text-foreground">
                     {n.title}
                   </DialogPrimitive.Title>
                 </div>
@@ -70,7 +70,7 @@ export function NotificationDetailsPanel({
               </DialogPrimitive.Close>
             </div>
             <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-md bg-muted px-2 py-0.5 text-[11px] text-foreground">{n.category}</span>
+              <span className="rounded-md bg-muted px-2 py-0.5 text-[0.6875rem] text-foreground">{n.category}</span>
               <NotificationPriorityBadge priority={n.priority} />
               <NotificationStatusBadge status={n.status} />
             </div>
@@ -78,12 +78,12 @@ export function NotificationDetailsPanel({
 
           <div className="flex-1 overflow-y-auto p-4">
             <div className="rounded-xl border border-border/60 p-3.5">
-              <p className="text-[12.5px] font-semibold text-foreground">Description</p>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-foreground">{n.description}</p>
+              <p className="text-[0.78125rem] font-semibold text-foreground">Description</p>
+              <p className="mt-1.5 text-[0.78125rem] leading-relaxed text-foreground">{n.description}</p>
             </div>
 
             <div className="mt-4 rounded-xl border border-border/60 p-3.5">
-              <p className="mb-1 text-[12.5px] font-semibold text-foreground">Details</p>
+              <p className="mb-1 text-[0.78125rem] font-semibold text-foreground">Details</p>
               <Row label="Type" value={n.type} />
               <Row label="Received" value={formatDateTime(n.createdAt)} />
               <Row label="Read" value={n.readAt ? formatDateTime(n.readAt) : "Not read yet"} />
@@ -91,14 +91,14 @@ export function NotificationDetailsPanel({
             </div>
 
             <div className="mt-4 rounded-xl border border-border/60 p-3.5">
-              <p className="mb-2 text-[12.5px] font-semibold text-foreground">Activity History</p>
+              <p className="mb-2 text-[0.78125rem] font-semibold text-foreground">Activity History</p>
               <ol className="relative space-y-3 pl-4">
                 <div className="absolute bottom-1 left-[3px] top-1 w-px bg-border" aria-hidden="true" />
                 {activity.map((a) => (
                   <li key={a.id} className="relative pl-4">
                     <span className="absolute -left-[1px] top-1 h-[7px] w-[7px] -translate-x-1/2 rounded-full bg-primary ring-2 ring-card" />
-                    <p className="text-[12px] font-medium text-foreground">{a.action}</p>
-                    <p className="text-[11px] text-muted-foreground">{formatDateTime(a.at)}</p>
+                    <p className="text-[0.75rem] font-medium text-foreground">{a.action}</p>
+                    <p className="text-[0.6875rem] text-muted-foreground">{formatDateTime(a.at)}</p>
                   </li>
                 ))}
               </ol>
@@ -108,20 +108,20 @@ export function NotificationDetailsPanel({
 
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border/60 p-4">
             {n.actionUrl && (
-              <Button size="sm" className="h-9 gap-1.5 text-[12px]" onClick={() => { onOpenChange(false); navigate(n.actionUrl); }}>
+              <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" onClick={() => { onOpenChange(false); navigate(n.actionUrl); }}>
                 <ExternalLink className="h-3.5 w-3.5" /> Open Related Page
               </Button>
             )}
-            <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[12px]" onClick={() => onToggleRead(n)}>
+            <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[0.75rem]" onClick={() => onToggleRead(n)}>
               {n.status === "unread" ? <CheckCircle2 className="h-3.5 w-3.5" /> : <XCircle className="h-3.5 w-3.5" />}
               Mark as {n.status === "unread" ? "Read" : "Unread"}
             </Button>
             {n.status !== "archived" ? (
-              <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[12px]" onClick={() => onArchive(n)}>
+              <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[0.75rem]" onClick={() => onArchive(n)}>
                 <Archive className="h-3.5 w-3.5" /> Archive
               </Button>
             ) : (
-              <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[12px]" onClick={() => onRestore(n)}>
+              <Button size="sm" variant="outline" className="h-9 gap-1.5 text-[0.75rem]" onClick={() => onRestore(n)}>
                 <ArchiveRestore className="h-3.5 w-3.5" /> Restore
               </Button>
             )}

@@ -35,7 +35,15 @@ export type AudienceRule =
   | { kind: "has-dues" }
   | { kind: "absent-today" }
   | { kind: "transport"; route: string }
-  | { kind: "people"; ids: string[] };
+  | { kind: "house"; role: AudienceRole; houseId: string; name: string }
+  | { kind: "stream"; role: AudienceRole; streamId: string; name: string }
+  /** Students who chose an optional subject, in one class or any. */
+  | { kind: "optional"; role: AudienceRole; subjectId: string; grade: number | null; name: string }
+  | { kind: "people"; ids: string[] }
+  /** Parents › Volunteers (optionally one skill), aid recipients (internal only), appointments tomorrow. */
+  | { kind: "parent-group"; group: ParentGroup; skill?: string };
+
+export type ParentGroup = "volunteers" | "aid-recipients" | "appointments-tomorrow";
 
 export interface Audience {
   /** Static list of recipient ids, or a query resolved at send time. */
@@ -61,6 +69,11 @@ export interface Contact {
   studentIds: string[];
   /** "8A", "Science", … */
   detail: string;
+  /**
+   * A parent who isn't their family's main contact (the other parent, a
+   * grandparent…): reachable by name, left out of role / class broadcasts.
+   */
+  secondary?: boolean;
 }
 
 export interface ParentLanguagePreference {

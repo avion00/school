@@ -111,7 +111,7 @@ export function ExpenseForm({
           <FormField id="description" label="Description" required error={errors.description} attempt={attempt}>
             <textarea id="description" rows={2} value={form.description} onChange={(e) => set("description", e.target.value)}
               placeholder="What was this expense for?"
-              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </FormField>
         </div>
 
@@ -131,7 +131,7 @@ export function ExpenseForm({
 
         <div className="sm:col-span-2">
           <FormField id="attachment" label="Attachment / Bill (optional)" attempt={attempt}>
-            <label htmlFor="attachment" className={cn("flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-background px-3 text-[12px] text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
+            <label htmlFor="attachment" className={cn("flex h-9 cursor-pointer items-center gap-2 rounded-lg border border-dashed border-input bg-background px-3 text-[0.75rem] text-muted-foreground hover:border-primary/40 hover:text-foreground")}>
               <Paperclip className="h-3.5 w-3.5 shrink-0" /> {form.file?.name ?? expense?.attachmentName ?? "Choose a file…"}
             </label>
             <input id="attachment" type="file" className="hidden" accept="image/*,application/pdf" onChange={(e) => set("file", e.target.files?.[0])} />
@@ -141,14 +141,14 @@ export function ExpenseForm({
         <div className="sm:col-span-2">
           <FormField id="remarks" label="Remarks (optional)" attempt={attempt}>
             <textarea id="remarks" rows={2} value={form.remarks} onChange={(e) => set("remarks", e.target.value)}
-              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </FormField>
         </div>
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={save.isPending || uploading} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={save.isPending || uploading} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {uploading ? "Uploading…" : save.isPending ? "Saving…" : submitLabel ?? (expense ? "Save Changes" : "Add Expense")}
         </Button>
       </div>

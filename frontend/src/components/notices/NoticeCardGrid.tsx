@@ -48,7 +48,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
 
       {/* Badges row */}
       <div className="flex flex-wrap items-center gap-1.5 pr-6">
-        <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold", CAT_COLORS[notice.category])}>
+        <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[0.625rem] font-semibold", CAT_COLORS[notice.category])}>
           {notice.category}
         </span>
         <NoticePriorityBadge priority={notice.priority} />
@@ -57,30 +57,30 @@ function NoticeCard({ notice }: { notice: Notice }) {
 
       {/* Title */}
       <h3
-        className="text-[13px] font-bold text-foreground leading-snug line-clamp-2 cursor-pointer hover:text-primary transition-colors"
+        className="text-[0.8125rem] font-bold text-foreground leading-snug line-clamp-2 cursor-pointer hover:text-primary transition-colors"
         onClick={() => navigate(`/notices/${notice.id}`)}
       >
         {notice.title}
       </h3>
 
       {/* Summary */}
-      <p className="text-[12px] text-muted-foreground leading-relaxed line-clamp-2 flex-1">
+      <p className="text-[0.75rem] text-muted-foreground leading-relaxed line-clamp-2 flex-1">
         {notice.summary}
       </p>
 
       {/* Meta */}
-      <div className="flex items-center gap-2 text-[11px] text-muted-foreground border-t border-border/40 pt-2">
+      <div className="flex items-center gap-2 text-[0.6875rem] text-muted-foreground border-t border-border/40 pt-2">
         <span className="font-medium text-foreground">{notice.publishedBy}</span>
         <span>·</span>
         <span>{notice.publishDate || "Unpublished"}</span>
       </div>
 
       {/* Audience */}
-      <div className="flex items-center gap-1 text-[11px] text-muted-foreground">
+      <div className="flex items-center gap-1 text-[0.6875rem] text-muted-foreground">
         <Users className="h-3 w-3 shrink-0" />
         <span className="truncate">{notice.audience}</span>
         {notice.targetClasses.length > 0 && (
-          <span className="text-[10px] text-muted-foreground/70">
+          <span className="text-[0.625rem] text-muted-foreground/70">
             ({notice.targetClasses.slice(0, 2).join(", ")}{notice.targetClasses.length > 2 ? ` +${notice.targetClasses.length - 2}` : ""})
           </span>
         )}
@@ -88,7 +88,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
 
       {/* Footer: stats + actions */}
       <div className="flex items-center justify-between border-t border-border/40 pt-2">
-        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="flex items-center gap-3 text-[0.6875rem] text-muted-foreground">
           {notice.attachments.length > 0 && (
             <span className="flex items-center gap-1">
               <Paperclip className="h-3 w-3" />{notice.attachments.length}
@@ -156,8 +156,8 @@ export function NoticeCardGrid({ notices, server }: {
     return (
       <div className="rounded-xl border border-dashed border-border/60 py-16 text-center">
         <Eye className="h-8 w-8 text-muted-foreground mx-auto mb-3" />
-        <p className="text-[14px] font-medium text-foreground">No notices found</p>
-        <p className="text-[12px] text-muted-foreground mt-1">Try adjusting your filters.</p>
+        <p className="text-[0.875rem] font-medium text-foreground">No notices found</p>
+        <p className="text-[0.75rem] text-muted-foreground mt-1">Try adjusting your filters.</p>
       </div>
     );
   }
@@ -170,7 +170,7 @@ export function NoticeCardGrid({ notices, server }: {
 
       {pages > 1 && (
         <div className="flex items-center justify-between px-1">
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[0.6875rem] text-muted-foreground">
             Showing {(pg - 1) * size + 1}–{Math.min(pg * size, total)} of {total}
           </p>
           <div className="flex items-center gap-1">
@@ -179,7 +179,7 @@ export function NoticeCardGrid({ notices, server }: {
             </Button>
             {window.map((n) => (
               <Button key={n} variant={pg === n ? "default" : "outline"} size="icon"
-                className="h-7 w-7 text-[11px]" onClick={() => setPage(n)}>
+                className="h-7 w-7 text-[0.6875rem]" onClick={() => setPage(n)}>
                 {n}
               </Button>
             ))}

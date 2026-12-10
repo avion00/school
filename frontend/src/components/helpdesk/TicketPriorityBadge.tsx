@@ -10,7 +10,7 @@ const STYLES: Record<TicketPriority, string> = {
 
 export function TicketPriorityBadge({ priority, className }: { priority: TicketPriority; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium", STYLES[priority], className)}>
+    <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", STYLES[priority], className)}>
       {priority}
     </span>
   );

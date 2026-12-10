@@ -14,11 +14,11 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import {
-  AlertCircle,
   BarChart3,
   BookOpen,
   Calculator,
-  CalendarCheck,
+  Maximize2,
+  Minimize2,
   CheckCircle2,
   Dumbbell,
   FlaskConical,
@@ -30,7 +30,6 @@ import {
   Save,
   Sparkles,
   Table2,
-  Users,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -42,6 +41,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { AssignmentMatrix, type CellDropData, type MatrixCell } from "@/components/ui/AssignmentMatrix";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-modal";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,6 +56,7 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { useUrlState } from "@/hooks/useUrlState";
 import { formatCount } from "@/lib/format";
 import { departmentName } from "@/lib/teachers";
+import { useBreakpoint } from "@/hooks/useMediaQuery";
 import { cn } from "@/lib/utils";
 import { workloadTone } from "@/lib/workload";
 import {
@@ -102,12 +103,30 @@ export function TeacherAssignmentsPage() {
 }
 
 function AssignmentsEditor({ board }: { board: AssignmentBoard }) {
-  const [url, setUrl] = useUrlState({ range: "upper", suggestions: "", teacher: "" });
+  const [url, setUrl] = useUrlState({ range: "upper", suggestions: "", teacher: "", class: "" });
   const highlightIds = useMemo(() => (url.teacher ? url.teacher.split(",") : []), [url.teacher]);
   const [baseline, setBaseline] = useState(board.cells);
   const [cells, setCells] = useState(board.cells);
   const [fill, setFill] = useState<Record<string, number>>({});
   const [picker, setPicker] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  // From xl the teacher list is a narrow side panel: workload bars go under the names.
+  const sidePanel = useBreakpoint("xl") || expanded;
+  // Esc leaves full screen (unless a dialog is open: it closes first).
+  useEffect(() => {
+    if (!expanded) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && !document.querySelector("[role='dialog']") && setExpanded(false);
+    // Capture phase: decided before the dialog handles the same key and closes.
+    window.addEventListener("keydown", onKey, true);
+    // The page behind stays put while full screen is open.
+    const main = document.querySelector("main");
+    const overflow = main?.style.overflow ?? "";
+    if (main) main.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey, true);
+      if (main) main.style.overflow = overflow;
+    };
+  }, [expanded]);
   const [dragging, setDragging] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<"save" | "reset" | null>(null);
   const [announce, setAnnounce] = useState("");
@@ -155,8 +174,10 @@ function AssignmentsEditor({ board }: { board: AssignmentBoard }) {
   const overloaded = teachers.filter((t) => (loads.get(t.id)?.used ?? 0) > t.maxPeriods);
   const changes = cells.filter((c, i) => c.teacherId !== baseline[i]?.teacherId).length;
 
-  const range = RANGES.find((r) => r.value === (url.teacher ? "all" : url.range)) ?? RANGES[0];
-  const rows = board.sections.filter((s) => range.test(s.classOrder)).map((s) => ({ id: s.id, label: s.label }));
+  const range = RANGES.find((r) => r.value === (url.teacher || url.class ? "all" : url.range)) ?? RANGES[0];
+  // ?class= (from Academics) narrows the board to one class.
+  const only = url.class ? board.sections.filter((s) => s.id.startsWith(`${url.class}-`)) : [];
+  const rows = (only.length ? only : board.sections.filter((s) => range.test(s.classOrder))).map((s) => ({ id: s.id, label: s.label }));
   const columns = board.subjects.map((s) => ({ id: s.id, label: s.name, icon: SUBJECT_ICON[s.id] }));
 
   const matrix: Record<string, MatrixCell> = {};
@@ -258,6 +279,9 @@ function AssignmentsEditor({ board }: { board: AssignmentBoard }) {
       return { id: t.id, label: t.name, value: used, tone: tone === "success" ? ("brand" as const) : tone };
     });
 
+  // Pairs the curriculum doesn't have get a dash instead of an empty slot.
+  for (const r of rows) for (const c of columns) matrix[`${r.id}:${c.id}`] ??= { person: null, notTaught: true };
+
   const draggingTeacher = dragging ? teacherById.get(dragging) : undefined;
 
   return (
@@ -292,41 +316,51 @@ function AssignmentsEditor({ board }: { board: AssignmentBoard }) {
       <Stagger className="space-y-grid">
         <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">
           <StaggerItem>
-            <KpiCard label="Total Periods" icon={CalendarCheck} iconStyle="tile" value={total} format={formatCount} valueCaption="periods / week" />
-          </StaggerItem>
-          <StaggerItem>
             <KpiCard
-              highlighted
-              label="Assigned"
-              icon={CheckCircle2}
-              iconStyle="tile"
-              value={assigned}
-              format={formatCount}
-              footer={<span className="inline-flex h-7 items-center rounded-pill bg-surface/15 px-3 text-body font-medium text-primary-foreground">{Math.round((assigned / Math.max(1, total)) * 100)}% covered</span>}
+              highlighted label="Total Periods" value={total} format={formatCount}
+              footer={<span className="text-body text-primary-foreground/80">Periods to teach each week</span>}
             />
           </StaggerItem>
           <StaggerItem>
-            <KpiCard label="Unassigned" icon={AlertCircle} iconStyle="tile" tone="warning" value={total - assigned} format={formatCount} valueCaption="periods without a teacher" />
+            <KpiCard
+              label="Assigned" value={assigned} format={formatCount}
+              footer={<span className="text-body text-fg-muted">{Math.round((assigned / Math.max(1, total)) * 100)}% of periods covered</span>}
+            />
           </StaggerItem>
           <StaggerItem>
             <KpiCard
-              label="Overloaded Teachers"
-              icon={Users}
-              iconStyle="tile"
-              tone="danger"
-              value={overloaded.length}
-              valueCaption={conflicts.length ? `${conflicts.length} timetable ${conflicts.length === 1 ? "clash" : "clashes"}` : "above 30 periods"}
+              label="Unassigned" value={total - assigned} format={formatCount}
+              footer={<span className={cn("text-body", total - assigned > 0 ? "text-warning" : "text-fg-muted")}>{total - assigned > 0 ? "Periods without a teacher" : "Every period has a teacher"}</span>}
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <KpiCard
+              label="Overloaded Teachers" value={overloaded.length} format={formatCount}
+              footer={
+                <span className={cn("text-body", conflicts.length || overloaded.length ? "text-danger" : "text-fg-muted")}>
+                  {conflicts.length ? `${conflicts.length} timetable ${conflicts.length === 1 ? "clash" : "clashes"}` : "Above 30 periods a week"}
+                </span>
+              }
             />
           </StaggerItem>
         </div>
 
         <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setDragging(null)}>
-          <div className="grid gap-grid xl:grid-cols-dash-3-2 2xl:grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)]">
-            <StaggerItem className="min-w-0">
+          {/* Full screen: the matrix and the teacher list fill the window (still one drag-and-drop area). */}
+          <div
+            className={cn(
+              "grid gap-grid",
+              expanded
+                ? "fixed inset-0 z-40 !mt-0 animate-[appear_200ms_ease-out] grid-cols-1 overflow-y-auto bg-shell p-4 md:p-6 lg:grid-cols-[minmax(0,1fr)_18rem] lg:grid-rows-[minmax(0,1fr)] lg:overflow-hidden"
+                : "xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]",
+            )}
+          >
+            <StaggerItem className="min-h-0">
               <Card
                 title="Assignment Matrix"
                 icon={Table2}
                 className="h-full"
+                bodyClassName="flex flex-col"
                 actions={
                   <div className="flex flex-wrap items-center gap-3">
                     <ul className="hidden items-center gap-3 text-xs text-fg-muted lg:flex">
@@ -334,23 +368,35 @@ function AssignmentsEditor({ board }: { board: AssignmentBoard }) {
                       <li className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-pill bg-danger" />Conflict</li>
                       <li className="flex items-center gap-1.5"><span aria-hidden className="h-2.5 w-2.5 rounded-pill border border-dashed border-fg-muted" />Empty</li>
                     </ul>
+                    {only.length > 0 && (
+                      <Button variant="ghost" size="sm" onClick={() => setUrl({ class: "", range: "all" })}>
+                        Showing {only[0].label.replace(/[A-Z]$/, "")} · Show all
+                      </Button>
+                    )}
                     <PremiumSelect
                       size="pill"
+                      tone="soft"
                       value={range.value}
-                      onChange={(v) => setUrl({ range: v, teacher: "" })}
+                      onChange={(v) => setUrl({ range: v, teacher: "", class: "" })}
                       options={RANGES.map((r) => ({ value: r.value, label: r.label }))}
                       aria-label="Classes to show"
+                    />
+                    <IconButton
+                      icon={expanded ? Minimize2 : Maximize2}
+                      label={expanded ? "Exit full screen" : "Full screen"}
+                      variant="soft"
+                      onClick={() => setExpanded((v) => !v)}
                     />
                   </div>
                 }
               >
-                <AssignmentMatrix rows={rows} columns={columns} cells={matrix} onCellClick={setPicker} className="max-h-[38rem]" />
-                <p className="mt-3 text-xs text-fg-muted">Drag a teacher onto a cell, or click a cell to choose one. Clashes are outlined in red.</p>
+                <AssignmentMatrix rows={rows} columns={columns} cells={matrix} onCellClick={setPicker} className={expanded ? "min-h-0" : "max-h-[38rem]"} minCellWidth={expanded ? "6.75rem" : undefined} />
+                <p className="mt-3 shrink-0 text-xs text-fg-muted">Drag a teacher onto a cell, or click a cell to choose one. Clashes are outlined in red.</p>
               </Card>
             </StaggerItem>
-            <StaggerItem className="min-w-0">
+            <StaggerItem className="min-h-0">
               <Card title="Teachers" icon={UsersRound} className="h-full">
-                <DraggablePersonList people={listPeople} highlightIds={highlightIds} />
+                <DraggablePersonList people={listPeople} highlightIds={highlightIds} stacked={sidePanel} className={expanded ? "h-full" : undefined} listClassName={expanded ? "max-h-none flex-1" : undefined} />
               </Card>
             </StaggerItem>
           </div>

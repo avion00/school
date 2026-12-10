@@ -1,6 +1,7 @@
 @import "./styles/theme.css";
 @import "./styles/tokens.css";
 @import "./styles/motion.css";
+@import "./styles/toast.css";
 @import "./styles/print.css";
 
 @tailwind base;
@@ -8,6 +9,21 @@
 @tailwind utilities;
 
 @layer base {
+  /* Every scroll area: a thin scrollbar that stays invisible until the pointer is over the
+     area (or something inside has focus). Only the colour changes, so nothing shifts. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  *:hover,
+  *:focus-within {
+    scrollbar-color: hsl(var(--color-text-muted) / 0.35) transparent;
+  }
+
+  :root {
+    /* How long a load may take before a placeholder is worth showing. */
+    --skeleton-delay: 160ms;
+  }
   * {
     @apply border-border;
   }
@@ -56,7 +72,41 @@
       transparent 100%
     );
     background-size: 200% 100%;
-    animation: shimmer 1.4s var(--ease-out) infinite;
+    /* Quick loads never flash a placeholder; slow ones fade it in. */
+    animation:
+      shimmer 1.6s linear infinite,
+      appear 0.2s ease-out var(--skeleton-delay) backwards;
+  }
+  /* Wrapper of a whole loading layout (card shells included). */
+  .skeleton-delay {
+    animation: appear 0.2s ease-out var(--skeleton-delay) backwards;
+  }
+  /* Content that arrives after a skeleton (pages themselves: lib/pageEntrance). */
+  .content-enter {
+    animation: appear 0.16s ease-out backwards;
+  }
+  /* The sidebar's list fades out under its header and footer. The fades sit
+     in the list's own padding, so nothing is dimmed at rest. */
+  .nav-fade {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 1.25rem), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 1.25rem), transparent);
+  }
+  /* Thin bar while a page's code is downloading. */
+  .top-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    height: 2px;
+    overflow: hidden;
+    pointer-events: none;
+    animation: appear 0.1s ease-out 0.12s backwards;
+  }
+  .top-progress > span {
+    display: block;
+    height: 100%;
+    background: hsl(var(--color-primary));
+    transform-origin: left;
+    animation: top-progress 8s cubic-bezier(0.1, 0.7, 0.1, 1) both;
   }
 
   /* AI accent surfaces (Card/Button variant "ai"). The only place the AI
@@ -157,9 +207,30 @@
     display: none;
   }
 
+  /* Thin scrollbar that only shows while the pointer is over the area or it has focus.
+     Only the colour changes (the space is always kept), so nothing moves when it appears. */
+  .scrollbar-auto {
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+    scrollbar-color: transparent transparent;
+  }
+  .scrollbar-auto:hover,
+  .scrollbar-auto:focus-within {
+    scrollbar-color: hsl(var(--color-text-muted) / 0.35) transparent;
+  }
+
   .tabular {
     font-variant-numeric: tabular-nums;
   }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+
+@keyframes top-progress {
+  from { transform: scaleX(0.08); }
+  to { transform: scaleX(0.95); }
 }
 
 @keyframes shimmer {
@@ -189,6 +260,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bg-shimmer,
+  .skeleton-delay,
+  .content-enter,
+  .top-progress,
+  .top-progress > span,
   .ai-glow::before,
   .bg-progress-stripes::after,
   .animate-marquee,

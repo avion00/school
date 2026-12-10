@@ -14,13 +14,13 @@ import { AsyncContent } from "@/components/ui/AsyncContent";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
+import { DataTable, TableSkeleton, type DataTableColumn } from "@/components/ui/DataTable";
 import { FeedbackCard, FeedbackCardSkeleton } from "@/components/ui/FeedbackCard";
 import { GradeBadge } from "@/components/ui/GradeBadge";
 import { PodiumCard } from "@/components/ui/PodiumCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { ChartSkeleton } from "@/components/ui/skeleton";
+import { Skeleton, SkeletonCircle, SkeletonText } from "@/components/ui/skeleton";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
 import { StarRating } from "@/components/ui/StarRating";
 import { StatGroup, StatGroupSkeleton } from "@/components/ui/StatGroup";
@@ -41,6 +41,39 @@ const TERMS = [
   { value: "year" as const, label: "Year" },
 ];
 const compareLabel = (term: Term) => (term === "term2" ? termName(0) : "Last year");
+
+/** Same cards, titles' places and grid as the loaded page, so nothing jumps. */
+function PerformanceSkeleton() {
+  const title = <Skeleton className="mb-5 h-5 w-44 rounded-pill" />;
+  return (
+    <div className="space-y-grid" aria-hidden>
+      <Card className="p-card">
+        {title}
+        <StatGroupSkeleton />
+      </Card>
+      <div className="grid gap-grid lg:grid-cols-2 2xl:grid-cols-dash-4-3-3">
+        <Card className="p-card">
+          {title}
+          <div className="grid grid-cols-3 gap-3">
+            {Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-44 rounded-tile" />)}
+          </div>
+        </Card>
+        <Card className="p-card">
+          {title}
+          <SkeletonCircle className="mx-auto h-52 w-52" />
+        </Card>
+        <Card className="p-card lg:col-span-2 2xl:col-span-1">
+          {title}
+          <SkeletonText lines={5} className="space-y-4" />
+        </Card>
+      </div>
+      <Card className="p-card">
+        {title}
+        <TableSkeleton rows={6} />
+      </Card>
+    </div>
+  );
+}
 
 /** Teachers › Performance & Evaluation (design image 9). */
 export function TeacherPerformancePage() {
@@ -119,12 +152,7 @@ export function TeacherPerformancePage() {
 
       <AsyncContent
         query={perf}
-        skeleton={
-          <div className="space-y-grid">
-            <Card className="p-card"><StatGroupSkeleton /></Card>
-            <div className="grid gap-grid xl:grid-cols-3">{Array.from({ length: 3 }, (_, i) => <Card key={i} className="p-card"><ChartSkeleton height="h-56" /></Card>)}</div>
-          </div>
-        }
+        skeleton={<PerformanceSkeleton />}
         isEmpty={(d) => !d || d.scorecards.length === 0}
         frame={(n) => <Card className="p-card">{n}</Card>}
         empty={{ title: "No evaluations yet", description: "Scores appear once results and feedback are in.", icon: Trophy }}

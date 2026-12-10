@@ -28,14 +28,14 @@ export function GroupMembersPanel({
         return (
           <div key={id} className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 hover:bg-muted/50">
             <Avatar className="h-8 w-8 shrink-0">
-              <AvatarFallback className="text-[10.5px]">{initialsOf(user.name)}</AvatarFallback>
+              <AvatarFallback className="text-[0.65625rem]">{initialsOf(user.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-1 truncate text-[12.5px] font-medium text-foreground">
+              <p className="flex items-center gap-1 truncate text-[0.78125rem] font-medium text-foreground">
                 {user.name}
                 {isAdmin && <Crown className="h-3 w-3 shrink-0 text-amber-500" />}
               </p>
-              <p className="truncate text-[11px] text-muted-foreground">{user.role}</p>
+              <p className="truncate text-[0.6875rem] text-muted-foreground">{user.role}</p>
             </div>
             {canRemove && (
               <Button variant="ghost" size="icon" className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive" onClick={() => onRemoveMember?.(id)} aria-label={`Remove ${user.name}`}>

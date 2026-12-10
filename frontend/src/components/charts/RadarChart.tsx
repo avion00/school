@@ -57,6 +57,7 @@ export function RadarChart({
                 strokeDasharray="4 4"
                 fill="transparent"
                 isAnimationActive
+                animationDuration={700}
               />
             )}
             <Radar
@@ -68,6 +69,7 @@ export function RadarChart({
               fillOpacity={0.18}
               dot={{ r: 4, fill: "hsl(var(--color-primary))", strokeWidth: 0 }}
               isAnimationActive
+              animationDuration={700}
             />
             <Tooltip cursor={false} content={<ChartTooltipCard />} />
           </ReRadarChart>

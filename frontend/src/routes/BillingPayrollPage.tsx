@@ -152,27 +152,27 @@ export function BillingPayrollPage() {
         <PremiumSelect value={run.id} onChange={setRunId} className="w-52"
           options={(runs.data ?? []).map((r) => ({ value: r.id, label: `${monthLabel(r.month)} · ${r.status}` }))} />
         <BillingStatusBadge status={run.status} />
-        <span className="text-[12px] text-muted-foreground">
+        <span className="text-[0.75rem] text-muted-foreground">
           {run.workingDays} working days
           {run.approvedBy ? ` · approved by ${run.approvedBy}` : ""}
           {run.paidAt ? ` · paid ${run.paidAt.slice(0, 10)}` : ""}
         </span>
         <div className="ml-auto flex flex-wrap gap-2">
           {run.status === "Draft" && canManage && (<>
-            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" disabled={action.isPending} onClick={() => runAction("generate")}>
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" disabled={action.isPending} onClick={() => runAction("generate")}>
               <RefreshCw className="h-3.5 w-3.5" /> Regenerate
             </Button>
-            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px] text-rose-600" disabled={removeRun.isPending} onClick={() => runAction("delete")}>
+            <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem] text-rose-600" disabled={removeRun.isPending} onClick={() => runAction("delete")}>
               <Trash2 className="h-3.5 w-3.5" /> Delete
             </Button>
           </>)}
           {run.status === "Draft" && canApprove && (
-            <Button size="sm" className="h-8 gap-1.5 text-[12px]" disabled={action.isPending} onClick={() => runAction("approve")}>
+            <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" disabled={action.isPending} onClick={() => runAction("approve")}>
               <BadgeCheck className="h-3.5 w-3.5" /> Approve
             </Button>
           )}
           {run.status === "Approved" && canApprove && (
-            <Button size="sm" className="h-8 gap-1.5 text-[12px]" disabled={action.isPending} onClick={() => runAction("pay")}>
+            <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" disabled={action.isPending} onClick={() => runAction("pay")}>
               <Banknote className="h-3.5 w-3.5" /> Pay Salaries
             </Button>
           )}
@@ -214,15 +214,15 @@ export function BillingPayrollPage() {
           {payslip && (
             <div className="space-y-3">
               <div className="flex justify-end print:hidden">
-                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" onClick={() => window.print()}>
+                <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" onClick={() => window.print()}>
                   <Printer className="h-3.5 w-3.5" /> Print Payslip
                 </Button>
               </div>
-              <div id="payslip-print" className="rounded-2xl border border-border/60 bg-white p-6 text-[12px] dark:bg-background">
+              <div id="payslip-print" className="rounded-2xl border border-border/60 bg-white p-6 text-[0.75rem] dark:bg-background">
                 <div className="border-b border-border/40 pb-4 text-center">
                   <h1 className="text-base font-bold text-foreground">{letterhead.name}</h1>
-                  {letterhead.address && <p className="text-[11px] text-muted-foreground">{letterhead.address}</p>}
-                  <p className="text-[11px] text-muted-foreground">Salary Payslip — {monthLabel(payslip.month)}</p>
+                  {letterhead.address && <p className="text-[0.6875rem] text-muted-foreground">{letterhead.address}</p>}
+                  <p className="text-[0.6875rem] text-muted-foreground">Salary Payslip — {monthLabel(payslip.month)}</p>
                 </div>
                 <div className="grid grid-cols-2 gap-2 py-4">
                   <Row label="Employee ID" value={payslip.employeeId} />
@@ -243,9 +243,9 @@ export function BillingPayrollPage() {
                   <div className="my-1 border-t border-border/40" />
                   <SumRow label="Net Salary" value={payslip.netSalary} bold />
                 </div>
-                {payslip.note && <p className="border-t border-border/40 py-2 text-[11px] text-muted-foreground">Note: {payslip.note}</p>}
+                {payslip.note && <p className="border-t border-border/40 py-2 text-[0.6875rem] text-muted-foreground">Note: {payslip.note}</p>}
                 <div className="flex items-center justify-between border-t border-border/40 pt-3">
-                  <span className="text-[11px] text-muted-foreground">Status</span>
+                  <span className="text-[0.6875rem] text-muted-foreground">Status</span>
                   <BillingStatusBadge status={payslip.status} />
                 </div>
               </div>

@@ -53,7 +53,7 @@ export function MessagingSection() {
       <SettingsCard title="Channels" icon={MessageSquare}>
         <SettingRow settingKey="messaging.channels" stacked group edited={"messaging.channels" in draft.patch} error={draft.issueFor("messaging.channels")?.message}>
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[22rem] text-sm">
+            <table className="w-full text-sm">
               <caption className="sr-only">Default channels for each kind of message</caption>
               <thead>
                 <tr className="border-b border-border text-fg-muted">
@@ -106,7 +106,7 @@ export function MessagingSection() {
         <SettingField draft={draft} field="messaging.backupApprover" />
       </SettingsCard>
 
-      <div className="grid gap-grid md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-grid md:grid-cols-2">
         <ModuleActionCard to="/communication/automations" icon={Wand2} title="Automations" description="Which messages send themselves, and when." />
         <ModuleActionCard to="/communication/compose" icon={MessageSquare} title="Templates" description="The wording of notices and SMS." />
       </div>

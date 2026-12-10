@@ -44,7 +44,7 @@ export function ExamPicker({ value, onChange, mode, onlyPublished }: {
 
   const field = (label: string, node: React.ReactNode) => (
     <div className="flex flex-col gap-1">
-      <label className="text-[11px] font-medium text-foreground">{label}</label>
+      <label className="text-[0.6875rem] font-medium text-foreground">{label}</label>
       {node}
     </div>
   );

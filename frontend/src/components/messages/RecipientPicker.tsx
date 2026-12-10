@@ -68,7 +68,7 @@ export function RecipientPicker({
         value={search}
         onChange={(e) => setSearch(e.target.value)}
         placeholder="Search by name or email..."
-        className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+        className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
       />
       <div className="flex flex-wrap gap-1.5">
         {ROLE_FILTERS.map((r) => (
@@ -76,7 +76,7 @@ export function RecipientPicker({
             key={r}
             onClick={() => setRoleFilter(r)}
             className={cn(
-              "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+              "rounded-full border px-2.5 py-1 text-[0.6875rem] font-medium transition-colors",
               roleFilter === r ? "border-primary bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:bg-muted",
             )}
           >
@@ -86,7 +86,7 @@ export function RecipientPicker({
       </div>
       <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-xl border border-border/60 p-1.5">
         {candidates.length === 0 ? (
-          <p className="px-2 py-4 text-center text-[12px] text-muted-foreground">{loading ? "Searching…" : "No matching people."}</p>
+          <p className="px-2 py-4 text-center text-[0.75rem] text-muted-foreground">{loading ? "Searching…" : "No matching people."}</p>
         ) : (
           candidates.map((u) => {
             const isSelected = selected.includes(u.id);
@@ -100,11 +100,11 @@ export function RecipientPicker({
                 )}
               >
                 <Avatar className="h-8 w-8 shrink-0">
-                  <AvatarFallback className="text-[10.5px]">{initialsOf(u.name)}</AvatarFallback>
+                  <AvatarFallback className="text-[0.65625rem]">{initialsOf(u.name)}</AvatarFallback>
                 </Avatar>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[12.5px] font-medium text-foreground">{u.name}</p>
-                  <p className="truncate text-[11px] text-muted-foreground">
+                  <p className="truncate text-[0.78125rem] font-medium text-foreground">{u.name}</p>
+                  <p className="truncate text-[0.6875rem] text-muted-foreground">
                     {u.role}{u.access === "request" ? " · needs their approval" : ""}
                   </p>
                 </div>
@@ -115,7 +115,7 @@ export function RecipientPicker({
         )}
       </div>
       {multiple && selected.length > 0 && (
-        <p className="text-[11.5px] text-muted-foreground">{selected.length} recipient{selected.length !== 1 ? "s" : ""} selected</p>
+        <p className="text-[0.71875rem] text-muted-foreground">{selected.length} recipient{selected.length !== 1 ? "s" : ""} selected</p>
       )}
     </div>
   );

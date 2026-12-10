@@ -49,8 +49,8 @@ export function ClassProfileHero({ cls }: { cls: ClassData }) {
               <h1 className="text-2xl font-bold">{cls.className}</h1>
               <ClassStatusBadge status={cls.status} />
             </div>
-            <p className="mt-0.5 text-[13px] text-white/75">{cls.classId} · AY {cls.academicYear}</p>
-            <div className="mt-2 flex flex-wrap gap-2 text-[12px]">
+            <p className="mt-0.5 text-[0.8125rem] text-white/75">{cls.classId} · AY {cls.academicYear}</p>
+            <div className="mt-2 flex flex-wrap gap-2 text-[0.75rem]">
               <Badge className="bg-white/20 text-white hover:bg-white/30 border-0">
                 <BookOpen className="mr-1 h-3 w-3" />{cls.medium}
               </Badge>
@@ -58,7 +58,7 @@ export function ClassProfileHero({ cls }: { cls: ClassData }) {
               <Badge className="bg-white/20 text-white hover:bg-white/30 border-0">{cls.building}</Badge>
               <Badge className="bg-white/20 text-white hover:bg-white/30 border-0">{cls.mainRoom}</Badge>
             </div>
-            <p className="mt-2 flex items-center gap-1.5 text-[12.5px] text-white/80">
+            <p className="mt-2 flex items-center gap-1.5 text-[0.78125rem] text-white/80">
               <Users className="h-3.5 w-3.5" />
               Class Teacher: <span className="font-semibold">{cls.mainClassTeacher?.name ?? "Not assigned"}</span>
             </p>
@@ -90,7 +90,7 @@ export function ClassProfileHero({ cls }: { cls: ClassData }) {
         {stats.map(({ label, value }) => (
           <div key={label} className="px-4 py-3 text-center">
             <p className="text-xl font-bold">{value}</p>
-            <p className="text-[11px] text-white/70">{label}</p>
+            <p className="text-[0.6875rem] text-white/70">{label}</p>
           </div>
         ))}
       </div>

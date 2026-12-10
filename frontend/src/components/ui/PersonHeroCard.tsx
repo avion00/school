@@ -37,7 +37,10 @@ export function PersonHeroCard({
   layout = "row",
   ring,
   footer,
+  media,
 }: {
+  /** Replaces the avatar (row layout), for records that aren't a person, such as a class. */
+  media?: ReactNode;
   name: string;
   photoUrl?: string | null;
   /** Green dot on the avatar (e.g. active, present). */
@@ -90,7 +93,7 @@ export function PersonHeroCard({
       <PatternBackground variant="waves" className="-z-10 text-primary-mid opacity-60" />
       <div className="flex flex-col gap-5 p-card sm:flex-row sm:items-center sm:gap-8">
         <div className="relative mx-auto shrink-0 sm:mx-0">
-          <PersonAvatar name={name} src={photoUrl} size="2xl" className="h-28 w-28 sm:h-36 sm:w-36" />
+          {media ?? <PersonAvatar name={name} src={photoUrl} size="2xl" className="h-28 w-28 sm:h-36 sm:w-36" />}
           {online && <span aria-hidden className="absolute bottom-2 right-2 h-5 w-5 rounded-pill bg-success ring-4 ring-surface" />}
         </div>
         <div className="min-w-0 flex-1 space-y-4">
@@ -115,7 +118,7 @@ export function PersonHeroCard({
               </ul>
             )}
           </div>
-          <KeyValueGrid items={facts} columns={5} />
+          <KeyValueGrid items={facts} columns={5} className={facts.length > 3 ? undefined : "flex flex-wrap gap-x-10"} />
         </div>
       </div>
     </Card>

@@ -265,7 +265,7 @@ export function splitAround(rand: () => number, total: Paisa, count: number, ste
 
 /* ── Who gets what ────────────────────────────────────────────────────── */
 
-function buildEnrolment(students: FinanceStudent[]) {
+function buildEnrolment(students: FinanceStudent[], childNumberOf: (studentId: string) => number) {
   const rand = rngFor("fin-enrolment");
   const optional = new Map<string, string[]>();
   const childNumber = new Map<string, number>();
@@ -276,8 +276,9 @@ function buildEnrolment(students: FinanceStudent[]) {
     if (rand() < 0.04) list.push("hostel");
     if (rand() < 0.22) list.push("sports");
     if (list.length) optional.set(s.id, list);
-    const r = rand();
-    childNumber.set(s.id, r < 0.012 ? 3 : r < 0.075 ? 2 : 1);
+    rand(); // kept so the other draws don't move
+    // Sibling discounts follow the family: the second child at the school is child 2 (parents store).
+    childNumber.set(s.id, Math.min(3, childNumberOf(s.id)));
     if (rand() < 0.006) staffChildren.add(s.id);
   }
   const fixed: [string, string[], number, boolean][] = [
@@ -542,12 +543,13 @@ function emptyFinanceSeed(): FinanceSeed {
   };
 }
 
-export function createFinanceSeed(students: FinanceStudent[]): FinanceSeed {
+/** `childNumberOf`: a student's place among the family's children at the school (parents store), for sibling discounts. */
+export function createFinanceSeed(students: FinanceStudent[], childNumberOf: (studentId: string) => number = () => 1): FinanceSeed {
   if (seedProfile().empty || !students.length) return emptyFinanceSeed();
   nameStudents(students);
   const rand = rngFor("fin-seed");
   const byId = new Map(students.map((s) => [s.id, s]));
-  const { optional, childNumber, staffChildren } = buildEnrolment(students);
+  const { optional, childNumber, staffChildren } = buildEnrolment(students, childNumberOf);
   const scholarships = buildScholarships(students, staffChildren);
   const dues = buildDues(students);
   const paid = buildReceipts(students);

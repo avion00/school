@@ -67,33 +67,33 @@ export function BroadcastComposer({
         </DialogHeader>
         <div className="space-y-4">
           <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-foreground">Title</label>
+            <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">Title</label>
             <input
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="e.g. Final Exam Routine Published"
-              className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
           <div>
-            <label className="mb-1.5 block text-[12px] font-medium text-foreground">Message</label>
+            <label className="mb-1.5 block text-[0.75rem] font-medium text-foreground">Message</label>
             <textarea
               value={body}
               onChange={(e) => setBody(e.target.value)}
               rows={4}
               placeholder="Write the announcement..."
-              className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+              className="w-full resize-none rounded-xl border border-input bg-background px-3 py-2 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
           <div>
-            <p className="mb-1.5 text-[12px] font-medium text-foreground">Audience</p>
+            <p className="mb-1.5 text-[0.75rem] font-medium text-foreground">Audience</p>
             <div className="flex flex-wrap gap-1.5">
               {AUDIENCE_OPTIONS.map((a) => (
                 <button
                   key={a.label}
                   onClick={() => setAudience(a)}
                   className={cn(
-                    "rounded-full border px-3 py-1.5 text-[11.5px] font-medium transition-colors",
+                    "rounded-full border px-3 py-1.5 text-[0.71875rem] font-medium transition-colors",
                     audience.label === a.label ? "border-primary bg-primary/10 text-primary" : "border-border/60 text-muted-foreground hover:bg-muted",
                   )}
                 >

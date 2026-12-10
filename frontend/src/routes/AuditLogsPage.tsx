@@ -47,11 +47,11 @@ export function AuditLogsPage() {
               value={search}
               onChange={(e) => { setSearch(e.target.value); setPage(1); }}
               placeholder="Search by action, module, or target..."
-              className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+              className="h-8 w-full rounded-lg border border-input bg-background pl-8 pr-3 text-[0.75rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring"
             />
           </div>
           {isFetching && <Loader2 className="h-4 w-4 shrink-0 animate-spin text-muted-foreground" />}
-          <span className="text-[11.5px] text-muted-foreground">{data ? `${data.count} log entries` : ""}</span>
+          <span className="text-[0.71875rem] text-muted-foreground">{data ? `${data.count} log entries` : ""}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <PremiumSelect

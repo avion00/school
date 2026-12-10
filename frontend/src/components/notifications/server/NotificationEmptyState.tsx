@@ -18,10 +18,10 @@ export function NotificationEmptyState({
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
         <Icon className="h-5 w-5 text-muted-foreground" />
       </span>
-      <p className="mt-1 text-[13px] font-medium text-foreground">{title}</p>
-      <p className="max-w-xs text-[12px] text-muted-foreground">{description}</p>
+      <p className="mt-1 text-[0.8125rem] font-medium text-foreground">{title}</p>
+      <p className="max-w-xs text-[0.75rem] text-muted-foreground">{description}</p>
       {onReset && (
-        <Button variant="outline" size="sm" className="mt-2 h-8 text-[12px]" onClick={onReset}>
+        <Button variant="outline" size="sm" className="mt-2 h-8 text-[0.75rem]" onClick={onReset}>
           Reset filters
         </Button>
       )}

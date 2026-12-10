@@ -57,7 +57,7 @@ export function ConversationList({
     <div className="flex h-full flex-col">
       <div className="shrink-0 space-y-3 border-b border-border/60 p-3.5">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-[15px] font-semibold text-foreground">Chats</h2>
+          <h2 className="text-[0.9375rem] font-semibold text-foreground">Chats</h2>
           <Button size="icon" className="h-8 w-8 shrink-0 rounded-full" onClick={onNewChat} aria-label="New chat">
             <SquarePen className="h-4 w-4" />
           </Button>
@@ -66,7 +66,7 @@ export function ConversationList({
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search conversations..."
-          className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+          className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
         />
         <div className="-mx-1 overflow-x-auto px-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <SlidingTabs
@@ -80,7 +80,7 @@ export function ConversationList({
 
       <div className={cn("flex-1 space-y-0.5 overflow-y-auto p-2")}>
         {filtered.length === 0 ? (
-          <p className="py-10 text-center text-[12.5px] text-muted-foreground">No conversations found.</p>
+          <p className="py-10 text-center text-[0.78125rem] text-muted-foreground">No conversations found.</p>
         ) : (
           filtered.map((c) => (
             <ConversationListItem

@@ -31,7 +31,7 @@ import { cn } from "@/lib/utils";
 import { formatDateTime } from "@/lib/format";
 
 const fail = (e: unknown) => toast.error(errorMessage(e));
-const inputCls = "h-9 w-full rounded-lg border border-input bg-background px-3 text-[12.5px] focus:outline-none focus:ring-1 focus:ring-ring";
+const inputCls = "h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.78125rem] focus:outline-none focus:ring-1 focus:ring-ring";
 const classLabel = (c: TeacherClass) => [c.class_level_name, c.section_name, c.subject_name].filter(Boolean).join(" · ");
 
 /** Opens a chat with a guardian, found by their email among people this teacher may message. */
@@ -63,17 +63,17 @@ export function TeacherDashboardPage() {
       </div>
       <div className="grid gap-4 lg:grid-cols-2">
         <PremiumCard className="p-5">
-          <p className="mb-3 text-[14px] font-semibold">Today</p>
+          <p className="mb-3 text-[0.875rem] font-semibold">Today</p>
           <Loaded query={today}>{(t) => <TodayPeriods periods={t.periods} showSection />}</Loaded>
         </PremiumCard>
         <PremiumCard className="p-5">
-          <p className="mb-3 text-[14px] font-semibold">My Classes</p>
+          <p className="mb-3 text-[0.875rem] font-semibold">My Classes</p>
           {classes.isLoading && <PremiumSkeleton className="h-32 w-full rounded-xl" />}
-          {classes.isSuccess && list.length === 0 && <p className="py-6 text-center text-[12px] text-muted-foreground">No classes assigned yet.</p>}
+          {classes.isSuccess && list.length === 0 && <p className="py-6 text-center text-[0.75rem] text-muted-foreground">No classes assigned yet.</p>}
           <div className="space-y-2">
             {list.map((c) => (
               <button key={c.assignment} onClick={() => navigate(`/teacher/classes?open=${c.assignment}`)}
-                className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 p-2.5 text-left text-[12.5px] hover:bg-muted/40">
+                className="flex w-full items-center justify-between gap-2 rounded-lg border border-border/60 p-2.5 text-left text-[0.78125rem] hover:bg-muted/40">
                 <span className="truncate font-medium">{classLabel(c)}{c.is_class_teacher ? " (class teacher)" : ""}</span>
                 <span className="shrink-0 text-muted-foreground">{c.students} students{c.attendance_rate_30d != null ? ` · ${c.attendance_rate_30d}%` : ""}</span>
               </button>
@@ -102,8 +102,8 @@ function ClassStudents({ assignment }: { assignment: string }) {
     <Loaded query={q} empty={(d) => (d.length === 0 ? "No active students in this class" : false)}>
       {(rows) => (
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
-            <thead className="text-[11px] text-muted-foreground"><tr>
+          <table className="w-full text-[0.78125rem]">
+            <thead className="text-[0.6875rem] text-muted-foreground"><tr>
               <th className="py-2 text-left">Roll</th><th className="text-left">Student</th><th className="text-right">Attendance</th>
               <th className="text-left pl-4">Guardian</th><th />
             </tr></thead>
@@ -111,12 +111,12 @@ function ClassStudents({ assignment }: { assignment: string }) {
               {rows.map((s) => (
                 <tr key={s.id} className="border-t border-border/40">
                   <td className="py-2 text-muted-foreground">{s.roll_number || "—"}</td>
-                  <td className="font-medium">{s.name}<span className="block text-[11px] font-normal text-muted-foreground">{s.admission_number}</span></td>
+                  <td className="font-medium">{s.name}<span className="block text-[0.6875rem] font-normal text-muted-foreground">{s.admission_number}</span></td>
                   <td className={cn("text-right tabular-nums", s.attendance_pct != null && s.attendance_pct < 75 && "text-rose-600")}>{s.attendance_pct == null ? "—" : `${s.attendance_pct}%`}</td>
                   <td className="pl-4 text-muted-foreground">{s.guardian_name || "—"}{s.guardian_phone ? ` · ${s.guardian_phone}` : ""}</td>
                   <td className="text-right">
                     {s.guardian_email && (
-                      <Button size="sm" variant="ghost" className="h-7 gap-1 text-[11.5px]"
+                      <Button size="sm" variant="ghost" className="h-7 gap-1 text-[0.71875rem]"
                         onClick={() => messageGuardian(s.guardian_email, (id) => navigate(`/teacher/messages/${id}`))}>
                         <MessageSquare className="h-3.5 w-3.5" /> Message
                       </Button>
@@ -146,9 +146,9 @@ export function TeacherClassesPage({ title = "My Classes", description = "Your c
               <PremiumCard key={c.assignment} className="p-4">
                 <button type="button" className="flex w-full flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === c.assignment ? null : c.assignment)}>
                   <BookOpen className="h-4 w-4 shrink-0 text-primary" />
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{classLabel(c)}</span>
-                  {c.is_class_teacher && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Class teacher</span>}
-                  <span className="text-[12px] text-muted-foreground">{c.students} students · 30-day attendance {c.attendance_rate_30d == null ? "—" : `${c.attendance_rate_30d}%`}</span>
+                  <span className="min-w-0 flex-1 truncate text-[0.8125rem] font-semibold">{classLabel(c)}</span>
+                  {c.is_class_teacher && <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[0.6875rem] font-medium text-primary">Class teacher</span>}
+                  <span className="text-[0.75rem] text-muted-foreground">{c.students} students · 30-day attendance {c.attendance_rate_30d == null ? "—" : `${c.attendance_rate_30d}%`}</span>
                 </button>
                 {open === c.assignment && <div className="mt-3"><ClassStudents assignment={c.assignment} /></div>}
               </PremiumCard>
@@ -194,14 +194,14 @@ function AssignmentForm({ onDone }: { onDone: () => void }) {
       </div>
       <input value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Title" className={inputCls} />
       <textarea value={f.instructions} onChange={(e) => setF({ ...f, instructions: e.target.value })} rows={4} placeholder="Instructions"
-        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[12.5px]" />
+        className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[0.78125rem]" />
       <div className="grid grid-cols-2 gap-2">
         <input type="datetime-local" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} className={inputCls} />
-        <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+        <label className="flex items-center gap-2 text-[0.75rem] text-muted-foreground">
           <input type="checkbox" checked={f.allowLate} onChange={(e) => setF({ ...f, allowLate: e.target.checked })} /> Accept late work
         </label>
       </div>
-      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground">
+      <label className="inline-flex cursor-pointer items-center gap-1.5 text-[0.75rem] text-muted-foreground">
         <Upload className="h-3.5 w-3.5" /> Attach file
         <input type="file" className="hidden" onChange={(e) => {
           const file = e.target.files?.[0]; e.target.value = "";
@@ -221,18 +221,18 @@ function Submissions({ a }: { a: TeacherAssignment }) {
     <Loaded query={q}>
       {(d) => (
         <div className="space-y-2">
-          <p className="text-[12px] text-muted-foreground">{d.submitted} of {d.total} submitted</p>
+          <p className="text-[0.75rem] text-muted-foreground">{d.submitted} of {d.total} submitted</p>
           {d.rows.map((r) => (
-            <div key={r.student} className="rounded-lg border border-border/60 p-2.5 text-[12.5px]">
+            <div key={r.student} className="rounded-lg border border-border/60 p-2.5 text-[0.78125rem]">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{r.roll_number ? `${r.roll_number}. ` : ""}{r.name}</span>
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] capitalize">{r.status}</span>
+                <span className="rounded-full bg-muted px-2 py-0.5 text-[0.6875rem] capitalize">{r.status}</span>
                 {r.submission?.marks != null && <span className="ml-auto font-semibold">{r.submission.marks}{a.max_marks ? ` / ${a.max_marks}` : ""}</span>}
               </div>
               {r.submission && (<>
                 {r.submission.text_answer && <p className="mt-1 whitespace-pre-line text-muted-foreground">{r.submission.text_answer}</p>}
                 <div className="mt-1 flex flex-wrap gap-1.5">{r.submission.attachments.map((x) => <FileChip key={x.id} file={x} />)}</div>
-                <Button size="sm" variant="outline" className="mt-2 h-7 text-[11.5px]" onClick={() => {
+                <Button size="sm" variant="outline" className="mt-2 h-7 text-[0.71875rem]" onClick={() => {
                   const marks = a.max_marks ? window.prompt(`Marks out of ${a.max_marks}:`, r.submission?.marks ?? "") : "";
                   if (marks === null) return;
                   const feedback = window.prompt("Feedback (optional):", r.submission?.feedback ?? "") ?? "";
@@ -263,18 +263,18 @@ export function TeacherAssignmentsPage() {
               <PremiumCard key={a.id} className="p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <button type="button" className="min-w-0 flex-1 text-left" onClick={() => setOpen(open === a.id ? null : a.id)}>
-                    <p className="truncate text-[13px] font-semibold">{a.title}</p>
-                    <p className="text-[11.5px] text-muted-foreground">{[a.class_level_name, a.section_name, a.subject_name].filter(Boolean).join(" · ")}{a.due_at ? ` · due ${formatDateTime(a.due_at)}` : ""} · {a.submissions_count} submitted</p>
+                    <p className="truncate text-[0.8125rem] font-semibold">{a.title}</p>
+                    <p className="text-[0.71875rem] text-muted-foreground">{[a.class_level_name, a.section_name, a.subject_name].filter(Boolean).join(" · ")}{a.due_at ? ` · due ${formatDateTime(a.due_at)}` : ""} · {a.submissions_count} submitted</p>
                   </button>
-                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium capitalize">{a.status}</span>
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-[0.6875rem] font-medium capitalize">{a.status}</span>
                   {a.status === "draft" && (<>
-                    <Button size="sm" className="h-7 gap-1 text-[11.5px]" onClick={() => publish.mutate(a.id, { onSuccess: () => toast.success("Published to the class."), onError: fail })}><Send className="h-3.5 w-3.5" /> Publish</Button>
+                    <Button size="sm" className="h-7 gap-1 text-[0.71875rem]" onClick={() => publish.mutate(a.id, { onSuccess: () => toast.success("Published to the class."), onError: fail })}><Send className="h-3.5 w-3.5" /> Publish</Button>
                     <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-rose-600" onClick={() => window.confirm("Delete this draft?") && remove.mutate(a.id, { onError: fail })}><Trash2 className="h-3.5 w-3.5" /></Button>
                   </>)}
-                  {a.status === "published" && <Button size="sm" variant="outline" className="h-7 text-[11.5px]" onClick={() => window.confirm("Close it? No more submissions will be accepted.") && close.mutate(a.id, { onError: fail })}>Close</Button>}
+                  {a.status === "published" && <Button size="sm" variant="outline" className="h-7 text-[0.71875rem]" onClick={() => window.confirm("Close it? No more submissions will be accepted.") && close.mutate(a.id, { onError: fail })}>Close</Button>}
                 </div>
                 {open === a.id && (
-                  <div className="mt-3 space-y-2 text-[12.5px]">
+                  <div className="mt-3 space-y-2 text-[0.78125rem]">
                     {a.instructions && <p className="whitespace-pre-line">{a.instructions}</p>}
                     <div className="flex flex-wrap gap-1.5">{a.attachments.map((x) => <FileChip key={x.id} file={x} />)}</div>
                     {a.status !== "draft" && <Submissions a={a} />}
@@ -325,7 +325,7 @@ export function TeacherMaterialsPage() {
           <input value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} placeholder="Link (optional)" className={inputCls} />
         </div>
         <div className="flex items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[12px] text-muted-foreground">
+          <label className="inline-flex cursor-pointer items-center gap-1.5 text-[0.75rem] text-muted-foreground">
             <Upload className="h-3.5 w-3.5" /> {file ? file.original_name : "Attach file"}
             <input type="file" className="hidden" onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ""; if (x) uploadFile(x).then(setFile).catch(fail); }} />
           </label>
@@ -338,11 +338,11 @@ export function TeacherMaterialsPage() {
             {rows.map((m) => (
               <PremiumCard key={m.id} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold">{m.title}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{[m.class_level_name, m.section_name, m.subject_name].filter(Boolean).join(" · ")}</p>
+                  <p className="truncate text-[0.8125rem] font-semibold">{m.title}</p>
+                  <p className="text-[0.71875rem] text-muted-foreground">{[m.class_level_name, m.section_name, m.subject_name].filter(Boolean).join(" · ")}</p>
                 </div>
                 {m.file && <FileChip file={m.file} />}
-                {m.url && <a href={m.url} target="_blank" rel="noreferrer" className="text-[12px] text-primary hover:underline">Link</a>}
+                {m.url && <a href={m.url} target="_blank" rel="noreferrer" className="text-[0.75rem] text-primary hover:underline">Link</a>}
                 <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-rose-600" onClick={() => window.confirm("Remove this material?") && remove.mutate(m.id, { onError: fail })}><Trash2 className="h-3.5 w-3.5" /></Button>
               </PremiumCard>
             ))}
@@ -380,7 +380,7 @@ export function TeacherLessonPlansPage() {
           <input value={f.topic} onChange={(e) => setF({ ...f, topic: e.target.value })} placeholder="Topic" className={inputCls} />
         </div>
         <textarea value={f.objectives} onChange={(e) => setF({ ...f, objectives: e.target.value })} rows={3} placeholder="Objectives (one per line)"
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[12.5px]" />
+          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[0.78125rem]" />
         <input value={f.homework} onChange={(e) => setF({ ...f, homework: e.target.value })} placeholder="Homework (optional)" className={inputCls} />
         <Button size="sm" className="h-8" disabled={save.isPending} onClick={add}>Save Draft</Button>
       </PremiumCard>
@@ -391,17 +391,17 @@ export function TeacherLessonPlansPage() {
               <PremiumCard key={p.id} className="p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-semibold">{p.topic}</p>
-                    <p className="text-[11.5px] text-muted-foreground">Week of {p.week_start} · {p.class_level_name} · {p.subject_name}</p>
+                    <p className="truncate text-[0.8125rem] font-semibold">{p.topic}</p>
+                    <p className="text-[0.71875rem] text-muted-foreground">Week of {p.week_start} · {p.class_level_name} · {p.subject_name}</p>
                   </div>
-                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium capitalize">{p.status.replace("_", " ")}</span>
+                  <span className="rounded-full bg-muted px-2.5 py-0.5 text-[0.6875rem] font-medium capitalize">{p.status.replace("_", " ")}</span>
                   {(p.status === "draft" || p.status === "changes_requested") && (
-                    <Button size="sm" className="h-7 text-[11.5px]" onClick={() => submit.mutate(p.id, { onSuccess: () => toast.success("Submitted for review."), onError: fail })}>Submit</Button>
+                    <Button size="sm" className="h-7 text-[0.71875rem]" onClick={() => submit.mutate(p.id, { onSuccess: () => toast.success("Submitted for review."), onError: fail })}>Submit</Button>
                   )}
                   {p.status === "draft" && <Button size="sm" variant="ghost" className="h-7 w-7 p-0 text-rose-600" onClick={() => window.confirm("Delete this draft?") && remove.mutate(p.id, { onError: fail })}><Trash2 className="h-3.5 w-3.5" /></Button>}
                 </div>
-                {p.objectives.length > 0 && <ul className="mt-2 list-disc pl-5 text-[12px] text-muted-foreground">{p.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>}
-                {p.review_note && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-[12px] text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Reviewer: {p.review_note}</p>}
+                {p.objectives.length > 0 && <ul className="mt-2 list-disc pl-5 text-[0.75rem] text-muted-foreground">{p.objectives.map((o, i) => <li key={i}>{o}</li>)}</ul>}
+                {p.review_note && <p className="mt-2 rounded-lg bg-amber-50 p-2 text-[0.75rem] text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">Reviewer: {p.review_note}</p>}
               </PremiumCard>
             ))}
           </div>
@@ -421,10 +421,10 @@ function PayAndAttendance() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <PremiumCard className="p-5">
-        <p className="mb-3 text-[14px] font-semibold">My Payslips</p>
+        <p className="mb-3 text-[0.875rem] font-semibold">My Payslips</p>
         <Loaded query={slips} empty={(d) => (d.length === 0 ? "No payslips yet" : false)}>
           {(rows) => (
-            <div className="space-y-1.5 text-[12.5px]">
+            <div className="space-y-1.5 text-[0.78125rem]">
               {rows.map((p) => (
                 <div key={String(p.id)} className="flex justify-between rounded-lg border border-border/60 p-2.5">
                   <span>{String(p.month)}</span><span className="font-semibold">{money(Number(p.net))}</span>
@@ -435,10 +435,10 @@ function PayAndAttendance() {
         </Loaded>
       </PremiumCard>
       <PremiumCard className="p-5">
-        <p className="mb-3 text-[14px] font-semibold">My Attendance</p>
+        <p className="mb-3 text-[0.875rem] font-semibold">My Attendance</p>
         <Loaded query={att}>
           {(s) => (
-            <div className="grid grid-cols-3 gap-2 text-center text-[12px]">
+            <div className="grid grid-cols-3 gap-2 text-center text-[0.75rem]">
               {(["present", "absent", "late", "leave", "half_day", "total"] as const).map((k) => (
                 <div key={k} className="rounded-lg border border-border/60 p-2"><p className="text-lg font-bold">{s[k] ?? 0}</p><p className="capitalize text-muted-foreground">{k.replace("_", " ")}</p></div>
               ))}

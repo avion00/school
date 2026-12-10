@@ -19,9 +19,9 @@ import { getStaffFacts } from "@/services/teacherService";
 import { asSystem } from "@/services/platform/accessPolicy";
 import { getMockSession, identityById, membershipFor, platformUserOf } from "@/services/platform/authSession";
 import { platformAudit } from "@/services/platform/platformAudit";
-import { addSchool, findSchool, nextPlatformId, notifyPlatform, platformState, requireSchool, saveSchool, schools } from "@/services/platform/platformStore";
-import { openSupport, requestSupport, supportSessions } from "@/services/platform/supportService";
-import type { ModuleKey, Plan, School, SupportMode } from "@/types/tenancy";
+import { addSchool, findSchool, nextPlatformId, notifyPlatform, platformState, removeSchool, requireSchool, saveSchool, schools } from "@/services/platform/platformStore";
+import { currentSupport, manageSchool, openSupport, requestSupport, supportSessions } from "@/services/platform/supportService";
+import type { ModuleKey, Plan, School, SchoolLimits, SchoolStatus, SupportMode } from "@/types/tenancy";
 
 export interface SchoolRow extends School {
   planName: string;
@@ -184,6 +184,92 @@ export function setSchoolStatus(schoolId: string, status: "active" | "suspended"
   return next;
 }
 
+/** What the Super Admin can change about a school. */
+export interface SchoolEdit {
+  name: string;
+  shortName: string;
+  slug: string;
+  code: string;
+  planId: string;
+  status: SchoolStatus;
+  modules: ModuleKey[];
+  limits: SchoolLimits;
+  /** yyyy-mm-dd, trial schools only. */
+  trialEndsAt: string;
+  timezone: string;
+}
+
+export const schoolToEdit = (s: School): SchoolEdit => ({
+  name: s.name, shortName: s.shortName, slug: s.slug, code: s.code, planId: s.planId, status: s.status,
+  modules: [...s.enabledModules], limits: { ...s.limits }, trialEndsAt: s.trialEndsAt ?? "", timezone: s.timezone,
+});
+
+export function validateSchoolEdit(id: string, input: SchoolEdit): Partial<Record<keyof SchoolEdit | "limits", string>> {
+  const errors: Partial<Record<keyof SchoolEdit | "limits", string>> = {};
+  const others = schools().filter((s) => s.id !== id);
+  if (input.name.trim().length < 3) errors.name = "Enter the school's name.";
+  if (!input.shortName.trim()) errors.shortName = "Enter a short name.";
+  if (!SLUG_PATTERN.test(input.slug)) errors.slug = "Use 2–30 small letters, digits or hyphens, starting with a letter.";
+  else if (input.slug === platformState().settings.platformSubdomain || input.slug === "www" || others.some((s) => s.slug === input.slug)) errors.slug = "That web address is taken.";
+  if (!CODE_PATTERN.test(input.code)) errors.code = "Use 3–8 capital letters or digits.";
+  else if (others.some((s) => s.code === input.code)) errors.code = "Another school has that code.";
+  if (!platformState().plans.some((p) => p.id === input.planId)) errors.planId = "Choose a plan.";
+  if (!input.modules.length) errors.modules = "Switch on at least one module.";
+  if (Object.values(input.limits).some((n) => !Number.isFinite(n) || n < 0)) errors.limits = "Limits must be whole numbers, 0 or more.";
+  if (input.status === "trial" && !/^\d{4}-\d{2}-\d{2}$/.test(input.trialEndsAt)) errors.trialEndsAt = "Choose when the trial ends.";
+  if (!input.timezone.trim()) errors.timezone = "Enter a time zone.";
+  return errors;
+}
+
+export function updateSchool(id: string, input: SchoolEdit): School {
+  const by = actor("platform.schools.edit");
+  const school = requireSchool(id);
+  const problem = Object.values(validateSchoolEdit(id, input))[0];
+  if (problem) throw new ServiceError(problem);
+  const plan = platformState().plans.find((p) => p.id === input.planId)!;
+  const next: School = {
+    ...school,
+    name: input.name.trim(),
+    shortName: input.shortName.trim(),
+    slug: input.slug,
+    code: input.code,
+    planId: plan.id,
+    status: input.status,
+    enabledModules: [...new Set<ModuleKey>(["dashboard", "users", "settings", ...input.modules])],
+    // A new plan brings its feature set; limits are whatever was typed.
+    excludedFeatures: plan.id === school.planId ? school.excludedFeatures : [...plan.excludedFeatures],
+    limits: { ...input.limits },
+    timezone: input.timezone.trim(),
+    trialEndsAt: input.status === "trial" ? input.trialEndsAt : undefined,
+  };
+  saveSchool(next);
+  const changed = (Object.keys(input) as (keyof SchoolEdit)[]).filter((k) => JSON.stringify(input[k]) !== JSON.stringify(schoolToEdit(school)[k]));
+  platformAudit.record({ actor: by, action: "school-updated", item: `${next.name} updated${changed.length ? `: ${changed.join(", ")}` : ""}`, targets: [id] });
+  if (school.status !== next.status) notifyPlatform({ at: new Date().toISOString(), type: "school-status", title: `${next.name} is now ${next.status}`, detail: `By ${by.name}`, schoolId: id });
+  return next;
+}
+
+/** Closes a school (sign-in off, data kept), or opens it again. */
+export function setArchived(id: string, archived: boolean): School {
+  const by = actor("platform.schools.delete");
+  const school = requireSchool(id);
+  const next: School = { ...school, status: archived ? "archived" : school.trialEndsAt && school.trialEndsAt >= ACCESS_TODAY ? "trial" : "active" };
+  saveSchool(next);
+  const word = archived ? "archived" : "restored";
+  platformAudit.record({ actor: by, action: `school-${word}`, item: `${school.name} ${word}`, targets: [id] });
+  notifyPlatform({ at: new Date().toISOString(), type: "school-status", title: `${school.name} ${word}`, detail: `By ${by.name}`, schoolId: id });
+  return next;
+}
+
+/** Deletes a school and all of its data, for good. */
+export function deleteSchool(id: string) {
+  const by = actor("platform.schools.delete");
+  const school = requireSchool(id);
+  if (getMockSession()?.supportSessionId && currentSupport()?.schoolId === id) throw new ServiceError("Leave the school before deleting it.");
+  removeSchool(id);
+  platformAudit.record({ actor: by, action: "school-deleted", item: `School deleted: ${school.name} (${school.code})`, targets: [id] });
+}
+
 export interface SchoolDetail extends SchoolRow {
   plan: Plan | null;
   address: string;
@@ -206,6 +292,12 @@ export const platformService = {
   createSchool: async (input: NewSchoolInput) => createSchool(input),
   suspend: async (id: string) => setSchoolStatus(id, "suspended"),
   reactivate: async (id: string) => setSchoolStatus(id, "active"),
+  update: async ({ id, input }: { id: string; input: SchoolEdit }) => updateSchool(id, input),
+  archive: async (id: string) => setArchived(id, true),
+  restore: async (id: string) => setArchived(id, false),
+  remove: async (id: string) => deleteSchool(id),
+  /** Super Admin: straight into the school with full control. */
+  manage: async (id: string) => manageSchool(id),
   /** Starts a session; goes in at once when it doesn't need approval. */
   openAsSupport: async (schoolId: string, mode: SupportMode, reason: string) => {
     const session = requestSupport(schoolId, mode, reason);

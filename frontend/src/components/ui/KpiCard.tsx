@@ -168,7 +168,7 @@ export function KpiCard({
   );
 
   return (
-    <Card variant={highlighted ? "highlighted" : "default"} interactive className={cn("h-full", TONE_CLASS[tone], className)}>
+    <Card variant={highlighted ? "highlighted" : "default"} className={cn("h-full", TONE_CLASS[tone], className)}>
       {link && <Link to={link.to} aria-label={link.label} className="absolute inset-0 z-10 rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary" />}
       {tile ? (
         // Student pages: icon tile on the left, label / value / footer stacked beside it.

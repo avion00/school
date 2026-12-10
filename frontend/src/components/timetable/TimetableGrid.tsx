@@ -21,6 +21,10 @@ export interface TimetableGridRow {
   ariaLabel: string;
   /** Today's row (class / teacher views) — highlighted. */
   current?: boolean;
+  /** Before the label (an avatar). */
+  leading?: ReactNode;
+  /** Greyed row (a teacher on leave). */
+  muted?: boolean;
 }
 
 export interface TimetableNow {
@@ -84,6 +88,10 @@ export interface TimetableGridProps {
   showRowHeaderLabel?: boolean;
   /** A short label on a lesson block ("Practical"). */
   lessonTag?: (lesson: LessonView) => string | undefined;
+  /** Native hover tooltip on every cell (its full description). */
+  tooltips?: boolean;
+  /** Scroll to, focus and pulse this cell; a new `key` repeats it. */
+  focusCell?: { rowId: string; slotId: string; key: number } | null;
   className?: string;
 }
 
@@ -134,6 +142,8 @@ export function TimetableGrid({
   closedRowLabel,
   lessonTag,
   showRowHeaderLabel,
+  tooltips = false,
+  focusCell,
   className,
 }: TimetableGridProps) {
   const dnd = useTimetableDnd();
@@ -219,6 +229,33 @@ export function TimetableGrid({
     }
   };
 
+  /* Focus + pulse a cell (e.g. a conflict picked from a list). */
+  const [pulse, setPulse] = useState<string | null>(null);
+  useEffect(() => {
+    if (!focusCell) return;
+    const r = rows.findIndex((x) => x.id === focusCell.rowId);
+    if (r < 0) return;
+    if (windowed && scrollRef.current) scrollRef.current.scrollTop = Math.max(0, r * ROW_PX[density] - scrollRef.current.clientHeight / 2);
+    const k = cellId(focusCell.rowId, focusCell.slotId);
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const el = cellEls.current.get(k);
+        el?.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+        el?.focus({ preventScroll: true });
+        const c = classCols.findIndex((x) => x.id === focusCell.slotId);
+        if (c >= 0) setFocus({ r, c });
+        setPulse(k);
+      });
+    });
+    const done = window.setTimeout(() => setPulse(null), 3200);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.clearTimeout(done);
+    };
+    // Runs once per request (`key`); rows/columns are read at that moment.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusCell?.key]);
+
   const visible = rows.slice(win.start, win.end);
 
   return (
@@ -286,20 +323,25 @@ export function TimetableGrid({
                   if (el) rowEls.current.set(row.id, el);
                   else rowEls.current.delete(row.id);
                 }}
-                className={cn("grid", ruled ? "gap-0 border-t border-border/60" : "gap-1 pb-1", tight ? "h-[2.25rem]" : ROW_CLASS[density])}
+                className={cn("grid", ruled ? "gap-0 border-t border-border/60" : "gap-1 pb-1", tight ? "h-[2.25rem]" : ROW_CLASS[density], row.muted && "[&>[role=gridcell]]:opacity-45")}
                 style={{ gridTemplateColumns: template }}
               >
                 <div
                   role="rowheader"
                   aria-label={row.ariaLabel}
                   className={cn(
-                    "sticky left-0 z-10 flex min-w-0 flex-col justify-center rounded-control bg-surface px-2",
+                    "sticky left-0 z-10 flex min-w-0 justify-center rounded-control bg-surface px-2",
+                    row.leading ? "flex-row items-center gap-2.5" : "flex-col",
                     ruled && "rounded-none",
                     row.current && "bg-primary-soft text-primary",
+                    row.muted && "bg-surface-muted",
                   )}
                 >
-                  <span className={cn("truncate text-sm font-semibold", row.current ? "text-primary" : "text-fg")}>{row.label}</span>
-                  {row.sub && !tight && <span className="truncate text-2xs text-fg-muted">{row.sub}</span>}
+                  {row.leading}
+                  <span className={cn("flex min-w-0 flex-col", row.leading && "flex-1")}>
+                    <span className={cn("truncate text-sm font-semibold", row.current ? "text-primary" : row.muted ? "text-fg-muted" : "text-fg")}>{row.label}</span>
+                    {row.sub && !tight && <span className="truncate text-2xs text-fg-muted">{row.sub}</span>}
+                  </span>
                 </div>
                 {closedRowLabel?.(row.id) && columns.every((s) => s.type !== "class" || !isOpen(row.id, s.id)) ? (
                   <div role="gridcell" aria-colspan={columns.length} className="relative flex items-center justify-center overflow-hidden bg-danger-soft/60" style={{ gridColumn: `span ${columns.length}` }}>
@@ -343,6 +385,8 @@ export function TimetableGrid({
                       pending={lesson && pending ? pending(lesson) : false}
                       emptyText={emptyText}
                       tag={lesson && lessonTag ? lessonTag(lesson) : undefined}
+                      tooltip={tooltips}
+                      pulse={pulse === cellId(row.id, slot.id)}
                     />
                   );
                 })}
@@ -385,6 +429,8 @@ interface GridCellProps {
   pending?: boolean;
   emptyText?: string;
   tag?: string;
+  tooltip?: boolean;
+  pulse?: boolean;
 }
 
 const GridCell = memo(function GridCell(p: GridCellProps) {
@@ -405,9 +451,11 @@ const GridCell = memo(function GridCell(p: GridCellProps) {
     <div
       ref={p.register}
       {...common}
+      title={p.tooltip && p.lesson ? `${p.lesson.section.short} · ${describeLesson(p.lesson)} · ${formatTime(p.slot.start)}–${formatTime(p.slot.end)}` : undefined}
       className={cn(common.className, p.lesson && p.onLessonClick && "cursor-pointer")}
       onClick={(e) => p.lesson && p.onLessonClick?.(p.lesson, e.currentTarget)}
     >
+      {p.pulse && <span aria-hidden className="pointer-events-none absolute -inset-0.5 z-10 rounded-control ring-2 ring-danger animate-[pulse_0.8s_ease-in-out_4] motion-reduce:animate-none" />}
       {p.lesson ? (
         <LessonBlock lesson={p.lesson} density={p.density} secondary={p.secondary} showRoom={p.showRoom} detail={p.detail} layout={p.layout} pending={p.pending} tag={p.tag} className="transition-shadow duration-fast group-hover:shadow-card" />
       ) : p.freeStyle === "hatched" ? (

@@ -32,9 +32,9 @@ function InfoCard({ icon: Icon, label, value, sub }: {
           <Icon className="h-4 w-4 text-muted-foreground" />
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">{label}</p>
-          <p className="text-[14px] font-semibold text-foreground">{value}</p>
-          {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+          <p className="text-[0.6875rem] text-muted-foreground">{label}</p>
+          <p className="text-[0.875rem] font-semibold text-foreground">{value}</p>
+          {sub && <p className="text-[0.625rem] text-muted-foreground">{sub}</p>}
         </div>
       </div>
     </PremiumCard>
@@ -74,7 +74,7 @@ export function ClassRoutineDetailsPage() {
   return (
     <div className="space-y-6 pb-12">
       {/* back */}
-      <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[12px]"
+      <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
         onClick={() => navigate("/class-routine")}>
         <ArrowLeft className="h-3.5 w-3.5" />All Routines
       </Button>
@@ -90,14 +90,14 @@ export function ClassRoutineDetailsPage() {
               <CalendarDays className="h-7 w-7 text-white" />
             </div>
             <div>
-              <p className="text-[11px] font-mono text-white/70">{entry.routineId}</p>
+              <p className="text-[0.6875rem] font-mono text-white/70">{entry.routineId}</p>
               <h1 className="text-xl font-bold">{entry.subject}</h1>
               <div className="mt-1 flex flex-wrap items-center gap-1.5">
                 <ClassRoutineStatusBadge status={entry.status} />
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">{entry.shift} Shift</span>
-                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-semibold">{entry.day}</span>
+                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold">{entry.shift} Shift</span>
+                <span className="rounded-full bg-white/20 px-2 py-0.5 text-[0.625rem] font-semibold">{entry.day}</span>
                 {hasConflict && (
-                  <span className="flex items-center gap-1 rounded-full bg-rose-500/80 px-2 py-0.5 text-[10px] font-semibold text-white">
+                  <span className="flex items-center gap-1 rounded-full bg-rose-500/80 px-2 py-0.5 text-[0.625rem] font-semibold text-white">
                     <AlertTriangle className="h-3 w-3" />Conflict
                   </span>
                 )}
@@ -105,11 +105,11 @@ export function ClassRoutineDetailsPage() {
             </div>
           </div>
           <div className="flex shrink-0 gap-2">
-            <Button size="sm" variant="secondary" className="h-8 gap-1.5 text-[11px]"
+            <Button size="sm" variant="secondary" className="h-8 gap-1.5 text-[0.6875rem]"
               onClick={() => navigate("/class-routine/print")}>
               <Printer className="h-3 w-3" />Print
             </Button>
-            <Button size="sm" variant="secondary" className="h-8 gap-1.5 text-[11px]"
+            <Button size="sm" variant="secondary" className="h-8 gap-1.5 text-[0.6875rem]"
               onClick={() => navigate(`/class-routine/${entry.id}/edit`)}>
               <Edit className="h-3 w-3" />Edit
             </Button>
@@ -124,8 +124,8 @@ export function ClassRoutineDetailsPage() {
             { l: "Academic Year",v: entry.academicYear },
           ].map(({ l, v }) => (
             <div key={l} className="flex flex-col">
-              <span className="text-[10px] text-white/60 uppercase tracking-wide">{l}</span>
-              <span className="text-[13px] font-semibold text-white">{v}</span>
+              <span className="text-[0.625rem] text-white/60 uppercase tracking-wide">{l}</span>
+              <span className="text-[0.8125rem] font-semibold text-white">{v}</span>
             </div>
           ))}
         </div>
@@ -136,8 +136,8 @@ export function ClassRoutineDetailsPage() {
         <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950/30">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
           <div>
-            <p className="text-[13px] font-semibold text-rose-700 dark:text-rose-400">Schedule Conflict</p>
-            <p className="text-[12px] text-rose-600 dark:text-rose-500">
+            <p className="text-[0.8125rem] font-semibold text-rose-700 dark:text-rose-400">Schedule Conflict</p>
+            <p className="text-[0.75rem] text-rose-600 dark:text-rose-500">
               {entry.teacher} is assigned to another class at the same time on {entry.day}. Review and resolve to avoid timetable clashes.
             </p>
           </div>
@@ -159,11 +159,11 @@ export function ClassRoutineDetailsPage() {
       {/* same class + day schedule */}
       <DetailCard icon={CalendarDays} title={`Full ${entry.day} Schedule — ${entry.className} Section ${entry.section}`}>
         {sameClassDay.length === 0 ? (
-          <p className="text-[12px] text-muted-foreground">No other periods found for this day.</p>
+          <p className="text-[0.75rem] text-muted-foreground">No other periods found for this day.</p>
         ) : (
           <div className="space-y-1.5">
             {sameClassDay.map((r) => (
-              <div key={r.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-[12px] transition-colors hover:bg-muted/30 ${r.id === entry.id ? "border-primary/40 bg-primary/5" : "border-neutral-200/80 dark:border-neutral-800"}`}>
+              <div key={r.id} className={`flex items-center gap-3 rounded-lg border px-3 py-2 text-[0.75rem] transition-colors hover:bg-muted/30 ${r.id === entry.id ? "border-primary/40 bg-primary/5" : "border-neutral-200/80 dark:border-neutral-800"}`}>
                 <span className="w-6 text-center font-bold text-muted-foreground">P{r.periodNo}</span>
                 <span className="w-32 shrink-0 text-muted-foreground">{formatTimeRange(r.startTime, r.endTime, { pad: false })}</span>
                 <span className="font-medium text-foreground">{r.subject}</span>
@@ -174,7 +174,7 @@ export function ClassRoutineDetailsPage() {
           </div>
         )}
         {entry.notes && (
-          <p className="mt-3 text-[11px] text-muted-foreground border-t border-neutral-200/80 pt-2 dark:border-neutral-800">
+          <p className="mt-3 text-[0.6875rem] text-muted-foreground border-t border-neutral-200/80 pt-2 dark:border-neutral-800">
             Notes: {entry.notes}
           </p>
         )}

@@ -88,8 +88,9 @@ import type {
   ValidatedUserRow,
 } from "@/types/access";
 import { schoolName } from "@/services/branding";
+import { classOptions } from "@/services/academicsStore";
 
-const DELAY = [300, 600] as const;
+const DELAY = [0, 0] as const;
 const read = <T>(build: () => T, empty: T) =>
   mockRequest(
     () => {
@@ -118,7 +119,6 @@ const plural = (n: number, word: string) => `${n} ${n === 1 ? word : `${word}s`}
 
 /* ── Users ────────────────────────────────────────────────────────────── */
 
-const classOptions = () => Array.from({ length: 10 }, (_, i) => ({ value: `c${i + 1}`, label: `Class ${i + 1}` }));
 
 /** Every row that passes the filters, tab aside. */
 function filtered(q: Omit<UserListQuery, "tab">): UserRow[] {

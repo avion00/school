@@ -122,11 +122,11 @@ export function Stepper({
           const Tag = clickable ? "button" : "div";
           return (
             <Fragment key={step.id}>
-              <li className="flex shrink-0 items-center" aria-current={state === "current" ? "step" : undefined}>
+              <li className="flex min-w-0 items-center" title={step.label} aria-current={state === "current" ? "step" : undefined}>
                 <Tag
                   {...(clickable ? { type: "button" as const, onClick: () => onStepClick?.(i) } : {})}
                   className={cn(
-                    "flex items-center gap-3 rounded-pill",
+                    "flex min-w-0 items-center gap-3 rounded-pill",
                     clickable && "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
                   )}
                 >
@@ -141,14 +141,14 @@ export function Stepper({
                   >
                     {state === "complete" ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
                   </span>
-                  <span className={cn("whitespace-nowrap font-medium", size === "lg" ? "text-base" : "text-body", state === "upcoming" ? "text-fg-muted" : "text-fg")}>
+                  <span className={cn("truncate font-medium", size === "lg" ? "text-base" : "text-body", state === "upcoming" ? "text-fg-muted" : "text-fg")}>
                     {step.label}
                     <span className="sr-only"> ({state === "complete" ? "completed" : state === "current" ? "current step" : "not started"})</span>
                   </span>
                 </Tag>
               </li>
               {i < steps.length - 1 && (
-                <li aria-hidden className="relative mx-3 h-0.5 min-w-6 flex-1 overflow-hidden rounded-pill bg-border lg:mx-5">
+                <li aria-hidden className="relative mx-2 h-0.5 min-w-4 flex-1 overflow-hidden rounded-pill bg-border xl:mx-3 2xl:mx-5">
                   <motion.span
                     className="absolute inset-0 origin-left bg-primary"
                     initial={false}

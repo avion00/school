@@ -8,6 +8,7 @@ import { tenantState } from "@/lib/tenancy/tenantStore";
 import { seedProfile } from "@/mocks/schools";
 import { createMockStudents } from "@/mocks/students";
 import { getRosterFacts } from "@/services/attendanceService";
+import { parentNamesOf, primaryGuardianFact } from "@/services/parentsStore";
 import type { StudentProfile } from "@/types/student";
 
 export interface DirectoryStudent {
@@ -27,7 +28,7 @@ export interface DirectoryStudent {
   fatherName: string;
   motherName: string;
   guardianName: string;
-  guardianRelation: "Father" | "Mother";
+  guardianRelation: "Father" | "Mother" | "Guardian";
   guardianPhone: string;
   address: string;
   admissionDate: string;
@@ -81,7 +82,9 @@ export function getStudentDirectory(today: string): DirectoryStudent[] {
     const h = hashSeed(`family-${s.id}`);
     const surname = s.name.split(" ").slice(-1)[0];
     const other = (list: readonly string[]) => `${list[h % list.length]} ${surname}`;
-    const parent = (relation: "father" | "mother") => p?.guardians.find((g) => g.relation === relation)?.name;
+    // Parent details come from the parents store (one source for every module).
+    const names = parentNamesOf(s.id);
+    const primary = primaryGuardianFact(s.id);
     const joined = recent.has(s.id) ? `${year}-${two(8 + (h % 3))}-${two(1 + (h % 27))}` : `${year - (h % Math.max(1, Math.min(sec.grade, 5)))}-04-${two(1 + (h % 20))}`;
     return {
       id: s.id,
@@ -96,11 +99,12 @@ export function getStudentDirectory(today: string): DirectoryStudent[] {
       section: sec.section,
       gender: s.gender,
       dateOfBirth: birthDateOf(s.id, sec.grade, `${year}-04-01`),
-      fatherName: parent("father") ?? (s.guardianRelation === "Father" ? s.guardianName : other(seedProfile().fatherNames)),
-      motherName: parent("mother") ?? (s.guardianRelation === "Mother" ? s.guardianName : other(seedProfile().motherNames)),
-      guardianName: s.guardianName,
-      guardianRelation: s.guardianRelation,
-      guardianPhone: s.guardianPhone,
+      // A parent who isn't on record still has a name on certificates (derived, as before).
+      fatherName: names.father ?? other(seedProfile().fatherNames),
+      motherName: names.mother ?? other(seedProfile().motherNames),
+      guardianName: primary?.name ?? s.guardianName,
+      guardianRelation: primary?.relation ?? s.guardianRelation,
+      guardianPhone: primary?.phone ?? s.guardianPhone,
       address: p?.currentAddress || `${ADDRESSES[h % ADDRESSES.length]}, Nepal`,
       admissionDate: p?.admissionDate ?? joined,
       photoUrl: s.photoUrl,

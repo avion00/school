@@ -79,15 +79,15 @@ export function MessageSettingsPanel() {
         <ToggleRow label="Enable file sharing" sublabel="Allow images, documents, and other attachments" checked={settings.enableFileSharing} onChange={(v) => set("enableFileSharing", v)} />
         <div className="grid grid-cols-1 gap-4 pt-3 sm:grid-cols-2">
           <SettingsField label="Max file size (MB)">
-            <input type="number" min={1} value={settings.maxFileSizeMb} onChange={(e) => set("maxFileSizeMb", Number(e.target.value))} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
+            <input type="number" min={1} value={settings.maxFileSizeMb} onChange={(e) => set("maxFileSizeMb", Number(e.target.value))} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
           </SettingsField>
           <SettingsField label="Message retention (days)">
-            <input type="number" min={1} value={settings.retentionDays} onChange={(e) => set("retentionDays", Number(e.target.value))} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
+            <input type="number" min={1} value={settings.retentionDays} onChange={(e) => set("retentionDays", Number(e.target.value))} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
           </SettingsField>
         </div>
         <div className="pt-3">
           <SettingsField label="Allowed file types" hint="Comma-separated extensions">
-            <input value={settings.allowedFileTypes} onChange={(e) => set("allowedFileTypes", e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
+            <input value={settings.allowedFileTypes} onChange={(e) => set("allowedFileTypes", e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
           </SettingsField>
         </div>
       </SettingsSection>
@@ -99,7 +99,7 @@ export function MessageSettingsPanel() {
         <ToggleRow label="Enable moderation" sublabel="Flagged and reported messages appear in the Moderation queue" checked={settings.enableModeration} onChange={(v) => set("enableModeration", v)} />
         <div className="pt-3">
           <SettingsField label="Blocked keywords" hint="Comma-separated words that auto-flag a message for review">
-            <input value={settings.blockedKeywords} onChange={(e) => set("blockedKeywords", e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[13px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
+            <input value={settings.blockedKeywords} onChange={(e) => set("blockedKeywords", e.target.value)} className="h-9 w-full rounded-xl border border-input bg-background px-3 text-[0.8125rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
           </SettingsField>
         </div>
       </SettingsSection>

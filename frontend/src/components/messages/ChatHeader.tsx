@@ -64,8 +64,8 @@ export function ChatHeader({
           )}
         </div>
         <div className="min-w-0">
-          <p className="truncate text-[14px] font-semibold text-foreground">{conversation.title}</p>
-          <p className="truncate text-[11.5px] text-muted-foreground">{subtitle}</p>
+          <p className="truncate text-[0.875rem] font-semibold text-foreground">{conversation.title}</p>
+          <p className="truncate text-[0.71875rem] text-muted-foreground">{subtitle}</p>
         </div>
       </button>
 

@@ -20,7 +20,7 @@ export function PageSection({ title, icon: Icon, action, children, className }: 
     <div className={className}>
       {title && (
         <div className="mb-2.5 flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.09em] text-muted-foreground/70">
+          <h2 className="flex items-center gap-1.5 text-[0.6875rem] font-semibold uppercase tracking-[0.09em] text-muted-foreground/70">
             {Icon && <Icon className="h-3.5 w-3.5" />}
             {title}
           </h2>

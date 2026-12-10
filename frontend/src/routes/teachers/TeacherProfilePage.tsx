@@ -15,7 +15,7 @@ import { PersonHeroCard } from "@/components/ui/PersonHeroCard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { useTeacher } from "@/hooks/teachers/useTeachers";
 import { useUrlState } from "@/hooks/useUrlState";
-import { lazyNamed } from "@/lib/lazyRoute";
+import { lazyNamed, preload } from "@/lib/lazyRoute";
 import { panelSwap } from "@/lib/motion";
 import { departmentName } from "@/lib/teachers";
 import { RecordHistory } from "@/components/audit/RecordHistory";
@@ -29,6 +29,8 @@ const ProfileAttendanceTab = lazyNamed(tabs, "ProfileAttendanceTab");
 const ProfilePerformanceTab = lazyNamed(tabs, "ProfilePerformanceTab");
 const ProfileLeaveTab = lazyNamed(tabs, "ProfileLeaveTab");
 const ProfileDocumentsTab = lazyNamed(tabs, "ProfileDocumentsTab");
+// Fetched alongside the page (one tab per chunk covers the rest).
+[ProfileOverviewTab, ProfileClassesTab].forEach(preload);
 
 const TABS = [
   { value: "overview" as const, label: "Overview", icon: LayoutGrid },

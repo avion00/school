@@ -64,7 +64,8 @@ describe("exam store", () => {
     expect(exam?.status).toMatch(/planned|in-preparation/);
     const rows = await examService.getSetupRows(exam?.id ?? "");
     expect(rows.map((r) => r.classId)).toEqual(["c9", "c10"]);
-    expect(rows[0].papers.total).toBe(6);
+    // The six written subjects plus Optional Math, which the Class 9 curriculum adds.
+    expect(rows[0].papers.total).toBe(7);
     const list = await examService.getExams({ tab: "terminal" });
     expect(list.some((e) => e.exam.name === "Pre-board Test")).toBe(true);
   });

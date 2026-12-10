@@ -42,7 +42,7 @@ export function KPITrendCard({
     <TiltCard className="h-full">
       <PremiumCard hoverable className={cn("group flex h-full flex-col p-4", className)}>
         <div className="flex items-start justify-between gap-2">
-          <p className="text-[13px] font-medium text-muted-foreground">{label}</p>
+          <p className="text-[0.8125rem] font-medium text-muted-foreground">{label}</p>
           <span
             className={cn(
               "flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-transform duration-300 group-hover:scale-110",
@@ -58,7 +58,7 @@ export function KPITrendCard({
         </p>
 
         {trend && (
-          <p className="mt-1 flex items-center gap-1 text-[11.5px]">
+          <p className="mt-1 flex items-center gap-1 text-[0.71875rem]">
             <span
               className={cn(
                 "inline-flex items-center gap-0.5 font-semibold",

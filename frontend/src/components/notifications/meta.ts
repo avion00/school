@@ -1,11 +1,12 @@
 /** Icons, colours and words for notifications. Priorities use their own tokens. */
-import { Banknote, BarChart3, Bell, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, MessageSquare, Repeat2, ShieldAlert, type LucideIcon } from "lucide-react";
+import { Banknote, BarChart3, Bell, BookOpen, CalendarCheck, CalendarDays, ClipboardCheck, ClipboardList, MessageSquare, Repeat2, ShieldAlert, type LucideIcon } from "lucide-react";
 
 import type { NotificationCategory, NotificationPriority } from "@/lib/notifications/types";
 
 export const CATEGORY_ICON: Record<NotificationCategory, LucideIcon> = {
   approvals: ClipboardCheck,
   attendance: CalendarCheck,
+  academics: BookOpen,
   exams: ClipboardList,
   fees: Banknote,
   timetable: Repeat2,

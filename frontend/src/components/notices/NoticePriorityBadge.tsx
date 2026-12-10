@@ -12,7 +12,7 @@ export function NoticePriorityBadge({ priority, className }: { priority: NoticeP
   const cfg = PRIORITY_CFG[priority];
   return (
     <span className={cn(
-      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset whitespace-nowrap",
+      "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset whitespace-nowrap",
       cfg.cls, className,
     )}>
       <span className={cn("h-1.5 w-1.5 rounded-full shrink-0", cfg.dot)} />

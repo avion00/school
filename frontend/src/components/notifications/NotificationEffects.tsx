@@ -1,5 +1,5 @@
 /**
- * What happens as notifications arrive: toasts by priority (held back while the
+ * What happens as notifications arrive: cards by priority (held back while the
  * person is typing), an announcement for urgent ones, the digest / escalation /
  * archive schedulers, and in development an occasional new one.
  */
@@ -9,8 +9,10 @@ import { toast } from "sonner";
 
 import { useNotificationService } from "@/hooks/notifications/useNotifications";
 import type { Notification } from "@/lib/notifications/types";
+import { popupsMuted, setPopupsMuted } from "@/lib/notifications/popupMute";
 import { currentSubject } from "@/services/accessSession";
 
+import { NotificationToast } from "./NotificationToast";
 import { simulationOn } from "./simulation";
 
 const SCHEDULER_MS = 30_000;
@@ -38,20 +40,24 @@ export function NotificationEffects() {
 
     const show = (n: Notification) => {
       const open = () => {
+        toast.dismiss(n.id);
         service.markRead([n.id]);
         if (n.record) navigate(n.record.route);
       };
-      const options = { id: n.id, description: n.detail };
       const primary = n.actions[0];
-      if (n.priority === "urgent") {
-        setAnnouncement(`Urgent: ${n.title}`);
-        toast.error(n.title, { ...options, duration: Infinity, closeButton: true, action: { label: "Open", onClick: open } });
-      } else if (n.priority === "action") {
-        // Decisions are taken where the details can be read; the toast leads there.
-        toast.warning(n.title, { ...options, duration: 9000, action: { label: primary?.kind === "open" ? primary.label : "Review", onClick: open } });
-      } else {
-        toast.info(n.title, { ...options, duration: 3500 });
-      }
+      // Decisions are taken where the details can be read; the card leads there.
+      const label = primary?.kind === "open" ? primary.label : n.priority === "urgent" ? "Open" : n.priority === "action" ? "Review" : n.record ? "View" : null;
+      const duration = n.priority === "urgent" ? Infinity : n.priority === "action" ? 9000 : 5000;
+      if (n.priority === "urgent") setAnnouncement(`Urgent: ${n.title}`);
+      const mute = () => {
+        setPopupsMuted(true);
+        toast.dismiss();
+        toast("Pop-ups muted", {
+          description: "New notifications still collect under the bell. Urgent ones will still pop up.",
+          action: { label: "Undo", onClick: () => setPopupsMuted(false) },
+        });
+      };
+      toast.custom((id) => <NotificationToast notification={n} actionLabel={label} onAction={open} onClose={() => toast.dismiss(id)} onMute={mute} />, { id: n.id, duration });
     };
 
     const flush = () => {
@@ -65,7 +71,8 @@ export function NotificationEffects() {
       const batch = queue;
       queue = [];
       const urgent = batch.filter((n) => n.priority === "urgent");
-      const rest = batch.filter((n) => n.priority !== "urgent");
+      // Muted: only urgent ones pop up; the rest wait under the bell.
+      const rest = popupsMuted() ? [] : batch.filter((n) => n.priority !== "urgent");
       urgent.slice(0, 3).forEach(show);
       if (rest.length > 3) toast.info(`${rest.length} new notifications`, { action: { label: "See them", onClick: () => navigate("/notifications") } });
       else rest.forEach(show);

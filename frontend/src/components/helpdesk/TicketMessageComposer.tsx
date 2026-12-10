@@ -41,14 +41,14 @@ export function TicketMessageComposer({
         rows={3}
         placeholder={isInternal ? "Write an internal note (not visible to the requester)…" : "Write a reply to the requester…"}
         className={cn(
-          "w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12.5px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
+          "w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.78125rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring",
           error && "border-rose-400",
         )}
       />
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-rose-500">{error}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+        <label className="flex items-center gap-2 text-[0.75rem] text-muted-foreground">
           <button
             type="button"
             onClick={() => setIsInternal((v) => !v)}
@@ -63,7 +63,7 @@ export function TicketMessageComposer({
         </label>
 
         <div className="flex items-center gap-2">
-          <label htmlFor="reply-attachment" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-input px-2.5 text-[11.5px] text-muted-foreground hover:border-primary/40 hover:text-foreground">
+          <label htmlFor="reply-attachment" className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-dashed border-input px-2.5 text-[0.71875rem] text-muted-foreground hover:border-primary/40 hover:text-foreground">
             <Paperclip className="h-3.5 w-3.5" />
             {attachmentName ?? "Attach"}
           </label>
@@ -75,7 +75,7 @@ export function TicketMessageComposer({
             uploadFile(f).then((sf) => setAttachment({ id: sf.id, name: sf.original_name }))
               .catch((err) => toast.error(errorMessage(err))).finally(() => setUploading(false));
           }} />
-          <Button size="sm" className="h-8 gap-1.5 text-[12px]" onClick={handleSend}>
+          <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={handleSend}>
             <Send className="h-3.5 w-3.5" />
             {isInternal ? "Add Note" : "Send Reply"}
           </Button>

@@ -6,7 +6,7 @@ function Bar({ label, value, max, color }: { label: string; value: number; max: 
   const pct = max > 0 ? Math.round((value / max) * 100) : 0;
   return (
     <div className="space-y-1">
-      <div className="flex justify-between text-[12px]">
+      <div className="flex justify-between text-[0.75rem]">
         <span className="text-muted-foreground">{label}</span>
         <span className="font-semibold text-foreground">{value} <span className="text-muted-foreground font-normal">/ {max}</span></span>
       </div>
@@ -19,7 +19,7 @@ function Bar({ label, value, max, color }: { label: string; value: number; max: 
 
 function InfoRow({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between border-b border-border/50 py-2 last:border-0 text-[12.5px]">
+    <div className="flex items-center justify-between border-b border-border/50 py-2 last:border-0 text-[0.78125rem]">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground">{value}</span>
     </div>
@@ -64,7 +64,7 @@ export function SubjectMarksCard({ sub }: { sub: SubjectData }) {
           { label: "Assignment Required",val: sub.assignmentRequired},
         ].map(({ label, val }) => (
           <span key={label}
-            className={`rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${
+            className={`rounded-full px-2.5 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${
               val
                 ? "bg-emerald-50 text-emerald-700 ring-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-400"
                 : "bg-muted text-muted-foreground ring-border/30"

@@ -34,14 +34,14 @@ export function PeriodSlotsCard() {
     <DetailCard icon={Clock} title="Bell Schedule"
       action={
         <select value={shift} onChange={(e) => setShift(e.target.value as Shift)}
-          className="h-8 rounded-md border border-input bg-background px-2 text-[12px]">
+          className="h-8 rounded-md border border-input bg-background px-2 text-[0.75rem]">
           {SHIFT_OPTIONS.map((s) => <option key={s} value={s}>{s} shift</option>)}
         </select>
       }>
       <div className="space-y-2">
-        {periods.length === 0 && <p className="text-[12px] text-muted-foreground">No periods defined for this shift.</p>}
+        {periods.length === 0 && <p className="text-[0.75rem] text-muted-foreground">No periods defined for this shift.</p>}
         {periods.map((p) => (
-          <div key={p.id} className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2 text-[12.5px]">
+          <div key={p.id} className="flex items-center gap-3 rounded-lg border border-border/60 px-3 py-2 text-[0.78125rem]">
             <span className="w-10 font-bold text-muted-foreground">P{p.period}</span>
             <span className="w-40">{p.start} – {p.end}</span>
             <span className="text-muted-foreground">{p.duration} min{p.isBreak ? " · Break" : ""}</span>
@@ -59,7 +59,7 @@ export function PeriodSlotsCard() {
               onChange={(e) => setDraft({ ...draft, period_no: e.target.value })} />
             <Input type="time" value={draft.start_time} onChange={(e) => setDraft({ ...draft, start_time: e.target.value })} />
             <Input type="time" value={draft.end_time} onChange={(e) => setDraft({ ...draft, end_time: e.target.value })} />
-            <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+            <label className="flex items-center gap-2 text-[0.75rem] text-muted-foreground">
               <input type="checkbox" checked={draft.is_break} onChange={(e) => setDraft({ ...draft, is_break: e.target.checked })} />
               Break
             </label>

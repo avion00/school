@@ -130,10 +130,10 @@ export function AiSuggestionBox({
           role="region"
           aria-label="AI suggestion"
           aria-live="polite"
-          className={cn("relative flex items-start gap-3 rounded-tile border border-ai/20 bg-ai-light p-3", className)}
+          className={cn("relative flex flex-wrap items-start gap-3 rounded-tile border border-ai/20 bg-ai-light p-3", className)}
         >
           <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-ai" aria-hidden />
-          <div className="min-w-0 flex-1">
+          <div className="min-w-0 flex-1 basis-48">
             {loading ? (
               <div className="space-y-2" aria-busy>
                 <span className="sr-only">Thinking…</span>
@@ -144,7 +144,7 @@ export function AiSuggestionBox({
               <p className="whitespace-pre-line text-sm text-fg">{text}</p>
             )}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
             {onEdit && !loading && (
               <Button permission="communication.edit" variant="ai-outline" size="sm" shape="pill" onClick={onEdit}>
                 <Pencil aria-hidden />

@@ -42,8 +42,8 @@ export function ParentActivityTimeline({ activities }: { activities: ParentActiv
               </div>
               {/* Content */}
               <div className={`min-w-0 flex-1 ${isLast ? "" : "pb-5"}`}>
-                <p className="text-[13px] text-foreground leading-snug">{act.message}</p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{timeLabel(act.timestamp)}</p>
+                <p className="text-[0.8125rem] text-foreground leading-snug">{act.message}</p>
+                <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{timeLabel(act.timestamp)}</p>
               </div>
             </li>
           );

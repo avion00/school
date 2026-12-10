@@ -130,7 +130,7 @@ export function PremiumDataTable<T>({
                         type="button"
                         onClick={() => onSort?.(col.key)}
                         className={cn(
-                          "group flex items-center gap-1 text-left text-[11px] font-medium uppercase tracking-wide transition-colors",
+                          "group flex items-center gap-1 text-left text-[0.6875rem] font-medium uppercase tracking-wide transition-colors",
                           active ? "text-foreground" : "text-neutral-500 hover:text-foreground dark:text-neutral-400",
                         )}
                       >
@@ -145,12 +145,12 @@ export function PremiumDataTable<T>({
                         />
                       </button>
                     ) : (
-                      <span className="text-[11px] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{col.header}</span>
+                      <span className="text-[0.6875rem] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">{col.header}</span>
                     )}
                   </TableHead>
                 );
               })}
-              {rowActions && <TableHead className="w-16 pr-4 text-right text-[11px] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Actions</TableHead>}
+              {rowActions && <TableHead className="w-16 pr-4 text-right text-[0.6875rem] font-medium uppercase tracking-wide text-neutral-500 dark:text-neutral-400">Actions</TableHead>}
             </TableRow>
           </TableHeader>
 

@@ -111,21 +111,21 @@ export function BillingStudentFeesPage() {
 
       <PremiumCard className="p-4">
         <div className="flex flex-row items-center justify-between gap-3">
-          <p className="flex items-center gap-1.5 text-[13px] font-semibold text-foreground">
+          <p className="flex items-center gap-1.5 text-[0.8125rem] font-semibold text-foreground">
             <Settings2 className="h-4 w-4 text-muted-foreground" /> Fee Structures
           </p>
           {hasPermission("fee.create") && (
-          <Button size="sm" variant="outline" className="h-7 gap-1.5 text-[11.5px]" onClick={() => setStructureForm({ open: true })}>
+          <Button size="sm" variant="outline" className="h-7 gap-1.5 text-[0.71875rem]" onClick={() => setStructureForm({ open: true })}>
             <Plus className="h-3.5 w-3.5" /> Add Fee Structure
           </Button>
           )}
         </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {structuresQuery.isSuccess && feeStructures.length === 0 && (
-            <p className="text-[12px] text-muted-foreground">No fee structures yet. They are used to bill whole classes from the Invoices page.</p>
+            <p className="text-[0.75rem] text-muted-foreground">No fee structures yet. They are used to bill whole classes from the Invoices page.</p>
           )}
           {feeStructures.map((f) => (
-            <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[11.5px] text-foreground">
+            <span key={f.id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[0.71875rem] text-foreground">
               {f.name} — {f.className} · {money(f.amount)} / {f.frequency}
               {hasPermission("fee.create") && (<>
                 <button type="button" title="Edit" onClick={() => setStructureForm({ open: true, structure: f })}

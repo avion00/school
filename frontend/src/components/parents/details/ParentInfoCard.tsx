@@ -7,8 +7,8 @@ import type { ParentDetailView } from "@/api/types/parents";
 function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-start justify-between gap-4 py-1.5">
-      <span className="min-w-[140px] text-[12.5px] text-muted-foreground">{label}</span>
-      <span className="text-right text-[13px] font-medium text-foreground">{value || "—"}</span>
+      <span className="min-w-[140px] text-[0.78125rem] text-muted-foreground">{label}</span>
+      <span className="text-right text-[0.8125rem] font-medium text-foreground">{value || "—"}</span>
     </div>
   );
 }

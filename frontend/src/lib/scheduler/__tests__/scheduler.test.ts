@@ -121,6 +121,13 @@ describe("findSubstitutes", () => {
     expect(ids).not.toContain("eng1");
     expect(ids).not.toContain("nep1");
   });
+
+  it("treats co-teachers of a parallel block as busy", () => {
+    const ctx = fixture();
+    const block = { ...lesson({ id: "b", sectionId: "7B", slotId: "p1", teacherId: "eng1", subjectId: "english", roomId: "r-7B" }), parallel: [{ subjectId: "math", teacherId: "math2" }] };
+    const ranked = findSubstitutes({ day: 0, slotId: "p1", sectionId: "7A", subjectId: "math" }, ctx, { lessons: [lesson({ id: "a", sectionId: "7A", slotId: "p1", teacherId: "math1" }), block], absent: new Set(["math1"]), covering: new Map() });
+    expect(ranked.map((r) => r.teacherId)).not.toContain("math2");
+  });
 });
 
 describe("generateTimetable", () => {
@@ -150,6 +157,33 @@ describe("generateTimetable", () => {
     expect(again.lessons.find((l) => l.id === locked.id)).toMatchObject({ day: locked.day, slotId: locked.slotId });
     expect(again.lessons.filter((l) => l.sectionId === "8A").map((l) => `${l.id}@${l.day}${l.slotId}`)).toEqual(other);
     expect(hard(again.lessons, ctx)).toEqual([]);
+  });
+
+  it("places an optional group as one parallel block: both subjects, both teachers free", () => {
+    const base = fixture();
+    const ctx = fixture({
+      subjects: [...base.subjects, { id: "optmath", name: "Optional Math", department: "mathematics", core: false, specialRoom: null }],
+      assignments: base.assignments.map((a) => (a.sectionId === "8A" && a.subjectId === "computer" ? { ...a, alongside: [{ subjectId: "optmath", teacherId: "math1" }] } : a)),
+    });
+    const r = generateTimetable(config(), ctx, []);
+    const block = r.lessons.filter((l) => l.sectionId === "8A" && l.subjectId === "computer");
+    expect(block).toHaveLength(3);
+    expect(block.every((l) => l.parallel?.[0]?.subjectId === "optmath" && l.parallel[0].teacherId === "math1")).toBe(true);
+    // math1 also teaches 7A and 7B maths; never at the same time as the block.
+    for (const l of block) expect(r.lessons.some((o) => o.id !== l.id && o.teacherId === "math1" && o.day === l.day && o.slotId === l.slotId)).toBe(false);
+    expect(hard(r.lessons, ctx)).toEqual([]);
+  });
+
+  it("starting from the current version keeps most lessons where they were", () => {
+    const ctx = fixture();
+    const first = generateTimetable(config({ timeBudgetMs: 0 }), ctx, []);
+    const at = (ls: Lesson[]) => new Set(ls.map((l) => `${l.sectionId}|${l.subjectId}|${l.day}|${l.slotId}`));
+    const before = at(first.lessons);
+    const same = (ls: Lesson[]) => [...at(ls)].filter((k) => before.has(k)).length;
+    const kept = generateTimetable(config({ timeBudgetMs: 0, seed: 42, startFrom: "current" }), ctx, first.lessons);
+    const fresh = generateTimetable(config({ timeBudgetMs: 0, seed: 42 }), ctx, first.lessons);
+    expect(same(kept.lessons)).toBeGreaterThan(same(fresh.lessons));
+    expect(hard(kept.lessons, ctx)).toEqual([]);
   });
 
   it("can be cancelled", () => {

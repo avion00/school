@@ -36,25 +36,25 @@ export function PrintableClassRoutinePage() {
     <div>
       {/* controls */}
       <div className="print:hidden mb-6 flex flex-wrap items-center gap-3">
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[11px]"
+        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.6875rem]"
           onClick={() => navigate(-1)}>
           <ArrowLeft className="h-3.5 w-3.5" />Back
         </Button>
 
         <select value={selClass}
           onChange={(e) => { setSelClass(e.target.value); setSelSection(""); }}
-          className="h-8 rounded-md border border-input bg-background px-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+          className="h-8 rounded-md border border-input bg-background px-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
           {dataClasses.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
         <select value={selSection} onChange={(e) => setSelSection(e.target.value)}
-          className="h-8 rounded-md border border-input bg-background px-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
+          className="h-8 rounded-md border border-input bg-background px-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring">
           {sectionOpts.map((s) => <option key={s} value={s}>Section {s}</option>)}
         </select>
 
-        <Button size="sm" className="h-8 gap-1.5 text-[11px]" onClick={() => window.print()}>
+        <Button size="sm" className="h-8 gap-1.5 text-[0.6875rem]" onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" />Print
         </Button>
-        <span className="text-[11px] text-muted-foreground">A4 · Portrait · Use browser print dialog</span>
+        <span className="text-[0.6875rem] text-muted-foreground">A4 · Portrait · Use browser print dialog</span>
       </div>
 
       <PrintableClassRoutine className={selClass} section={selSection} />

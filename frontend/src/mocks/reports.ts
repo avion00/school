@@ -144,6 +144,7 @@ export const ISSUED_COUNTS: Record<CertificateType, number> = {
   get bonafide() { return seedScale(38); },
   get "fee-clearance"() { return seedScale(19); },
   get experience() { return seedScale(4); },
+  volunteer: 0,
 };
 
 /** Headline figures of the previous term (history the stores don't keep). */

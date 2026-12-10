@@ -9,7 +9,7 @@ export interface CertificateTemplate {
   type: CertificateType;
   label: string;
   prefix: string;
-  who: "student" | "staff";
+  who: "student" | "staff" | "parent";
   signatures: string[];
   /** Paragraphs with {field} placeholders. */
   body: Record<CertificateLanguage, string[]>;
@@ -115,6 +115,22 @@ export const CERTIFICATES: CertificateTemplate[] = [
         "उहाँको आचरण {conduct} रहेको छ।",
         "उहाँको आगामी कार्यको सफलताको कामना गर्दछौं।",
       ],
+    },
+  },
+  {
+    // Printed from Parents › Volunteers (not listed on the Certificates page).
+    type: "volunteer",
+    label: "Volunteer Appreciation",
+    prefix: "VA",
+    who: "parent",
+    signatures: ["Principal"],
+    title: { en: "Certificate of Appreciation", ne: "कदरपत्र" },
+    body: {
+      en: [
+        "This certificate is presented to {name} with our thanks for volunteering {hours} hours at the school in {year}.",
+        "Your time and care made our events possible and our children's school days richer.",
+      ],
+      ne: ["विद्यालयमा {year} मा {hours} घण्टा स्वयंसेवा गर्नुभएकोमा {name} लाई यो कदरपत्र सधन्यवाद प्रदान गरिन्छ।", "तपाईंको समय र सहयोगले हाम्रा कार्यक्रम सफल भए।"],
     },
   },
 ];

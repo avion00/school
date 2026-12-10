@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightLeft, BarChart3, CheckCircle2, LogOut, RefreshCcw, RefreshCw, Users } from "lucide-react";
+import { ArrowRightLeft, BarChart3, CheckCircle2, LogOut, RefreshCcw, Users } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -34,7 +34,7 @@ const ACTIONS = [
 const EMPTY: PromotionScope = { yearId: "", classId: "", sectionId: "" };
 
 
-function scopeFields(scope: PromotionScope, set: (s: PromotionScope) => void, academics: AcademicOptions | undefined): SelectorField[] {
+function scopeFields(scope: PromotionScope, set: (s: PromotionScope) => void, academics: AcademicOptions | undefined, canSpread = false): SelectorField[] {
   return [
     { key: "year", label: "Academic Year", value: scope.yearId, options: (academics?.years ?? []).map((y) => ({ value: y.id, label: y.name })), onChange: (v) => set({ ...scope, yearId: v }) },
     { key: "class", label: "Class", value: scope.classId, options: (academics?.classes ?? []).map((c) => ({ value: c.id, label: c.name.replace("Class ", "") })), onChange: (v) => set({ ...scope, classId: v, sectionId: "" }) },
@@ -42,7 +42,7 @@ function scopeFields(scope: PromotionScope, set: (s: PromotionScope) => void, ac
       key: "section",
       label: "Section",
       value: scope.sectionId,
-      options: (academics?.sections ?? []).filter((s) => s.classId === scope.classId).map((s) => ({ value: s.id, label: s.name })),
+      options: [...(canSpread && scope.classId ? [{ value: "auto", label: "Spread evenly" }] : []), ...(academics?.sections ?? []).filter((s) => s.classId === scope.classId).map((s) => ({ value: s.id, label: s.name }))],
       onChange: (v) => set({ ...scope, sectionId: v }),
     },
   ];
@@ -68,10 +68,11 @@ export function StudentPromotionPage() {
   const preset = useStudents({ ids: presetIds, page: 1, pageSize: presetIds.length || 1 });
   const [from, setFrom] = useState<PromotionScope>(EMPTY);
   const [to, setTo] = useState<PromotionScope>(EMPTY);
-  const [loaded, setLoaded] = useState<PromotionScope | null>(null);
   const [actions, setActions] = useState<Record<string, PromotionAction>>({});
   const [selected, setSelected] = useState<string[]>([]);
   const [confirming, setConfirming] = useState(false);
+  // The class's students load as soon as a year and class are chosen.
+  const loaded = useMemo(() => (from.yearId && from.classId ? from : null), [from]);
   const candidates = usePromotionCandidates(loaded);
   const promote = usePromoteStudents();
   const a = academics.data;
@@ -85,11 +86,14 @@ export function StudentPromotionPage() {
       ? { yearId: first.academicYearId || (a.years.find((y) => y.isCurrent)?.id ?? ""), classId: first.classId, sectionId: first.sectionId ?? "" }
       : { yearId: a.years.find((y) => y.isCurrent)?.id ?? "", classId: "", sectionId: "" };
     setFrom(start);
-    if (start.classId) {
-      setTo(nextScope(start, a));
-      setLoaded(start);
-    }
+    if (start.classId) setTo(nextScope(start, a));
   }, [a, from.yearId, presetIds.length, preset.data]);
+
+  /** A new source class suggests its destination: the next class, same section, next year. */
+  const changeFrom = (next: PromotionScope) => {
+    setFrom(next);
+    if (a && next.classId) setTo(nextScope(next, a));
+  };
 
   // New candidates: suggested actions; pre-selected ids stay selected.
   useEffect(() => {
@@ -105,7 +109,7 @@ export function StudentPromotionPage() {
   const label = (s: PromotionScope) => {
     const c = a?.classes.find((x) => x.id === s.classId)?.name ?? "—";
     const sec = a?.sections.find((x) => x.id === s.sectionId)?.name;
-    return `${c}${sec ? `-${sec}` : ""}`;
+    return s.sectionId === "auto" ? `${c} (spread over its sections)` : `${c}${sec ? `-${sec}` : ""}`;
   };
 
   const setMany = (ids: string[], action: PromotionAction) => setActions((cur) => ({ ...cur, ...Object.fromEntries(ids.map((id) => [id, action])) }));
@@ -170,7 +174,6 @@ export function StudentPromotionPage() {
     );
   };
 
-  const canLoad = !!(from.yearId && from.classId);
   const canConfirm = !!(loaded && to.yearId && to.classId && list.length);
 
   return (
@@ -186,22 +189,8 @@ export function StudentPromotionPage() {
         <StaggerItem>
           <Card title="Promotion Setup" icon={Users} iconStyle="tile">
             <FromToSelector
-              from={scopeFields(from, setFrom, a)}
-              to={scopeFields(to, setTo, a)}
-              action={
-                <Button
-                  size="lg"
-                  shape="pill"
-                  disabled={!canLoad}
-                  onClick={() => {
-                    setLoaded({ ...from });
-                    if (a && !to.classId) setTo(nextScope(from, a));
-                  }}
-                >
-                  <RefreshCw aria-hidden />
-                  Load Students
-                </Button>
-              }
+              from={scopeFields(from, changeFrom, a)}
+              to={scopeFields(to, setTo, a, true)}
             />
           </Card>
         </StaggerItem>
@@ -231,7 +220,7 @@ export function StudentPromotionPage() {
                   actions={ACTIONS.map((x) => ({ label: `Set ${x.label}`, icon: x.value === "promote" ? CheckCircle2 : x.value === "retain" ? RefreshCcw : LogOut, onClick: () => setMany(selected, x.value) }))}
                 />
                 {!loaded ? (
-                  <EmptyState icon={ArrowRightLeft} title="Choose a class and load its students" description="Pick the academic year, class and section to promote from." />
+                  <EmptyState icon={ArrowRightLeft} title="Choose a class to promote" description="Pick the academic year and class to promote from. Its students appear here." />
                 ) : candidates.isPending ? (
                   <TableSkeleton rows={5} columns={5} />
                 ) : (

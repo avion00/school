@@ -18,9 +18,9 @@ function StatCard({
           <Icon className="h-4 w-4" />
         </div>
         <div>
-          <p className="text-[11px] text-muted-foreground">{label}</p>
-          <p className="text-[15px] font-bold text-foreground leading-tight">{value}</p>
-          {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+          <p className="text-[0.6875rem] text-muted-foreground">{label}</p>
+          <p className="text-[0.9375rem] font-bold text-foreground leading-tight">{value}</p>
+          {sub && <p className="text-[0.625rem] text-muted-foreground">{sub}</p>}
         </div>
       </div>
     </PremiumCard>
@@ -32,13 +32,13 @@ function ProgressCard({ label, value, max, color }: { label: string; value: numb
   return (
     <PremiumCard className="p-4">
       <div className="flex items-center justify-between mb-2">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="text-[13px] font-bold text-foreground">{pct}%</p>
+        <p className="text-[0.6875rem] text-muted-foreground">{label}</p>
+        <p className="text-[0.8125rem] font-bold text-foreground">{pct}%</p>
       </div>
       <div className="h-1.5 rounded-full bg-muted">
         <div className={`h-1.5 rounded-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1 text-[10px] text-muted-foreground">{value} / {max}</p>
+      <p className="mt-1 text-[0.625rem] text-muted-foreground">{value} / {max}</p>
     </PremiumCard>
   );
 }

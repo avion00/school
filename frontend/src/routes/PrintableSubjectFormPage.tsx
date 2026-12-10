@@ -27,15 +27,15 @@ export function PrintableSubjectFormPage() {
     <div>
       {/* controls */}
       <div className="print:hidden mb-4 flex items-center gap-2">
-        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[11px]"
+        <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.6875rem]"
           onClick={() => navigate(-1)}>
           <ArrowLeft className="h-3.5 w-3.5" />Back
         </Button>
-        <Button size="sm" className="h-8 gap-1.5 text-[11px]"
+        <Button size="sm" className="h-8 gap-1.5 text-[0.6875rem]"
           onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" />Print
         </Button>
-        <span className="text-[11px] text-muted-foreground">
+        <span className="text-[0.6875rem] text-muted-foreground">
           Use your browser's print dialog · Recommended: A4 paper, portrait
         </span>
       </div>

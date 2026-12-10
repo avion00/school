@@ -17,8 +17,8 @@ function scoreColor(v: number) {
 function StatChip({ label, value, cls }: { label: string; value: string; cls: string }) {
   return (
     <div className={`flex flex-col items-center justify-center rounded-lg px-3 py-2 ${cls}`}>
-      <span className="text-[15px] font-bold leading-tight">{value}</span>
-      <span className="text-[10px] font-medium opacity-80">{label}</span>
+      <span className="text-[0.9375rem] font-bold leading-tight">{value}</span>
+      <span className="text-[0.625rem] font-medium opacity-80">{label}</span>
     </div>
   );
 }
@@ -40,13 +40,13 @@ export function SubjectPerformanceCard({ perf }: { perf: SubjectPerformance }) {
 
       {/* class-wise bars */}
       <div>
-        <p className="mb-2 text-[11px] font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
+        <p className="mb-2 text-[0.6875rem] font-medium text-muted-foreground uppercase tracking-wide flex items-center gap-1">
           <TrendingUp className="h-3 w-3" /> Average by Class
         </p>
         <div className="space-y-2">
           {perf.classWise.map((c, i) => (
             <div key={c.className} className="space-y-0.5">
-              <div className="flex justify-between text-[12px]">
+              <div className="flex justify-between text-[0.75rem]">
                 <span className="text-foreground font-medium">{c.className}</span>
                 <span className={`font-semibold ${scoreColor(c.average)}`}>{c.average}%</span>
               </div>
@@ -65,16 +65,16 @@ export function SubjectPerformanceCard({ perf }: { perf: SubjectPerformance }) {
 
       {/* top students */}
       <div>
-        <p className="mb-2 text-[11px] font-medium text-muted-foreground uppercase tracking-wide">Top Performers</p>
+        <p className="mb-2 text-[0.6875rem] font-medium text-muted-foreground uppercase tracking-wide">Top Performers</p>
         <div className="space-y-2">
           {perf.topStudents.map((s, i) => (
             <div key={s.name} className="flex items-center gap-2.5">
-              <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[9px] font-bold ${i < 3 ? MEDALS[i] : "bg-muted text-muted-foreground"}`}>
+              <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[0.5625rem] font-bold ${i < 3 ? MEDALS[i] : "bg-muted text-muted-foreground"}`}>
                 {i + 1}
               </div>
-              <span className="flex-1 text-[12.5px] font-medium text-foreground">{s.name}</span>
-              <span className="text-[11px] text-muted-foreground">{s.className} {s.section}</span>
-              <span className={`text-[12px] font-bold ${scoreColor(s.marks)}`}>{s.marks}</span>
+              <span className="flex-1 text-[0.78125rem] font-medium text-foreground">{s.name}</span>
+              <span className="text-[0.6875rem] text-muted-foreground">{s.className} {s.section}</span>
+              <span className={`text-[0.75rem] font-bold ${scoreColor(s.marks)}`}>{s.marks}</span>
             </div>
           ))}
         </div>

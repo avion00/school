@@ -147,7 +147,7 @@ export function PersonalSection() {
           />
         </Field>
         <Field name="dateOfBirth" label="Date of Birth" required>
-          <DateInput max={new Date().toISOString().slice(0, 10)} {...register("dateOfBirth")} />
+          <DateInput max={new Date().toISOString().slice(0, 10)} openTo={`${new Date().getFullYear() - 30}-01-01`} {...register("dateOfBirth")} />
         </Field>
         <Field name="phone" label="Phone" required>
           <PhoneInput {...register("phone")} />

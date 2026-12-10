@@ -13,6 +13,8 @@ import { currentSchoolId } from "@/lib/tenancy/context";
 import { idTag } from "@/lib/tenancy/ids";
 import { tenantState } from "@/lib/tenancy/tenantStore";
 import { audienceLabel, resolveAudience, type Directory, type DirectoryStudent } from "@/lib/communication/audience";
+import { academicData, academicsVersion } from "@/services/academicsStore";
+import { houseData, optionalSubjectsOf } from "@/services/academicsFacts";
 import { bsRangeLabel } from "@/lib/communication/bs";
 import { needsFallback, planChannels, releaseAt, fallbackDueAt } from "@/lib/communication/channels";
 import { funnelOf, simulateDelivery } from "@/lib/communication/delivery";
@@ -40,6 +42,7 @@ import { localise, seedProfile, seedSection } from "@/mocks/schools";
 import { absentTodayIds, getRosterFacts } from "@/services/attendanceService";
 import { getFinanceFacts } from "@/services/financeStore";
 import { getStaffFacts } from "@/services/teacherService";
+import { displayPhone, familyOfGuardian, fullName, linksOfGuardian, parentsData, primaryContactOf } from "@/services/parentsStore";
 import type {
   Audience,
   AudienceRule,
@@ -70,6 +73,7 @@ import { emitNotification } from "@/services/notify";
 import { formatNumber } from "@/lib/format";
 import { auditService } from "@/services/auditService";
 import { assertPlanLimit } from "@/services/platform/plan";
+import { parentGroupIds } from "@/services/parentGroups";
 
 /* ── Clock ────────────────────────────────────────────────────────────── */
 
@@ -99,6 +103,8 @@ interface DirectoryCache {
   departments: Record<string, string>;
   badNumbers: Set<string>;
   teacherIds: string[];
+  /** The parents store version the parent contacts were built from. */
+  parentsVersion: number;
 }
 
 let dirCache: DirectoryCache | null = null;
@@ -116,9 +122,9 @@ function buildDirectory(): DirectoryCache {
   const gradeOf = new Map<string, number>();
   const routes = new Map<string, string | null>();
   const badNumbers = new Set<string>();
-  const lastBySurname = new Map<string, Contact>();
-  // One guardian phone number is one parent, whichever children it is listed for.
-  const byPhone = new Map<string, Contact>();
+  // Parents come from the parents store: each family's main contact gets the broadcasts.
+  const data = parentsData();
+  const familyLabel = (ids: string[]) => ids.map((id) => sectionLabel.get(sectionOf.get(id) ?? getRosterFacts().student(id)?.sectionId ?? "") ?? "").join(", ");
 
   for (const st of roster.students()) {
     studentName.set(st.id, st.name);
@@ -126,40 +132,8 @@ function buildDirectory(): DirectoryCache {
     gradeOf.set(st.id, gradeOfSection.get(st.sectionId) ?? 0);
     const rr = rngFor(`comm-route-${st.id}`);
     routes.set(st.id, rr() < 0.45 ? TRANSPORT_ROUTES[Math.floor(rr() * TRANSPORT_ROUTES.length)] : null);
-
-    // Some families have two or three children in different sections (counted once).
-    const surname = st.name.split(" ").slice(-1)[0];
-    const sib = lastBySurname.get(surname);
-    const sameNumber = st.guardianPhone ? byPhone.get(st.guardianPhone) : undefined;
-    if (sameNumber) {
-      sameNumber.studentIds.push(st.id);
-      sameNumber.detail = sameNumber.studentIds.map((id) => sectionLabel.get(sectionOf.get(id) ?? "") ?? "").join(", ");
-      parentOf.set(st.id, sameNumber.id);
-    } else if (sib && sib.studentIds.length < 3 && rngFor(`comm-family-${st.id}`)() < 0.09 && !sib.studentIds.some((id) => sectionOf.get(id) === st.sectionId)) {
-      sib.studentIds.push(st.id);
-      sib.detail = sib.studentIds.map((id) => sectionLabel.get(sectionOf.get(id) ?? "") ?? "").join(", ");
-      parentOf.set(st.id, sib.id);
-    } else {
-      const r = rngFor(`comm-parent-${st.id}`);
-      const first = (st.guardianName.split(" ")[0] ?? "parent").toLowerCase();
-      const parent: Contact = {
-        id: `par-${st.id}`,
-        name: st.guardianName,
-        role: "parents",
-        phone: st.guardianPhone || null,
-        email: r() < 0.42 ? `${first}.${surname.toLowerCase()}${10 + Math.floor(r() * 89)}@gmail.com` : null,
-        hasApp: r() < 0.8,
-        language: r() < 0.35 ? "ne" : "en",
-        optedOut: r() < 0.012 ? ["sms"] : [],
-        studentIds: [st.id],
-        detail: sectionLabel.get(st.sectionId) ?? "",
-      };
-      if (r() < 0.014) badNumbers.add(parent.id);
-      contacts.push(parent);
-      lastBySurname.set(surname, parent);
-      if (st.guardianPhone) byPhone.set(st.guardianPhone, parent);
-      parentOf.set(st.id, parent.id);
-    }
+    const main = primaryContactOf(st.id);
+    if (main) parentOf.set(st.id, main.id);
 
     const grade = gradeOfSection.get(st.sectionId) ?? 0;
     contacts.push({
@@ -173,6 +147,29 @@ function buildDirectory(): DirectoryCache {
       optedOut: [],
       studentIds: [st.id],
       detail: sectionLabel.get(st.sectionId) ?? "",
+    });
+  }
+
+  const mainIds = new Set(parentOf.values());
+  for (const g of data.guardians.values()) {
+    if (g.status === "archived") continue;
+    const links = linksOfGuardian(g.id);
+    if (!links.some((l) => l.receivesCommunications) && !mainIds.has(g.id)) continue;
+    const studentIds = (familyOfGuardian(g.id)?.studentIds ?? links.map((l) => l.studentId)).filter((id) => links.some((l) => l.studentId === id));
+    const phone = g.phones.find((p) => p.isPrimary) ?? g.phones[0];
+    if (phone && !phone.verified) badNumbers.add(g.id);
+    contacts.push({
+      id: g.id,
+      name: fullName(g),
+      role: "parents",
+      phone: phone ? displayPhone(phone.number) : null,
+      email: g.email ?? null,
+      hasApp: g.preferredChannel === "app",
+      language: g.preferredLanguage,
+      optedOut: phone?.smsOptOut ? ["sms"] : [],
+      studentIds,
+      detail: familyLabel(studentIds),
+      ...(mainIds.has(g.id) ? {} : { secondary: true }),
     });
   }
 
@@ -199,11 +196,37 @@ function buildDirectory(): DirectoryCache {
   }
   contacts.push({ id: PRINCIPAL.id, name: PRINCIPAL.name, role: "staff", phone: seedProfile().pinned ? "9851000001" : `98510${seedProfile().tag.charCodeAt(0)}001`, email: PRINCIPAL.email, hasApp: true, language: "en", optedOut: [], studentIds: [], detail: "Principal" });
 
-  return { contacts, byId: new Map(contacts.map((c) => [c.id, c])), parentOf, studentName, sectionOf, gradeOf, sectionLabel, routes, departments, badNumbers, teacherIds };
+  return { contacts, byId: new Map(contacts.map((c) => [c.id, c])), parentOf, studentName, sectionOf, gradeOf, sectionLabel, routes, departments, badNumbers, teacherIds, parentsVersion: data.version };
+}
+
+let dirVersion = -1;
+
+/** Students keep their contacts; their class and section follow Academics. */
+function followSections(d: DirectoryCache) {
+  const roster = getRosterFacts();
+  const grades = new Map(roster.sections.map((s) => [s.sectionId, s.grade]));
+  for (const s of roster.sections) d.sectionLabel.set(s.sectionId, s.label);
+  for (const st of roster.students()) {
+    if (!d.sectionOf.has(st.id)) continue;
+    d.sectionOf.set(st.id, st.sectionId);
+    d.gradeOf.set(st.id, grades.get(st.sectionId) ?? 0);
+  }
 }
 
 export function dir(): DirectoryCache {
-  if (!dirCache) dirCache = buildDirectory();
+  // A parent added, edited or relinked: rebuild the people list.
+  if (dirCache && dirCache.parentsVersion !== parentsData().version) {
+    dirCache = null;
+    dirFacts = null;
+  }
+  if (!dirCache) {
+    dirCache = buildDirectory();
+    dirVersion = academicsVersion();
+  } else if (dirVersion !== academicsVersion()) {
+    dirVersion = academicsVersion();
+    followSections(dirCache);
+    dirFacts = null;
+  }
   return dirCache;
 }
 
@@ -215,15 +238,21 @@ export function directory(): Directory {
   const d = dir();
   const finance = getFinanceFacts();
   const absent = new Set(absentTodayIds());
+  const academics = academicData();
+  const sections = new Map(academics.sections.map((s) => [s.id, s]));
+  const houses = new Map(houseData().members.map((m) => [m.studentId, m.houseId]));
   const students: DirectoryStudent[] = [...d.sectionOf.entries()].map(([id, sectionId]) => ({
     id,
     sectionId,
+    houseId: houses.get(id) ?? null,
+    streamId: sections.get(sectionId)?.streamId ?? null,
+    optionalSubjectIds: optionalSubjectsOf(id, sections.get(sectionId)?.classId ?? "").map((x) => x.subjectId),
     grade: d.gradeOf.get(id) ?? 0,
     hasDues: finance.knows(id) && finance.hasDues(id),
     absentToday: absent.has(id),
     route: d.routes.get(id) ?? null,
   }));
-  dirFacts = { at: Date.now(), value: { contacts: d.contacts, students, departments: d.departments } };
+  dirFacts = { at: Date.now(), value: { contacts: d.contacts, students, departments: d.departments, parentGroups: parentGroupIds } };
   return dirFacts.value;
 }
 
@@ -529,7 +558,7 @@ function pickContacts(key: string, pool: Contact[], n: number): string[] {
 
 function automationHistory(s: CommState) {
   const d = dir();
-  const parents = d.contacts.filter((c) => c.role === "parents");
+  const parents = d.contacts.filter((c) => c.role === "parents" && !c.secondary);
   const withEmail = parents.filter((c) => c.email);
   const teachers = d.contacts.filter((c) => c.role === "teachers");
   const days = workingDays("2025-11-01", COMM_TODAY, s.holidays);
@@ -663,7 +692,7 @@ function seedEvents(s: CommState) {
         const who = c.assignee ? teacherByName(c.assignee) : null;
         return { id: `${e.id}-ck-${i}`, label: c.label, done: c.done, assigneeId: who?.id ?? null, assigneeName: who?.name ?? c.assignee ?? null };
       }),
-      volunteers: { count: e.volunteers ?? 0, names: e.volunteers ? pickContacts(`vol-${e.id}`, d.contacts.filter((c) => c.role === "parents"), e.volunteers).map((id) => d.byId.get(id)?.name ?? "") : [] },
+      volunteers: { count: e.volunteers ?? 0, names: e.volunteers ? pickContacts(`vol-${e.id}`, d.contacts.filter((c) => c.role === "parents" && !c.secondary), e.volunteers).map((id) => d.byId.get(id)?.name ?? "") : [] },
       schedule: e.schedule ?? [],
       effects: e.effects ?? {},
       holidayId: null,

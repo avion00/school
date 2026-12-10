@@ -418,6 +418,7 @@ export interface PerformanceOverview {
 
 export interface SyllabusProgress {
   sectionId: string;
+  subjectId: string;
   sectionShort: string;
   subjectName: string;
   percent: number;

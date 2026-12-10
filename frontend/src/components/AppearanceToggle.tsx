@@ -131,7 +131,7 @@ export function AppearanceToggle() {
             <TooltipContent
               side="bottom"
               sideOffset={6}
-              className="text-[11px] font-medium"
+              className="text-[0.6875rem] font-medium"
             >
               {label}
             </TooltipContent>

@@ -17,7 +17,7 @@ export const GROUP_LABEL: Record<SearchGroup, string> = {
   pages: "Pages",
 };
 
-export type SearchKind = "student" | "parent" | "teacher" | "staff" | "class" | "receipt" | "invoice" | "exam" | "report" | "notice" | "event" | "setting" | "page" | "action";
+export type SearchKind = "student" | "parent" | "teacher" | "staff" | "class" | "subject" | "house" | "receipt" | "invoice" | "exam" | "report" | "notice" | "event" | "setting" | "page" | "action" | "appointment" | "visitor" | "volunteer" | "aid";
 
 export interface SearchDoc {
   id: string;

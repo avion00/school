@@ -28,7 +28,7 @@ function ProfileFacts({ p }: { p: StudentProfile }) {
   return (
     <PremiumCard className="divide-y divide-border/50">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex justify-between gap-3 px-4 py-2.5 text-[12.5px]"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v || "—"}</span></div>
+        <div key={k} className="flex justify-between gap-3 px-4 py-2.5 text-[0.78125rem]"><span className="text-muted-foreground">{k}</span><span className="text-right font-medium">{v || "—"}</span></div>
       ))}
     </PremiumCard>
   );
@@ -56,18 +56,18 @@ export function StudentDashboardPage() {
       </Loaded>
       <div className="grid gap-4 lg:grid-cols-2">
         <PremiumCard className="p-5">
-          <p className="mb-3 text-[14px] font-semibold">Today</p>
+          <p className="mb-3 text-[0.875rem] font-semibold">Today</p>
           <Loaded query={today}>{(t) => <TodayPeriods periods={t.periods} />}</Loaded>
         </PremiumCard>
         <PremiumCard className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <p className="text-[14px] font-semibold">Homework Due</p>
-            <button className="text-[11.5px] font-medium text-primary hover:underline" onClick={() => navigate("/student/assignments")}>All homework</button>
+            <p className="text-[0.875rem] font-semibold">Homework Due</p>
+            <button className="text-[0.71875rem] font-medium text-primary hover:underline" onClick={() => navigate("/student/assignments")}>All homework</button>
           </div>
-          {pending.length === 0 ? <p className="py-6 text-center text-[12px] text-muted-foreground">Nothing due. Well done!</p> : (
+          {pending.length === 0 ? <p className="py-6 text-center text-[0.75rem] text-muted-foreground">Nothing due. Well done!</p> : (
             <div className="space-y-2">
               {pending.slice(0, 5).map((a) => (
-                <div key={a.id} className="flex justify-between gap-2 rounded-lg border border-border/60 p-2.5 text-[12.5px]">
+                <div key={a.id} className="flex justify-between gap-2 rounded-lg border border-border/60 p-2.5 text-[0.78125rem]">
                   <span className="truncate font-medium">{a.title}</span>
                   <span className="shrink-0 text-muted-foreground">{a.subject_name}{a.due_at ? ` · ${formatDate(a.due_at)}` : ""}</span>
                 </div>

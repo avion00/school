@@ -1,30 +1,25 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { ChevronDown, Eye, ImageIcon, Palette, Sparkles, Type, UsersRound } from "lucide-react";
+import { ChevronDown, Eye, ImageIcon, Palette, Sparkles, Type } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-import { toast } from "sonner";
 
-import { useSession } from "@/components/access/useAccess";
+import { usePermissions } from "@/components/access/useAccess";
 import { ColorPicker } from "@/components/settings/module/ColorPicker";
 import { DraftBar } from "@/components/settings/module/DraftBar";
+import { ScopeNote } from "@/components/settings/module/ScopeNote";
 import { SettingField } from "@/components/settings/module/fields";
 import { SectionHeading } from "@/components/settings/module/SectionHeading";
 import { SettingRow, SettingsCard } from "@/components/settings/module/SettingRow";
 import { ThemePreview } from "@/components/settings/module/ThemePreview";
 import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/Callout";
-import { Card } from "@/components/ui/card";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
-import { Switch } from "@/components/ui/switch";
-import { useSettingsDraft, useSettingsVersion } from "@/hooks/settings/useSettings";
+import { useSettingsDraft } from "@/hooks/settings/useSettings";
 import { useBranding } from "@/hooks/useBranding";
 import { useNow } from "@/hooks/useNow";
-import { personalKeys } from "@/lib/settings/resolve";
 import { HEX_COLOR, sectionKeys, type SettingsPatch } from "@/lib/settings/schema";
 import { cn } from "@/lib/utils";
-import { settingsService } from "@/services/settingsService";
-import { getSettingsState } from "@/services/settingsStore";
 import { AI_COLOR_PRESETS, COLOR_PRESETS, FONT_PRESETS, getThemePreview, startThemePreview, stopThemePreview, subscribeThemePreview, TEXT_SIZE_PX, type ThemeSettings } from "@/theme";
-import type { PersonalKey, StatusColors } from "@/types/settings";
+import type { StatusColors } from "@/types/settings";
 
 const KEYS = sectionKeys("appearance");
 const STATUS_LABEL: [keyof StatusColors, string][] = [
@@ -61,63 +56,10 @@ function ScreenPreview({ theme }: { theme: ThemeSettings }) {
   );
 }
 
-/** Which roles may choose their own theme and text size (shared with Role Preferences). */
-function PersonalisationCard() {
-  const { roles } = useSession();
-  useSettingsVersion();
-  const [busy, setBusy] = useState("");
-  const set = async (roleId: string, key: PersonalKey, on: boolean) => {
-    const current = personalKeys(getSettingsState(), roleId);
-    const next = on ? [...new Set([...current, key])] : current.filter((k) => k !== key);
-    setBusy(`${roleId}-${key}`);
-    try {
-      await settingsService.setRoleDefault(roleId, { "roles.personalise": next });
-      toast.success("Saved.");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setBusy("");
-    }
-  };
-  return (
-    <div data-setting="roles.personalise" className="setting-row relative">
-      <Card title="Allow users to change their own look" icon={UsersRound} subtitle="Per role; saved as you switch">
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <caption className="sr-only">Which roles may change their own theme and text size</caption>
-            <thead>
-              <tr className="border-b border-border text-left text-fg-muted">
-                <th scope="col" className="py-2 pr-3 font-medium">Role</th>
-                <th scope="col" className="px-2 py-2 text-center font-medium">Own theme</th>
-                <th scope="col" className="px-2 py-2 text-center font-medium">Own text size</th>
-              </tr>
-            </thead>
-            <tbody>
-              {roles.map((role) => {
-                const keys = personalKeys(getSettingsState(), role.id);
-                return (
-                  <tr key={role.id} className="border-b border-border/60 last:border-0">
-                    <th scope="row" className="py-2 pr-3 text-left font-normal text-fg">{role.name}</th>
-                    {(["mode", "fontSize"] as const).map((key) => (
-                      <td key={key} className="px-2 py-2 text-center">
-                        <Switch aria-label={`${role.plural} may change their own ${key === "mode" ? "theme" : "text size"}`} checked={keys.includes(key)} disabled={busy === `${role.id}-${key}`} onCheckedChange={(on) => void set(role.id, key, on)} />
-                      </td>
-                    ))}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </Card>
-    </div>
-  );
-}
-
 /** School › Appearance & Theme. */
 export function AppearanceSection() {
   const draft = useSettingsDraft("appearance", KEYS);
-  const { roles } = useSession();
+  const { canOpen } = usePermissions();
   const school = useBranding();
   const v = draft.values as Required<SettingsPatch>;
   const [params] = useSearchParams();
@@ -139,7 +81,16 @@ export function AppearanceSection() {
   return (
     <>
       <SectionHeading section="appearance" />
-      <div className="grid items-start gap-grid 2xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <ScopeNote
+        scope="school"
+        links={[
+          { to: "/settings/preferences", label: "Your own theme and text size" },
+          ...(canOpen("/settings/role-preferences") ? [{ to: "/settings/role-preferences", label: "Who may change their own look" }] : []),
+        ]}
+      >
+        The starting look for everyone at the school.
+      </ScopeNote>
+      <div className="grid items-start gap-grid 2xl:grid-cols-[minmax(0,1fr)_minmax(0,25rem)]">
         <div className="min-w-0 space-y-grid">
           {suggestion && HEX_COLOR.test(suggestion) && suggestion !== v["appearance.primaryColor"] && (
             <Callout
@@ -215,8 +166,6 @@ export function AppearanceSection() {
             <SettingField draft={draft} field="appearance.loginWelcome" />
             <SettingField draft={draft} field="appearance.loginBackground" />
           </SettingsCard>
-
-          {roles.length > 0 && <PersonalisationCard />}
         </div>
 
         <div className="min-w-0 space-y-3 2xl:sticky 2xl:top-4">

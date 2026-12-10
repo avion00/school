@@ -15,7 +15,7 @@ export function MessageRequestsPage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-[0.8125rem] text-muted-foreground">
         {pendingCount} pending request{pendingCount !== 1 ? "s" : ""} awaiting review — students and restricted roles need approval before messaging certain users.
       </p>
       <MessageRequestsTable

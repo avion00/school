@@ -37,10 +37,10 @@ export function ClassesTable({
     {
       key: "className", header: "Class Name", width: "w-[170px]", sortable: true, render: (c) => (
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[12px] font-bold text-primary">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-[0.75rem] font-bold text-primary">
             {c.gradeLevel}
           </div>
-          <p className="truncate text-[13px] font-medium text-foreground">{c.className}</p>
+          <p className="truncate text-[0.8125rem] font-medium text-foreground">{c.className}</p>
         </div>
       ),
     },
@@ -48,18 +48,18 @@ export function ClassesTable({
       key: "sections", header: "Sections", render: (c) => (
         <div className="flex flex-wrap gap-1">
           {c.sections.map((s) => (
-            <Badge key={s.id} variant="outline" className="px-1.5 py-0 text-[10px]">{s.sectionName}</Badge>
+            <Badge key={s.id} variant="outline" className="px-1.5 py-0 text-[0.625rem]">{s.sectionName}</Badge>
           ))}
         </div>
       ),
     },
-    { key: "classTeacher", header: "Class Teacher", width: "w-[140px]", render: (c) => <span className="text-[12.5px] text-muted-foreground">{c.mainClassTeacher?.name ?? "—"}</span> },
+    { key: "classTeacher", header: "Class Teacher", width: "w-[140px]", render: (c) => <span className="text-[0.78125rem] text-muted-foreground">{c.mainClassTeacher?.name ?? "—"}</span> },
     {
       key: "totalStudents", header: "Students", width: "w-[140px]", sortable: true, render: (c) => {
         const usedPct = c.totalCapacity ? Math.round((c.totalStudents / c.totalCapacity) * 100) : 0;
         return (
           <div className="flex items-center gap-2">
-            <span className="text-[13px] font-medium text-foreground">{c.totalStudents}</span>
+            <span className="text-[0.8125rem] font-medium text-foreground">{c.totalStudents}</span>
             <div className="h-1.5 w-14 overflow-hidden rounded-full bg-muted">
               <div
                 className={`h-full rounded-full ${usedPct >= 90 ? "bg-rose-500" : usedPct >= 70 ? "bg-amber-500" : "bg-emerald-500"}`}
@@ -70,11 +70,11 @@ export function ClassesTable({
         );
       },
     },
-    { key: "totalCapacity", header: "Capacity", width: "w-[90px]", sortable: true, render: (c) => <span className="text-[12.5px] text-muted-foreground">{c.totalCapacity}</span> },
-    { key: "mainRoom", header: "Room", width: "w-[110px]", render: (c) => <span className="text-[12.5px] text-muted-foreground">{c.mainRoom}</span> },
-    { key: "shift", header: "Shift", width: "w-[90px]", render: (c) => <span className="text-[12.5px] text-muted-foreground">{c.shift}</span> },
-    { key: "medium", header: "Medium", width: "w-[90px]", render: (c) => <span className="text-[12.5px] text-muted-foreground">{c.medium}</span> },
-    { key: "academicYear", header: "Acad. Year", width: "w-[100px]", sortable: true, render: (c) => <span className="font-mono text-[12px] text-muted-foreground">{c.academicYear}</span> },
+    { key: "totalCapacity", header: "Capacity", width: "w-[90px]", sortable: true, render: (c) => <span className="text-[0.78125rem] text-muted-foreground">{c.totalCapacity}</span> },
+    { key: "mainRoom", header: "Room", width: "w-[110px]", render: (c) => <span className="text-[0.78125rem] text-muted-foreground">{c.mainRoom}</span> },
+    { key: "shift", header: "Shift", width: "w-[90px]", render: (c) => <span className="text-[0.78125rem] text-muted-foreground">{c.shift}</span> },
+    { key: "medium", header: "Medium", width: "w-[90px]", render: (c) => <span className="text-[0.78125rem] text-muted-foreground">{c.medium}</span> },
+    { key: "academicYear", header: "Acad. Year", width: "w-[100px]", sortable: true, render: (c) => <span className="font-mono text-[0.75rem] text-muted-foreground">{c.academicYear}</span> },
     { key: "status", header: "Status", width: "w-[110px]", sortable: true, render: (c) => <ClassStatusBadge status={c.status} /> },
   ];
 

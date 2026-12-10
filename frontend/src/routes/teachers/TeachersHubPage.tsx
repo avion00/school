@@ -1,4 +1,4 @@
-import { Download, Plus } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -10,7 +10,6 @@ import {
   HubKpis,
   LiveStaffCard,
   PendingActionsCard,
-  QuickActionsCard,
   WeekAttendanceCard,
 } from "@/components/teachers/hub/HubWidgets";
 import { Button } from "@/components/ui/button";
@@ -26,14 +25,13 @@ export function TeachersHubPage() {
     <div className="space-y-6">
       <PageHeader
         size="display"
-        breadcrumbs={[{ label: "Teachers", to: "/teachers" }, { label: "Overview" }]}
-        title="Teachers"
+        title="Teacher Management"
         description="Your teaching staff at a glance — most of the work runs automatically."
         actions={
           <>
             <Can permission="teachers.create">
-              <Button variant="outline-primary" size="lg" shape="pill" onClick={() => toast.info("Bulk teacher import is coming soon. Add teachers one by one or from a CV for now.")}>
-                <Download aria-hidden />
+              <Button variant="outline" size="lg" shape="pill" onClick={() => toast.info("Bulk teacher import is coming soon. Add teachers one by one or from a CV for now.")}>
+                <Upload aria-hidden />
                 Import
               </Button>
             </Can>
@@ -70,10 +68,6 @@ export function TeachersHubPage() {
             <PendingActionsCard query={overview} />
           </StaggerItem>
         </div>
-
-        <StaggerItem>
-          <QuickActionsCard />
-        </StaggerItem>
       </Stagger>
     </div>
   );

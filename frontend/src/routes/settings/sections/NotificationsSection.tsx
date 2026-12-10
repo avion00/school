@@ -63,7 +63,7 @@ export function NotificationsSection() {
       <div data-setting="notifications.matrix" className="setting-row relative">
         <Card title="What reaches you" icon={BellRing} subtitle="Ticked boxes are the ways you are told">
           <div className="overflow-x-auto">
-            <table ref={table} onKeyDown={onKeyDown} className="w-full min-w-[22rem] border-collapse text-sm">
+            <table ref={table} onKeyDown={onKeyDown} className="w-full border-collapse text-sm">
               <caption className="sr-only">Notification channels for each event. Use the arrow keys to move between boxes.</caption>
               <thead>
                 <tr className="border-b border-border">
@@ -71,7 +71,7 @@ export function NotificationsSection() {
                     Event
                   </th>
                   {NOTIFY_CHANNELS.map((c) => (
-                    <th key={c.id} scope="col" className="w-20 px-2 py-2 text-center font-medium text-fg-muted">
+                    <th key={c.id} scope="col" className="w-12 px-1 py-2 text-center font-medium text-fg-muted sm:w-20 sm:px-2">
                       {c.label}
                     </th>
                   ))}
@@ -107,7 +107,7 @@ export function NotificationsSection() {
                               />
                             );
                             return (
-                              <td key={c.id} data-cell={`${row}:${col}`} className="px-2 py-2 text-center">
+                              <td key={c.id} data-cell={`${row}:${col}`} className="px-1 py-2 text-center sm:px-2">
                                 {why ? (
                                   <Tooltip>
                                     <TooltipTrigger asChild>
@@ -147,7 +147,7 @@ export function NotificationsSection() {
       <SettingsCard title="Quiet hours" icon={Moon}>
         {quietAllowed ? (
           <>
-            <SettingRow settingKey="notifications.quietEnabled">
+            <SettingRow settingKey="notifications.quietEnabled" inline>
               <Switch checked={draft.values["notifications.quietEnabled"]} onCheckedChange={(on) => draft.set("notifications.quietEnabled", on)} size="md" />
             </SettingRow>
             {draft.values["notifications.quietEnabled"] && (

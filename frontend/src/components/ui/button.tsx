@@ -24,19 +24,19 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark",
-        primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark",
-        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90",
-        danger: "bg-danger text-destructive-foreground shadow-sm hover:bg-danger/90",
-        outline: "border border-border bg-surface text-fg shadow-sm hover:bg-surface-muted",
-        "outline-primary": "border border-primary/70 bg-surface text-primary hover:bg-primary-soft",
-        soft: "bg-primary-soft text-primary-dark hover:bg-primary-glow dark:text-fg",
-        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80",
+        default: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark hover:shadow-md hover:-translate-y-px active:translate-y-0",
+        primary: "bg-primary text-primary-foreground shadow-sm hover:bg-primary-dark hover:shadow-md hover:-translate-y-px active:translate-y-0",
+        destructive: "bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90 hover:-translate-y-px active:translate-y-0",
+        danger: "bg-danger text-destructive-foreground shadow-sm hover:bg-danger/90 hover:-translate-y-px active:translate-y-0",
+        outline: "border border-border bg-surface text-fg shadow-sm hover:bg-surface-muted hover:-translate-y-px active:translate-y-0",
+        "outline-primary": "border border-primary/70 bg-surface text-primary hover:bg-primary-soft hover:-translate-y-px active:translate-y-0",
+        soft: "bg-primary-soft text-primary-dark hover:bg-primary-glow dark:text-fg hover:-translate-y-px active:translate-y-0",
+        secondary: "bg-secondary text-secondary-foreground shadow-sm hover:bg-secondary/80 hover:-translate-y-px active:translate-y-0",
         ghost: "text-fg hover:bg-surface-muted",
         /** AI / automation actions ("✨ Auto-assign", "Apply to form"). */
-        ai: "bg-ai-solid text-ai-foreground shadow-ai-glow hover:brightness-105",
+        ai: "bg-ai-solid text-ai-foreground shadow-ai-glow hover:brightness-105 hover:-translate-y-px active:translate-y-0",
         /** Secondary AI action: outlined in the AI accent ("Assign Substitute →"). */
-        "ai-outline": "border border-ai/40 bg-surface text-ai shadow-sm hover:bg-ai-light",
+        "ai-outline": "border border-ai/40 bg-surface text-ai shadow-sm hover:bg-ai-light hover:-translate-y-px active:translate-y-0",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {

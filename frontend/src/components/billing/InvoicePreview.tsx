@@ -14,23 +14,23 @@ export function InvoicePreview({ invoice }: { invoice: Invoice }) {
   return (
     <div className="space-y-3">
       <div className="flex justify-end print:hidden">
-        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" onClick={() => window.print()}>
+        <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" onClick={() => window.print()}>
           <Printer className="h-3.5 w-3.5" /> Print Invoice
         </Button>
       </div>
 
-      <div id="invoice-print" className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border/60 bg-white text-[12px] shadow-lg dark:bg-background">
+      <div id="invoice-print" className="mx-auto max-w-2xl overflow-hidden rounded-2xl border border-border/60 bg-white text-[0.75rem] shadow-lg dark:bg-background">
         {/* Header */}
         <div className="border-b border-border/40 bg-muted/20 px-8 py-6">
           <div className="flex items-start justify-between">
             <div>
               <h1 className="text-lg font-bold text-foreground">{letterhead.name}</h1>
-              {letterhead.address && <p className="mt-0.5 text-[11px] text-muted-foreground">{letterhead.address}</p>}
-              {letterhead.contact && <p className="text-[11px] text-muted-foreground">{letterhead.contact}</p>}
+              {letterhead.address && <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{letterhead.address}</p>}
+              {letterhead.contact && <p className="text-[0.6875rem] text-muted-foreground">{letterhead.contact}</p>}
             </div>
             <div className="text-right">
               <p className="text-sm font-bold uppercase tracking-wide text-foreground">Invoice</p>
-              <p className="mt-0.5 font-mono text-[12px] text-muted-foreground">{invoice.invoiceNo}</p>
+              <p className="mt-0.5 font-mono text-[0.75rem] text-muted-foreground">{invoice.invoiceNo}</p>
               <div className="mt-1.5"><BillingStatusBadge status={invoice.status} /></div>
             </div>
           </div>
@@ -48,7 +48,7 @@ export function InvoicePreview({ invoice }: { invoice: Invoice }) {
 
         {/* Items */}
         <div className="px-8 py-5">
-          <table className="w-full border-collapse text-[12px]">
+          <table className="w-full border-collapse text-[0.75rem]">
             <thead>
               <tr className="border-b-2 border-foreground/20">
                 <th className="pb-2 text-left font-semibold text-foreground">Item</th>
@@ -70,7 +70,7 @@ export function InvoicePreview({ invoice }: { invoice: Invoice }) {
           </table>
 
           <div className="mt-4 flex justify-end">
-            <div className="w-56 space-y-1 text-[12px]">
+            <div className="w-56 space-y-1 text-[0.75rem]">
               <SumRow label="Subtotal" value={subtotal} />
               <SumRow label="Discount" value={-invoice.discount} />
               <div className="my-1 border-t border-border/40" />
@@ -85,14 +85,14 @@ export function InvoicePreview({ invoice }: { invoice: Invoice }) {
         <div className="grid grid-cols-2 gap-6 border-t border-border/40 px-8 py-6">
           <div className="text-center">
             <div className="h-10 border-b border-foreground/30" />
-            <p className="mt-1 text-[10px] text-muted-foreground">Authorized Signature</p>
+            <p className="mt-1 text-[0.625rem] text-muted-foreground">Authorized Signature</p>
           </div>
           <div className="text-center">
             <div className="h-10 border-b border-foreground/30" />
-            <p className="mt-1 text-[10px] text-muted-foreground">School Seal</p>
+            <p className="mt-1 text-[0.625rem] text-muted-foreground">School Seal</p>
           </div>
         </div>
-        <div className="bg-muted/30 px-8 py-3 text-center text-[10px] text-muted-foreground">
+        <div className="bg-muted/30 px-8 py-3 text-center text-[0.625rem] text-muted-foreground">
           This is a computer-generated invoice. Contact the accounts office for any discrepancies.
         </div>
       </div>

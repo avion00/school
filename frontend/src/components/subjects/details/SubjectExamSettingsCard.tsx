@@ -4,7 +4,7 @@ import type { SubjectData } from "@/api/types/subjects";
 
 function Row({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="flex items-center justify-between border-b border-border/50 py-2.5 last:border-0 text-[12.5px]">
+    <div className="flex items-center justify-between border-b border-border/50 py-2.5 last:border-0 text-[0.78125rem]">
       <span className="text-muted-foreground">{label}</span>
       <span className={`font-medium ${accent ? "text-primary" : "text-foreground"}`}>{value}</span>
     </div>
@@ -13,11 +13,11 @@ function Row({ label, value, accent }: { label: string; value: string; accent?: 
 
 function Flag({ label, enabled }: { label: string; enabled: boolean }) {
   return (
-    <div className={`flex items-center justify-between rounded-lg px-3 py-2 text-[12px] ${
+    <div className={`flex items-center justify-between rounded-lg px-3 py-2 text-[0.75rem] ${
       enabled ? "bg-emerald-50 dark:bg-emerald-950/30" : "bg-muted/40"
     }`}>
       <span className={enabled ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"}>{label}</span>
-      <span className={`text-[11px] font-semibold ${enabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
+      <span className={`text-[0.6875rem] font-semibold ${enabled ? "text-emerald-600 dark:text-emerald-400" : "text-muted-foreground"}`}>
         {enabled ? "Required" : "Not Required"}
       </span>
     </div>
@@ -43,7 +43,7 @@ export function SubjectExamSettingsCard({ sub }: { sub: SubjectData }) {
       <div className="h-px bg-border/60" />
 
       <div className="space-y-2">
-        <p className="text-[11px] font-medium text-muted-foreground uppercase tracking-wide mb-2">Assessment Requirements</p>
+        <p className="text-[0.6875rem] font-medium text-muted-foreground uppercase tracking-wide mb-2">Assessment Requirements</p>
         <Flag label="Practical Exam"  enabled={sub.practicalRequired} />
         <Flag label="Project Work"    enabled={sub.projectRequired}   />
         <Flag label="Viva / Oral"     enabled={sub.vivaRequired}      />

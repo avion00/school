@@ -78,6 +78,7 @@ import type {
 } from "@/types/finance";
 import { smsSignature } from "@/services/branding";
 import type { AuditFieldChange, AuditRecordRef } from "@/types/access";
+import { childNumberOf, primaryGuardianFact } from "@/services/parentsStore";
 
 export { FINANCE_MONTH, FINANCE_TODAY };
 
@@ -124,13 +125,16 @@ function directory(): FinanceStudent[] {
       className: sec.className,
       label: sec.label,
       grade: sec.grade,
-      guardianName: s.guardianName,
-      guardianRelation: s.guardianRelation,
-      guardianPhone: s.guardianPhone,
+      // The fee payer: the family's main contact, from the parents store.
+      guardianName: payerOf(s.id)?.name ?? s.guardianName,
+      guardianRelation: payerOf(s.id)?.relation ?? s.guardianRelation,
+      guardianPhone: payerOf(s.id)?.phone ?? s.guardianPhone,
       photoUrl: s.photoUrl,
     };
   });
 }
+
+const payerOf = (studentId: string) => primaryGuardianFact(studentId);
 
 /**
  * Receipt and invoice numbers live in the per-school sequence store
@@ -148,7 +152,7 @@ function bindCounters(state: FinanceState, schoolId: string) {
 
 function build(): FinanceState {
   const list = directory();
-  const seed = createFinanceSeed(list);
+  const seed = createFinanceSeed(list, childNumberOf);
   const { autoMatched, unmatchedTxns, receiptCounter, invoiceCounter, audit, ...rest } = seed;
   auditService.seed("fees", audit);
   const state: FinanceState = {
@@ -191,6 +195,13 @@ function build(): FinanceState {
     });
   }
   return state;
+}
+
+/** Students changed class or section (Academics): ledgers stay, the labels follow. */
+export function refreshFinanceStudents() {
+  if (!store) return;
+  for (const s of directory()) if (store.students.has(s.id)) store.students.set(s.id, s);
+  store.version++;
 }
 
 export function db(): FinanceState {
@@ -676,6 +687,7 @@ function studentSummary(studentId: string): StudentFinanceSummary {
 export function getFinanceFacts() {
   return {
     today: financeToday(),
+    feeCategories: () => db().categories.map((c) => ({ ...c })),
     /** Money past its due date (results can be held for it). */
     hasDues: (studentId: string) => derived().defaulters.has(studentId),
     knows: (studentId: string) => db().students.has(studentId),

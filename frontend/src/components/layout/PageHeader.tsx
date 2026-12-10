@@ -32,14 +32,19 @@ export function PageHeader({
   className?: string;
 }) {
   const display = size === "display";
-  const text = description && <p className={cn("text-fg-muted", display ? "mt-2 text-base md:text-lg" : "mt-1 text-sm")}>{description}</p>;
+  const text = description && <p data-motion="text" className={cn("text-fg-muted", display ? "mt-2 text-base md:text-lg" : "mt-1 text-sm")}>{description}</p>;
   const row = cn("flex flex-wrap justify-between gap-x-6 gap-y-4", display ? "items-center" : "items-end");
   const body = (
     <>
       <div className="min-w-0">
-        {breadcrumbs && <Breadcrumbs items={breadcrumbs} home={breadcrumbHome} className="mb-2" />}
+        {breadcrumbs && (
+          <div data-motion="text">
+            <Breadcrumbs items={breadcrumbs} home={breadcrumbHome} className="mb-2" />
+          </div>
+        )}
         {title && (
           <h1
+            data-motion="title"
             className={cn(
               "font-semibold text-fg",
               display ? "text-3xl tracking-tight md:text-display" : "text-xl tracking-tight sm:text-2xl",
@@ -50,7 +55,7 @@ export function PageHeader({
         )}
         {!descriptionBelow && text}
       </div>
-      {actions && <div className="flex flex-wrap items-center gap-3">{actions}</div>}
+      {actions && <div data-motion="actions" className="flex flex-wrap items-center gap-3">{actions}</div>}
     </>
   );
   if (!descriptionBelow) return <Reveal className={cn(row, className)}>{body}</Reveal>;

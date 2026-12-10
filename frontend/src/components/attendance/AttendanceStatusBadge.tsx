@@ -23,7 +23,7 @@ export function AttendanceStatusBadge({ status, compact = false, className }: Pr
   const cfg = STATUS_CFG[status];
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset whitespace-nowrap",
+      "inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset whitespace-nowrap",
       cfg.cls,
       className,
     )}>
@@ -37,7 +37,7 @@ export function AttendanceGridCell({ status, className }: { status: AttendanceSt
   const cfg = STATUS_CFG[status];
   return (
     <span className={cn(
-      "flex h-6 w-6 items-center justify-center rounded text-[10px] font-bold mx-auto",
+      "flex h-6 w-6 items-center justify-center rounded text-[0.625rem] font-bold mx-auto",
       cfg.cls,
       "ring-0", // no ring in grid cells
       className,

@@ -88,7 +88,7 @@ export function MessageComposer({
 
   if (disabled) {
     return (
-      <div className="flex items-center gap-2 border-t border-border/60 bg-muted/40 px-4 py-3.5 text-[12.5px] text-muted-foreground">
+      <div className="flex items-center gap-2 border-t border-border/60 bg-muted/40 px-4 py-3.5 text-[0.78125rem] text-muted-foreground">
         <Lock className="h-3.5 w-3.5" />
         {disabledReason ?? "You don't have permission to send messages in this conversation."}
       </div>
@@ -105,8 +105,8 @@ export function MessageComposer({
       {replyingTo && (
         <div className="flex items-center justify-between gap-2 border-b border-border/60 bg-muted/40 px-4 py-2">
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-primary">Replying to {replyingToSender?.name ?? "message"}</p>
-            <p className="truncate text-[12px] text-muted-foreground">{replyingTo.body || "Attachment"}</p>
+            <p className="text-[0.6875rem] font-medium text-primary">Replying to {replyingToSender?.name ?? "message"}</p>
+            <p className="truncate text-[0.75rem] text-muted-foreground">{replyingTo.body || "Attachment"}</p>
           </div>
           <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onCancelReply}>
             <X className="h-3.5 w-3.5" />
@@ -129,7 +129,7 @@ export function MessageComposer({
           {QUICK_EMOJIS.map((emoji) => (
             <button
               key={emoji}
-              className="flex h-8 w-8 items-center justify-center rounded-lg text-[16px] hover:bg-muted"
+              className="flex h-8 w-8 items-center justify-center rounded-lg text-[1rem] hover:bg-muted"
               onClick={() => setText((t) => t + emoji)}
             >
               {emoji}
@@ -158,7 +158,7 @@ export function MessageComposer({
           onKeyDown={handleKeyDown}
           placeholder="Write a message... (Enter to send, Shift+Enter for new line)"
           rows={1}
-          className="max-h-32 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-[13.5px] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
+          className="max-h-32 flex-1 resize-none rounded-xl border border-input bg-background px-3.5 py-2.5 text-[0.84375rem] text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:ring-1 focus:ring-ring"
         />
 
         <Button

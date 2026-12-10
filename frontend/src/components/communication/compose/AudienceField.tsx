@@ -3,14 +3,16 @@ import { ChevronDown, Plus, Users, X } from "lucide-react";
 import { fmtCount } from "@/components/communication/meta";
 import { CountUp } from "@/components/ui/CountUp";
 import { Dropdown } from "@/components/ui/Dropdown";
-import { PICKS, QUICK, labelOfRule } from "@/components/communication/compose/audienceOptions";
+import { audiencePicks, QUICK, labelOfRule } from "@/components/communication/compose/audienceOptions";
 import { ruleKey } from "@/lib/communication/audience";
+import { useAudienceGroups } from "@/hooks/academics";
+import { useCan } from "@/components/access/useAccess";
 import { cn } from "@/lib/utils";
 import type { AudienceRule } from "@/types/communication";
 
 /**
  * "To" field: chosen audience chips, quick audience pills, a picker for class,
- * department and route groups, and the live recipient count (de-duplicated).
+ * section, house, stream, subject, department and route groups, and the live recipient count (de-duplicated).
  */
 export function AudienceField({
   rules,
@@ -26,6 +28,9 @@ export function AudienceField({
   invalid?: boolean;
 }) {
   const keys = new Set(rules.map(ruleKey));
+  const aid = useCan("parents.aid.review");
+  const volunteers = useCan("parents.volunteers.manage");
+  const picks = audiencePicks(useAudienceGroups().data, { aid, volunteers });
   const add = (more: AudienceRule[]) => onChange([...rules, ...more.filter((r) => !keys.has(ruleKey(r)))]);
   const remove = (r: AudienceRule) => onChange(rules.filter((x) => ruleKey(x) !== ruleKey(r)));
 
@@ -47,12 +52,13 @@ export function AudienceField({
           <Dropdown
             label="Add recipients"
             onSelect={(v) => {
-              const p = PICKS.find((x) => x.value === v);
+              const p = picks.find((x) => x.value === v);
               if (p) add([p.rule]);
             }}
-            items={PICKS.filter((p) => !keys.has(ruleKey(p.rule))).map((p) => ({ value: p.value, label: p.label }))}
+            items={picks.filter((p) => !keys.has(ruleKey(p.rule))).map((p) => ({ value: p.value, label: p.label }))}
+            className="max-h-80 overflow-y-auto"
             trigger={
-              <button type="button" className="ml-auto inline-flex h-8 items-center gap-1 rounded-pill px-2 text-sm text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" aria-label="Add a class, department or route">
+              <button type="button" className="ml-auto inline-flex h-8 items-center gap-1 rounded-pill px-2 text-sm text-fg-muted hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60" aria-label="Add a class, section, house, subject, department or route">
                 <Plus className="h-4 w-4" aria-hidden />
                 <ChevronDown className="h-4 w-4" aria-hidden />
               </button>

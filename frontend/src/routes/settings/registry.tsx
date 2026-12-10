@@ -23,3 +23,12 @@ export const SECTION_LOADERS: Record<SettingsSectionId, Loader> = {
   history: () => import("./sections/HistorySection").then((m) => m.HistorySection),
   system: () => import("./sections/SystemSection").then((m) => m.SystemSection),
 };
+
+/** Sections already fetched, so opening one again draws it at once. */
+export const loadedSections = new Map<SettingsSectionId, ComponentType>();
+
+export const loadSection = (id: SettingsSectionId) =>
+  SECTION_LOADERS[id]().then((component) => {
+    loadedSections.set(id, component);
+    return component;
+  });

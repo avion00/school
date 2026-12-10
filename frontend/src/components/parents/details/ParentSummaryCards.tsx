@@ -14,7 +14,7 @@ function SummaryCard({
       </div>
       <div>
         <p className="text-2xl font-bold leading-none">{value}</p>
-        <p className="mt-1 text-[12px] font-medium opacity-70">{label}</p>
+        <p className="mt-1 text-[0.75rem] font-medium opacity-70">{label}</p>
       </div>
     </div>
   );

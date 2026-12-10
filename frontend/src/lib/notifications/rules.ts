@@ -118,6 +118,29 @@ export const RULES = {
     route: by("/timetable", { teacher: "/teacher/timetable", student: "/student/timetable" }),
   }),
 
+  /* ── Academics ──────────────────────────────────────────────────── */
+  "class-teacher-missing": rule({
+    label: "Sections without a class teacher", category: "academics", priority: "action", module: "academics",
+    recipients: [{ to: "can", permission: "academics.classes.edit" }],
+    title: (d) => `Section ${s(d, "section")} has no class teacher`,
+    detail: () => "Choose one so attendance and parent messages have an owner.",
+    route: (d) => `/academics/classes/${s(d, "classId")}?tab=teachers`,
+  }),
+  "class-teacher-changed": rule({
+    label: "Class teacher changes", category: "academics", priority: "info", module: "academics",
+    recipients: [{ to: "class-teacher" }],
+    title: (d) => `Section ${s(d, "section")} has changed`,
+    detail: (d) => s(d, "what"),
+    route: by("/academics/classes", { teacher: "/teacher/classes" }),
+  }),
+  "syllabus-behind": rule({
+    label: "Syllabus falling behind", category: "academics", priority: "action", module: "academics",
+    recipients: [{ to: "teachers" }, { to: "roles", roles: ["principal"] }],
+    title: (d) => `${s(d, "subject")} in ${s(d, "section")} is behind syllabus`,
+    detail: (d) => `${s(d, "actual")}% covered, ${s(d, "expected")}% expected by now.`,
+    route: (d) => `/academics/syllabus?class=${s(d, "classId")}&subject=${s(d, "subjectId")}&tab=progress`,
+  }),
+
   /* ── Exams ──────────────────────────────────────────────────────── */
   "marks-deadline": rule({
     label: "Marks deadline approaching", category: "exams", priority: "action", module: "exams",
@@ -530,6 +553,49 @@ export const RULES = {
     route: () => "/notifications",
     actions: [OPEN("See all")],
     includeActor: true,
+  }),
+
+  /* ── Parents: visits, volunteers, financial aid ──────────────────── */
+  "parent-appointment-requested": rule({
+    label: "Parents asking for an appointment", category: "approvals", priority: "action", module: "parents",
+    recipients: [{ to: "can", permission: "parents.visits.manage" }],
+    title: (d) => `${s(d, "person")} asked to meet ${s(d, "with")}`,
+    detail: (d) => join(s(d, "when"), s(d, "purpose")),
+    route: (_, id) => `/parents/visits?a=${id}`,
+    actions: [OPEN("Open request")],
+    escalation: "approval-reminder",
+  }),
+  "parent-appointment-reminder": rule({
+    label: "Parent appointment reminders", category: "events", priority: "info", module: "parents", eventId: "events.reminder",
+    recipients: [{ to: "users" }],
+    title: (d) => `${d.day ? s(d, "day") : "Coming up"}: meeting ${s(d, "person")}`,
+    detail: (d) => join(s(d, "when"), s(d, "purpose")),
+    route: (_, id) => `/parents/visits?a=${id}`,
+    digestible: true,
+  }),
+  "visitor-arrived": rule({
+    label: "A visitor is here to see you", category: "events", priority: "action", module: "parents",
+    recipients: [{ to: "users" }],
+    title: (d) => `${s(d, "person")} is at reception`,
+    detail: (d) => join(s(d, "purpose"), d.pass ? `Pass ${s(d, "pass")}` : false),
+    route: () => "/parents/visits?tab=visitors",
+  }),
+  "volunteer-shift-reminder": rule({
+    label: "Volunteer shifts", category: "events", priority: "info", module: "parents", eventId: "events.reminder",
+    recipients: [{ to: "parents" }],
+    title: (d) => `Volunteering: ${s(d, "role")}`,
+    detail: (d) => join(s(d, "event"), s(d, "date")),
+    route: by("/parents/volunteers?tab=shifts", { parent: "/parent" }),
+  }),
+  "aid-awaiting-approval": rule({
+    label: "Financial aid waiting for final approval", category: "approvals", priority: "action", module: "parents",
+    recipients: [{ to: "can", permission: "parents.aid.approve" }],
+    title: (d) => `Financial aid to approve: ${s(d, "family")}`,
+    detail: (d) => join(s(d, "number"), s(d, "amount"), d.by ? `recommended by ${s(d, "by")}` : false),
+    route: (_, id) => `/parents/aid/${id}`,
+    actions: [OPEN("Review")],
+    escalation: "approval-reminder",
+    mutable: false,
   }),
 } satisfies Record<string, NotificationRule>;
 

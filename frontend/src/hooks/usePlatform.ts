@@ -32,6 +32,11 @@ export function usePlatformActions() {
     create: useMutation({ mutationFn: (input: NewSchoolInput) => platformService.createSchool(input), onSuccess: refresh }),
     suspend: useMutation({ mutationFn: platformService.suspend, onSuccess: refresh }),
     reactivate: useMutation({ mutationFn: platformService.reactivate, onSuccess: refresh }),
+    update: useMutation({ mutationFn: platformService.update, onSuccess: refresh }),
+    archive: useMutation({ mutationFn: platformService.archive, onSuccess: refresh }),
+    restore: useMutation({ mutationFn: platformService.restore, onSuccess: refresh }),
+    remove: useMutation({ mutationFn: platformService.remove, onSuccess: refresh }),
+    manage: useMutation({ mutationFn: platformService.manage }),
     support: useMutation({ mutationFn: (v: { schoolId: string; mode: SupportMode; reason: string }) => platformService.openAsSupport(v.schoolId, v.mode, v.reason), onSuccess: refresh }),
   };
 }

@@ -40,8 +40,8 @@ export function NoticeBoardCard() {
                 title={n.title}
                 trailing={
                   <>
-                    <StatusChip tone="brand">{n.audience}</StatusChip>
-                    <span className="w-14 text-right text-xs text-fg-muted">{timeAgo(n.publishedAt, { short: true })}</span>
+                    <StatusChip tone="brand" className="max-w-40 truncate">{n.audience}</StatusChip>
+                    <span className="hidden whitespace-nowrap text-right text-xs text-fg-muted sm:inline">{timeAgo(n.publishedAt, { short: true })}</span>
                   </>
                 }
               />

@@ -32,7 +32,7 @@ export function useUrlState<T extends Record<string, string>>(defaults: T) {
   const key = JSON.stringify(defaults);
   const state = useMemo(() => readUrlState(params, JSON.parse(key) as T), [params, key]);
   const update = useCallback(
-    (patch: Partial<T>) => setParams((prev) => writeUrlState(prev, JSON.parse(key) as T, patch), { replace: true }),
+    (patch: Partial<T>, opts?: { push?: boolean }) => setParams((prev) => writeUrlState(prev, JSON.parse(key) as T, patch), { replace: !opts?.push }),
     [setParams, key],
   );
   const reset = useCallback(

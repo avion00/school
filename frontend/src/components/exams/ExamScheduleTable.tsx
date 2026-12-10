@@ -63,7 +63,7 @@ export function ExamScheduleTable({
       key: "date", header: "Date", width: "w-[130px]", sortable: true, render: (ex) => (
         <div>
           <p className="text-sm text-foreground">{ex.date || "Not set"}</p>
-          <p className="text-[11px] text-muted-foreground">{getDayName(ex.date)}</p>
+          <p className="text-[0.6875rem] text-muted-foreground">{getDayName(ex.date)}</p>
         </div>
       ),
     },

@@ -38,7 +38,7 @@ function HorizontalBarCard({
   const height = Math.max(140, data.length * 28);
   return (
     <PremiumCard className="p-4">
-      <p className="mb-2 text-[13px] font-semibold text-foreground">{title}</p>
+      <p className="mb-2 text-[0.8125rem] font-semibold text-foreground">{title}</p>
       <div style={{ height }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} layout="vertical" margin={{ left: 8, right: 16, top: 0, bottom: 0 }} barCategoryGap="22%">
@@ -46,10 +46,10 @@ function HorizontalBarCard({
             <XAxis type="number" hide />
             <YAxis
               type="category" dataKey="name" tickLine={false} axisLine={false}
-              width={110} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))"
+              width={110} tick={{ fontSize: "0.6875rem" }} stroke="hsl(var(--muted-foreground))"
             />
             <RTooltip cursor={{ fill: "hsl(var(--muted))" }} content={<ChartTip />} />
-            <Bar dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={14}>
+            <Bar animationDuration={700} dataKey="value" radius={[0, 4, 4, 0]} maxBarSize={14}>
               {data.map((d) => <Cell key={d.name} fill={d.fill} />)}
             </Bar>
           </BarChart>
@@ -64,13 +64,13 @@ function TrendCard({ title, data, dataKey, formatValue }: {
 }) {
   return (
     <PremiumCard className="p-4">
-      <p className="mb-2 text-[13px] font-semibold text-foreground">{title}</p>
+      <p className="mb-2 text-[0.8125rem] font-semibold text-foreground">{title}</p>
       <div className="h-44">
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -20, right: 8, top: 4, bottom: 0 }}>
             <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
-            <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={40} />
+            <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fontSize: "0.6875rem" }} stroke="hsl(var(--muted-foreground))" />
+            <YAxis tickLine={false} axisLine={false} tick={{ fontSize: "0.6875rem" }} stroke="hsl(var(--muted-foreground))" width={40} />
             <RTooltip
               cursor={{ stroke: "hsl(var(--muted-foreground))", strokeDasharray: "3 3" }}
               content={({ active, label, payload }) =>
@@ -82,7 +82,7 @@ function TrendCard({ title, data, dataKey, formatValue }: {
                 ) : null
               }
             />
-            <Line type="monotone" dataKey={dataKey} stroke={SERIES_BLUE} strokeWidth={2} dot={{ r: 3, fill: SERIES_BLUE }} />
+            <Line animationDuration={700} type="monotone" dataKey={dataKey} stroke={SERIES_BLUE} strokeWidth={2} dot={{ r: 3, fill: SERIES_BLUE }} />
           </LineChart>
         </ResponsiveContainer>
       </div>

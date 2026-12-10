@@ -34,7 +34,7 @@ export function DailyAttendancePage() {
     <div className="space-y-5">
       <Reveal>
         <h1 className="text-2xl font-bold text-foreground">Daily Attendance</h1>
-        <p className="text-[13px] text-muted-foreground mt-0.5">
+        <p className="text-[0.8125rem] text-muted-foreground mt-0.5">
           {formatDate(date, { style: "full" })}
         </p>
       </Reveal>
@@ -45,7 +45,7 @@ export function DailyAttendancePage() {
           <div className="flex rounded-lg border border-border overflow-hidden">
             {(["student", "teacher"] as Mode[]).filter((x) => x === "student" || canStaff).map((x) => (
               <button key={x} onClick={() => setMode(x)}
-                className={cn("flex items-center gap-1.5 px-4 py-2 text-[12px] font-medium transition-colors",
+                className={cn("flex items-center gap-1.5 px-4 py-2 text-[0.75rem] font-medium transition-colors",
                   mode === x ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:bg-muted")}>
                 {x === "student" ? <GraduationCap className="h-3.5 w-3.5" /> : <Users className="h-3.5 w-3.5" />}
                 {x === "student" ? "Students" : "Teachers"}
@@ -66,7 +66,7 @@ export function DailyAttendancePage() {
           register.data!.holiday ? <PremiumEmptyState title={`Holiday: ${register.data!.holiday}`} description="Attendance isn't taken on holidays." /> :
           register.data!.rows.length === 0 ? <PremiumEmptyState title="No active students in this section" /> : (
             <>
-              <h2 className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-foreground">
+              <h2 className="mb-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-foreground">
                 <GraduationCap className="h-4 w-4 text-muted-foreground" />
                 {pick.label} · {register.data!.rows.length} students · {register.data!.marked} marked
               </h2>
@@ -86,7 +86,7 @@ export function DailyAttendancePage() {
           staff.isLoading ? <PremiumSkeleton className="h-64 w-full" /> :
           staff.isError ? <PremiumEmptyState title="Couldn't load staff" description={errorMessage(staff.error)} /> : (
             <>
-              <h2 className="mb-4 flex items-center gap-2 text-[13px] font-semibold text-foreground">
+              <h2 className="mb-4 flex items-center gap-2 text-[0.8125rem] font-semibold text-foreground">
                 <Users className="h-4 w-4 text-muted-foreground" /> All staff · {staff.data!.teachers.length}
               </h2>
               <DailyAttendanceTable

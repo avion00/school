@@ -35,7 +35,6 @@ export const DASHBOARD_WIDGETS: WidgetInfo[] = [
   w("finance", "performers", "Top performers"),
   w("finance", "activity", "Recent activity"),
   w("finance", "notices", "Notice board"),
-  w("finance", "quick-actions", "Quick actions"),
 ];
 
 /** The saved choice completed with every widget (new ones show, at the end). */

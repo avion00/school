@@ -20,6 +20,7 @@ import { usePrint } from "@/hooks/usePrint";
 import { useUrlState } from "@/hooks/useUrlState";
 import { downloadTable } from "@/lib/exportTable";
 import type { CheckInMethod, ClassAttendanceSummary, RegisterState, Shift, TrendRange } from "@/types/attendance";
+import { classOptions } from "@/services/academicsStore";
 
 type View = "grid" | "table" | "calendar";
 
@@ -29,7 +30,6 @@ const VIEWS: { value: View; label: string; icon: typeof LayoutGrid }[] = [
   { value: "calendar", label: "Calendar", icon: CalendarDays },
 ];
 const STATES: (RegisterState | "all")[] = ["all", "completed", "in-progress", "not-marked"];
-const CLASS_OPTIONS = Array.from({ length: 10 }, (_, i) => ({ value: `c${i + 1}`, label: `Class ${i + 1}` }));
 const SECTION_OPTIONS = [
   { value: "all", label: "All sections" },
   { value: "A", label: "A" },
@@ -138,7 +138,7 @@ export function StudentAttendancePage() {
                 <FilterBar
                   className="flex-1"
                   filters={[
-                    { key: "class", label: "Class", value: state.class, options: CLASS_OPTIONS, onChange: (v) => update({ class: v }) },
+                    { key: "class", label: "Class", value: state.class, options: classOptions(), onChange: (v) => update({ class: v }) },
                     { key: "shift", label: "Shift", value: state.shift, options: Object.entries(SHIFT_LABEL).map(([value, label]) => ({ value, label })), onChange: (v) => update({ shift: v }) },
                     { key: "method", label: "Method", value: state.method, options: Object.entries(METHOD_LABEL).map(([value, label]) => ({ value, label: `Mostly ${label}` })), onChange: (v) => update({ method: v }) },
                   ]}

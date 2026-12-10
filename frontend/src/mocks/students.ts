@@ -8,6 +8,7 @@ import { shift } from "@/lib/dates";
 import { formatMoney, formatDate } from "@/lib/format";
 import { currentSchoolId } from "@/lib/tenancy/context";
 import { stampTenant } from "@/lib/tenancy/guard";
+import { academicSeed } from "@/mocks/academics";
 import { seedProfile } from "@/mocks/schools";
 import type {
   AcademicOptions,
@@ -49,8 +50,6 @@ const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 /* ── Academic structure ───────────────────────────────────────────────── */
 
-export const SECTION_CAPACITY = 40;
-
 const academics = new Map<string, AcademicOptions>();
 
 /** The current school's years, classes and sections. */
@@ -58,16 +57,16 @@ export function mockAcademics(): AcademicOptions {
   const id = currentSchoolId();
   let value = academics.get(id);
   if (!value) {
-    const letters = seedProfile().sectionLetters;
+    // Only the classes with daily operations hold students in the seed.
+    const seed = academicSeed();
+    const classes = seed.classes.filter((c) => c.dailyOps);
     value = {
       years: [
         { id: "y-2025", name: "2025–26", isCurrent: true },
         { id: "y-2026", name: "2026–27", isCurrent: false },
       ],
-      classes: Array.from({ length: 10 }, (_, i) => ({ id: `c${i + 1}`, name: `Class ${i + 1}`, order: i + 1 })),
-      sections: Array.from({ length: 10 }, (_, i) =>
-        letters.map((s) => ({ id: `c${i + 1}-${s}`, name: s, classId: `c${i + 1}`, className: `Class ${i + 1}`, capacity: SECTION_CAPACITY })),
-      ).flat(),
+      classes: classes.map((c) => ({ id: c.id, name: c.name, order: c.level })),
+      sections: classes.flatMap((c) => seed.sections.filter((s) => s.classId === c.id).map((s) => ({ id: s.id, name: s.name, classId: c.id, className: c.name, capacity: s.capacity }))),
     };
     academics.set(id, value);
   }
@@ -126,7 +125,7 @@ function buildStudent(index: number, now: Date): StudentProfile {
   const gender = featured?.gender ?? (rand() < 0.52 ? "Male" : "Female");
   const first = featured?.first ?? pick(rand, gender === "Male" ? school.boyNames : school.girlNames);
   const last = featured?.last ?? pick(rand, school.surnames);
-  const cls = featured?.cls ?? between(rand, 1, 10);
+  const cls = featured?.cls ?? between(rand, 1, Math.min(10, mockAcademics().classes.length));
   const section = featured?.section ?? pick(rand, school.sectionLetters);
   const birthYear = now.getFullYear() - 5 - cls - (rand() < 0.3 ? 1 : 0);
   const dob = new Date(birthYear, between(rand, 0, 11), between(rand, 1, 28));

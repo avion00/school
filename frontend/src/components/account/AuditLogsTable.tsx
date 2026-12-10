@@ -51,7 +51,7 @@ const columns: PremiumDataTableColumn<AuditLogEntry>[] = [
   {
     key: "id",
     header: "Log ID",
-    render: (log) => <span className="font-mono text-[11px] text-muted-foreground">{log.id.slice(0, 8)}</span>,
+    render: (log) => <span className="font-mono text-[0.6875rem] text-muted-foreground">{log.id.slice(0, 8)}</span>,
   },
   {
     key: "actor",
@@ -76,7 +76,7 @@ const columns: PremiumDataTableColumn<AuditLogEntry>[] = [
   {
     key: "ip",
     header: "IP Address",
-    render: (log) => <span className="font-mono text-[11px] text-muted-foreground">{log.ip_address ?? "—"}</span>,
+    render: (log) => <span className="font-mono text-[0.6875rem] text-muted-foreground">{log.ip_address ?? "—"}</span>,
   },
   {
     key: "device",
@@ -96,7 +96,7 @@ const columns: PremiumDataTableColumn<AuditLogEntry>[] = [
     key: "severity",
     header: "Severity",
     render: (log) => (
-      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", SEVERITY_STYLE[severityOf(log.action)])}>
+      <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", SEVERITY_STYLE[severityOf(log.action)])}>
         {severityOf(log.action)}
       </span>
     ),
@@ -105,7 +105,7 @@ const columns: PremiumDataTableColumn<AuditLogEntry>[] = [
     key: "status",
     header: "Status",
     render: (log) => (
-      <span className={cn("rounded-full px-2 py-0.5 text-[11px] font-medium", STATUS_STYLE[statusOf(log.action)])}>
+      <span className={cn("rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", STATUS_STYLE[statusOf(log.action)])}>
         {statusOf(log.action)}
       </span>
     ),

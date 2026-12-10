@@ -70,17 +70,17 @@ export function VendorForm({ vendor, onSaved, onCancel }: { vendor?: Vendor; onS
         <div className="sm:col-span-2">
           <FormField id="address" label="Address" attempt={attempt}>
             <textarea id="address" rows={2} value={form.address} onChange={(e) => set("address", e.target.value)}
-              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
+              className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring" />
           </FormField>
         </div>
       </div>
-      <label className="flex items-center gap-2 text-[12px] text-muted-foreground">
+      <label className="flex items-center gap-2 text-[0.75rem] text-muted-foreground">
         <input type="checkbox" checked={form.active} onChange={(e) => set("active", e.target.checked)} className="h-3.5 w-3.5" />
         Active (inactive vendors can't be picked for new expenses)
       </label>
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={save.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={save.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {save.isPending ? "Saving…" : vendor ? "Save Changes" : "Add Vendor"}
         </Button>
       </div>

@@ -34,7 +34,7 @@ export function PremiumPagination({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-[0.8125rem] text-muted-foreground">
         Showing <span className="font-semibold text-foreground">{from}–{to}</span> of{" "}
         <span className="font-semibold text-foreground">{total}</span> {itemLabel}
       </p>
@@ -58,7 +58,7 @@ export function PremiumPagination({
               variant={p === page ? "default" : "outline"}
               size="icon"
               className={cn(
-                "h-9 w-9 text-[13px] font-medium tabular-nums",
+                "h-9 w-9 text-[0.8125rem] font-medium tabular-nums",
                 p !== page && "border-neutral-200/80 text-muted-foreground dark:border-neutral-800",
               )}
               onClick={() => onPage(p)}

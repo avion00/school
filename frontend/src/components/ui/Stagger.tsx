@@ -1,25 +1,16 @@
 import type { ReactNode } from "react";
-import { motion } from "framer-motion";
 
-import { fadeUp, staggerContainer } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 /**
- * Staggered fade-up entrance. Wrap a grid in <Stagger> and each cell in
- * <StaggerItem>; children enter 30ms apart. Layout classes go on the items.
+ * Layout wrappers for page sections. They used to fade their children in one
+ * after another; on top of the page transition that made every page look slow
+ * to arrive, so content now appears at once.
  */
 export function Stagger({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div className={className} variants={staggerContainer} initial="hidden" animate="show">
-      {children}
-    </motion.div>
-  );
+  return <div className={className}>{children}</div>;
 }
 
 export function StaggerItem({ children, className }: { children: ReactNode; className?: string }) {
-  return (
-    <motion.div className={cn("min-w-0", className)} variants={fadeUp}>
-      {children}
-    </motion.div>
-  );
+  return <div className={cn("min-w-0", className)}>{children}</div>;
 }

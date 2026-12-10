@@ -11,7 +11,7 @@ import { formatDate } from "@/lib/format";
 
 function Row({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2 text-[12.5px]">
+    <div className="flex items-center justify-between gap-3 py-2 text-[0.78125rem]">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium text-foreground">{value}</span>
     </div>
@@ -43,8 +43,8 @@ export function AccountProfileCard() {
   return (
     <Card className="rounded-2xl border-border/60 shadow-elevated">
       <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-[14px] font-semibold">Profile</CardTitle>
-        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11.5px]" onClick={openEdit} disabled={!me}>
+        <CardTitle className="text-[0.875rem] font-semibold">Profile</CardTitle>
+        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.71875rem]" onClick={openEdit} disabled={!me}>
           <Pencil className="h-3.5 w-3.5" /> Edit
         </Button>
       </CardHeader>
@@ -68,21 +68,21 @@ export function AccountProfileCard() {
           <div className="space-y-3">
             {([["full_name", "Full Name"], ["phone", "Phone"], ["timezone", "Timezone"]] as const).map(([key, label]) => (
               <div key={key}>
-                <label className="text-[12px] font-medium text-foreground">{label}</label>
+                <label className="text-[0.75rem] font-medium text-foreground">{label}</label>
                 <input value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
-                  className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
+                  className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.75rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring" />
               </div>
             ))}
             <div>
-              <label className="text-[12px] font-medium text-foreground">Language</label>
+              <label className="text-[0.75rem] font-medium text-foreground">Language</label>
               <select value={form.language} onChange={(e) => setForm((f) => ({ ...f, language: e.target.value }))}
-                className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] text-foreground">
+                className="mt-1 h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.75rem] text-foreground">
                 {Object.entries(LANGUAGES).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
               </select>
             </div>
             <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-              <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={() => setEditOpen(false)}>Cancel</Button>
-              <Button size="sm" className="h-9 text-[12px]" disabled={save.isPending} onClick={saveProfile}>
+              <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={() => setEditOpen(false)}>Cancel</Button>
+              <Button size="sm" className="h-9 text-[0.75rem]" disabled={save.isPending} onClick={saveProfile}>
                 {save.isPending ? "Saving…" : "Save Changes"}
               </Button>
             </div>

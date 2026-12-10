@@ -1,5 +1,4 @@
 import { Suspense, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
 import { BarChart3, CloudUpload, Filter, LayoutDashboard, Plus, Upload, Wallet } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
@@ -7,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { usePermissions } from "@/components/access/useAccess";
 import { RangeTabs } from "@/components/dashboard/RangeTabs";
+import { PageEntrance } from "@/components/layout/PageEntrance";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -17,14 +17,16 @@ import { dashboardKeys } from "@/hooks/dashboard/useDashboard";
 import { useAuth } from "@/lib/auth";
 import { downloadCsv } from "@/lib/csv";
 import { formatNPR, formatTime } from "@/lib/format";
-import { lazyNamed } from "@/lib/lazyRoute";
-import { panelSwap } from "@/lib/motion";
+import { lazyNamed, preload } from "@/lib/lazyRoute";
 import { BillingPage } from "@/routes/BillingPage";
 import type { ClassLevel, ClassPerformance, MethodFilter, Payment, TimeRange } from "@/types/dashboard";
 
 const OverviewTab = lazyNamed(() => import("@/components/dashboard/overview/OverviewTab"), "OverviewTab");
 const AcademicsTab = lazyNamed(() => import("@/components/dashboard/academics/AcademicsTab"), "AcademicsTab");
 const FinanceTab = lazyNamed(() => import("@/components/dashboard/finance/FinanceTab"), "FinanceTab");
+
+// Fetched alongside the page itself, not after it has rendered.
+[OverviewTab, AcademicsTab, FinanceTab].forEach(preload);
 
 type View = "overview" | "academics" | "finance";
 
@@ -56,7 +58,7 @@ const isRange = (v: string | null): v is TimeRange => v === "week" || v === "mon
 
 function TabFallback() {
   return (
-    <div className="grid gap-grid md:grid-cols-2 xl:grid-cols-3" aria-hidden>
+    <div className="skeleton-delay grid gap-grid md:grid-cols-2 xl:grid-cols-3" aria-hidden>
       {Array.from({ length: 6 }, (_, i) => (
         <Card key={i} className="h-64 p-card">
           <Skeleton className="h-5 w-40 rounded-pill" />
@@ -173,15 +175,13 @@ export function DashboardPage() {
 
       <SegmentedControl options={views} value={view} onChange={(v) => update({ view: v })} size="md" variant="surface" ariaLabel="Dashboard view" />
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div key={view} variants={panelSwap} initial="hidden" animate="show" exit="exit">
-          <Suspense fallback={<TabFallback />}>
-            {view === "overview" && <OverviewTab />}
-            {view === "academics" && <AcademicsTab range={range} onRangeChange={(r) => update({ range: r })} level={level} />}
-            {view === "finance" && <FinanceTab range={range} method={method} />}
-          </Suspense>
-        </motion.div>
-      </AnimatePresence>
+      <PageEntrance key={view}>
+        <Suspense fallback={<TabFallback />}>
+          {view === "overview" && <OverviewTab />}
+          {view === "academics" && <AcademicsTab range={range} onRangeChange={(r) => update({ range: r })} level={level} />}
+          {view === "finance" && <FinanceTab range={range} method={method} />}
+        </Suspense>
+      </PageEntrance>
     </div>
   );
 }

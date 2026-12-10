@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Pencil } from "lucide-react";
+import { Pencil, Wand2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 
 import { ExportMenu, type ExportFormat } from "@/components/attendance/ExportMenu";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { RegenerateNotice } from "@/components/timetable/RegenerateNotice";
 import { PrintTable } from "@/components/print/PrintTable";
 import { DAY_LONG, slotShort } from "@/components/timetable/meta";
 import {
@@ -82,6 +83,12 @@ export function TimetableHubPage() {
           <>
             <PremiumSelect aria-label="Term" size="pill" className="w-48" value={term} onChange={() => toast.info("Only the current term has a timetable in this demo.")} options={[{ value: term, label: term }]} />
             <ExportMenu permission="timetable.export" onExport={(f) => void exportAll(f)} disabled={!overview.data?.published} />
+            <Button size="lg" shape="pill" variant="ai" permission="timetable.create" asChild>
+              <Link to="/timetable/generate">
+                <Wand2 aria-hidden />
+                Generate
+              </Link>
+            </Button>
             <Button size="lg" shape="pill" asChild>
               <Link to="/timetable/class?mode=edit">
                 <Pencil aria-hidden />
@@ -91,6 +98,8 @@ export function TimetableHubPage() {
           </>
         }
       />
+
+      <RegenerateNotice />
 
       <Stagger className="space-y-grid">
         <HubKpis date={date} />

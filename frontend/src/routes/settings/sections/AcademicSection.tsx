@@ -20,8 +20,7 @@ import { useSettingsDraft } from "@/hooks/settings/useSettings";
 import { useFormat } from "@/hooks/useFormat";
 import { weekdayNames } from "@/lib/format";
 import { currentYear, followingYear } from "@/lib/settings/academicYear";
-import { ALL_SUBJECTS } from "@/lib/teachers";
-import { getStudentDirectory } from "@/services/student/directory";
+import { academicsCompleteness } from "@/services/academicsFacts";
 import type { WeekdayKey } from "@/types/attendance";
 import type { AcademicYearSetting, SchoolShift } from "@/types/settings";
 
@@ -75,7 +74,7 @@ export function AcademicSection() {
   const years = draft.values["academic.years"];
   const shifts = draft.values["academic.shifts"];
   const current = currentYear(years);
-  const students = getStudentDirectory(current?.start ?? "2025-04-01");
+  const structure = academicsCompleteness();
   const wizard = params.get("rollover") === "1";
   const openWizard = (open: boolean) =>
     setParams(
@@ -175,10 +174,10 @@ export function AcademicSection() {
 
       <SchoolDayCard />
 
-      <div className="grid gap-grid sm:grid-cols-3">
-        <ModuleActionCard to="/classes" icon={Layers} title={`${format.number(new Set(students.map((s) => s.classId)).size)} classes`} description="Manage in Classes" />
-        <ModuleActionCard to="/classes" icon={Rows3} title={`${format.number(new Set(students.map((s) => s.sectionId)).size)} sections`} description="Manage in Classes" />
-        <ModuleActionCard to="/subjects" icon={BookOpen} title={`${format.number(ALL_SUBJECTS.length)} subjects`} description="Manage in Subjects" />
+      <div className="grid grid-cols-1 gap-grid sm:grid-cols-3">
+        <ModuleActionCard to="/academics/classes" icon={Layers} title={`${format.number(structure.classes)} classes`} description="Manage in Academics" />
+        <ModuleActionCard to="/academics/classes?view=table" icon={Rows3} title={`${format.number(structure.sections)} sections`} description="Manage in Academics" />
+        <ModuleActionCard to="/academics/subjects" icon={BookOpen} title={`${format.number(structure.subjects)} subjects`} description="Manage in Academics" />
       </div>
 
       <DraftBar draft={draft} permission="settings.academic.edit" confirmTitle="Save the academic calendar?" successMessage="Academic year saved." />

@@ -46,7 +46,7 @@ export function DonutChart({
       <div aria-hidden className="h-full">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
-            <Pie rootTabIndex={-1} data={data} dataKey="value" nameKey="label" innerRadius="66%" outerRadius="92%" paddingAngle={2} strokeWidth={2} stroke="hsl(var(--color-surface))">
+            <Pie animationDuration={700} rootTabIndex={-1} data={data} dataKey="value" nameKey="label" innerRadius="66%" outerRadius="92%" paddingAngle={2} strokeWidth={2} stroke="hsl(var(--color-surface))">
               {data.map((slice, i) => (
                 <Cell key={slice.label} fill={slice.color ?? seriesColor(Math.min(i, SERIES_SLOTS - 1))} />
               ))}
@@ -57,7 +57,7 @@ export function DonutChart({
                 verticalAlign="bottom"
                 iconType="circle"
                 iconSize={8}
-                wrapperStyle={{ fontSize: 12 }}
+                wrapperStyle={{ fontSize: "0.75rem" }}
                 formatter={(v) => <span className="text-fg-muted">{v}</span>}
               />
             )}

@@ -10,6 +10,7 @@ import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Drawer } from "@/components/ui/drawer";
 import { SearchField } from "@/components/ui/FilterBar";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -20,10 +21,35 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { Textarea } from "@/components/ui/textarea";
 import { useCommNow, useConversations, useInboxCounts, useNewConversation, useStudentSearch } from "@/hooks/communication/useCommunication";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
+import { useFillHeight } from "@/hooks/useFillHeight";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useUrlState } from "@/hooks/useUrlState";
+import { cn } from "@/lib/utils";
 import type { InboxTab } from "@/services/inboxService";
 import type { ConversationTag } from "@/types/communication";
+
+const DETAILS_KEY = "inbox-details";
+
+/** Whether the student column shows on wide screens (remembered). */
+function useDetailsColumn() {
+  const [open, setOpen] = useState(() => {
+    try {
+      return localStorage.getItem(DETAILS_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const toggle = () =>
+    setOpen((o) => {
+      try {
+        localStorage.setItem(DETAILS_KEY, o ? "0" : "1");
+      } catch {
+        /* preference just isn't remembered */
+      }
+      return !o;
+    });
+  return [open, toggle] as const;
+}
 
 /** Communication › Inbox: two-way conversations with parents. Phones: list → chat. */
 export function InboxPage() {
@@ -35,7 +61,21 @@ export function InboxPage() {
   const counts = useInboxCounts();
   const [creating, setCreating] = useState(false);
   const [rules, setRules] = useState(false);
-  const selected = url.c || (phone ? null : query.data?.[0]?.id ?? null);
+  // The chat opened by default stays open: a new message re-sorting the list doesn't swap it.
+  const firstId = query.data?.[0]?.id ?? null;
+  const [opened, setOpened] = useState<string | null>(null);
+  useEffect(() => {
+    if (!opened && firstId) setOpened(firstId);
+  }, [opened, firstId]);
+  const selected = url.c || (phone ? null : opened ?? firstId);
+
+  // Student details: a column on wide screens, a drawer otherwise.
+  const wide = useMediaQuery("(min-width: 1536px)");
+  const [column, toggleColumn] = useDetailsColumn();
+  const [sheet, setSheet] = useState(false);
+  const details = wide ? { open: column, toggle: toggleColumn } : { open: sheet, toggle: () => setSheet((o) => !o) };
+  const showColumn = wide && column && !!selected;
+  const fill = useFillHeight();
 
   // Conversations whose last message is new since the last refresh get a soft highlight.
   const seen = useRef(new Map<string, string>());
@@ -65,23 +105,46 @@ export function InboxPage() {
         ariaLabel="Filter conversations"
         size="xs"
         variant="pills"
+        stretch
+        className="gap-1 [&>button]:flex-auto [&>button]:px-1.5"
         value={tab}
         onChange={(v) => setUrl({ tab: v })}
         options={[
           { value: "all", label: "All" },
           { value: "unread", label: "Unread", count: counts.data?.unread ?? null },
           { value: "urgent", label: "Urgent", count: counts.data?.urgent ?? null, tone: "danger" },
-          { value: "assigned", label: "Assigned to me" },
+          { value: "assigned", label: "Mine", srLabel: "Assigned to me" },
         ]}
       />
       <SearchField value={url.q} onChange={(q) => setUrl({ q })} label="Search conversations" placeholder="Search conversations…" className="mt-3" />
-      <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto px-1">
+      <div className="-mx-1 mt-3 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">
         <AsyncContent query={query} compact skeleton={<ListSkeleton rows={6} />} empty={{ title: tab === "assigned" ? "Nothing assigned to you" : "No conversations", icon: Inbox }}>
           {(rows) => <ConversationList list={rows} selected={selected} now={now} fresh={fresh} onOpen={(id) => setUrl({ c: id })} />}
         </AsyncContent>
       </div>
     </Card>
   );
+
+  const drawer = selected && (
+    <Drawer open={!wide && sheet} onOpenChange={setSheet} title="Student details" side={phone ? "bottom" : "right"} widthClassName="max-w-sm">
+      <div className="density-compact p-4">
+        <ContextPanel id={selected} now={now} />
+      </div>
+    </Drawer>
+  );
+
+  // On a phone an open chat takes the whole screen; Back returns to the list.
+  if (phone && selected) {
+    return (
+      <div className="density-compact">
+        <h1 className="sr-only">Inbox</h1>
+        <div ref={fill.ref} style={{ height: fill.height }} className="-mb-6">
+          <ChatPanel id={selected} now={now} details={details} onBack={() => setUrl({ c: "" })} />
+        </div>
+        {drawer}
+      </div>
+    );
+  }
 
   return (
     <CommPage
@@ -102,18 +165,24 @@ export function InboxPage() {
       }
     >
       {phone ? (
-        selected ? (
-          <ChatPanel id={selected} now={now} onBack={() => setUrl({ c: "" })} />
-        ) : (
-          list
-        )
+        list
       ) : (
-        <div className="grid h-[calc(100vh-15rem)] min-h-[36rem] gap-grid lg:grid-cols-[20rem_minmax(0,1fr)] 2xl:grid-cols-[22rem_minmax(0,1fr)_20rem]">
+        <div
+          ref={fill.ref}
+          style={{ height: fill.height }}
+          // Reaches the bottom of the screen; each pane scrolls by itself.
+          className={cn("!-mb-6 grid grid-rows-[minmax(0,1fr)] gap-grid lg:grid-cols-[17rem_minmax(0,1fr)] xl:grid-cols-[18.5rem_minmax(0,1fr)]", showColumn && "2xl:grid-cols-[18.5rem_minmax(0,1fr)_17.5rem]")}
+        >
           {list}
-          {selected ? <ChatPanel id={selected} now={now} /> : <Card className="grid place-items-center p-card text-sm text-fg-muted">Pick a conversation.</Card>}
-          <div className="hidden overflow-y-auto 2xl:block">{selected && <ContextPanel id={selected} now={now} />}</div>
+          {selected ? <ChatPanel id={selected} now={now} details={details} /> : <Card className="grid place-items-center p-card text-sm text-fg-muted">Pick a conversation.</Card>}
+          {showColumn && (
+            <aside aria-label="Student details" className="min-h-0 overflow-y-auto overscroll-contain animate-in fade-in-0 duration-200">
+              <ContextPanel id={selected} now={now} />
+            </aside>
+          )}
         </div>
       )}
+      {!phone && drawer}
       <NewConversationDialog open={creating} onOpenChange={setCreating} onCreated={(id) => setUrl({ c: id, tab: "all" })} />
       <AssignRulesDialog open={rules} onOpenChange={setRules} />
     </CommPage>

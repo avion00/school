@@ -13,7 +13,7 @@ export function ParentAvatar({
   src?: string;
   size?: "sm" | "md" | "lg";
 }) {
-  const cls = { sm: "h-7 w-7 text-[11px]", md: "h-9 w-9 text-[13px]", lg: "h-14 w-14 text-[18px]" }[size];
+  const cls = { sm: "h-7 w-7 text-[0.6875rem]", md: "h-9 w-9 text-[0.8125rem]", lg: "h-14 w-14 text-[1.125rem]" }[size];
 
   if (src) {
     return (

@@ -64,6 +64,7 @@ export function StatusMatrix<S extends string>({
   maxHeight = "max-h-[32rem]",
   labelOf,
   tooltipOf,
+  emptyOf,
   className,
 }: {
   rows: { id: string; label: ReactNode }[];
@@ -84,6 +85,8 @@ export function StatusMatrix<S extends string>({
   labelOf?: (rowId: string, colId: string) => string;
   /** More detail on hover and focus, also the cell's accessible name. */
   tooltipOf?: (rowId: string, colId: string) => string;
+  /** Pairs that don't apply: shown as a dash, not a button. */
+  emptyOf?: (rowId: string, colId: string) => boolean;
   className?: string;
 }) {
   const compact = density === "compact";
@@ -120,6 +123,13 @@ export function StatusMatrix<S extends string>({
                     {r.label}
                   </th>
                   {columns.map((c, ci) => {
+                    if (emptyOf?.(r.id, c.id))
+                      return (
+                        <td key={c.id} className={cn("text-center text-fg-muted", compact ? "border-b border-l border-border/60 px-2 py-0.5" : "p-0")}>
+                          <span aria-hidden>—</span>
+                          <span className="sr-only">Not taken</span>
+                        </td>
+                      );
                     const st = statusOf(r.id, c.id);
                     const d = statuses[st];
                     const isSel = rowOn && selected?.colId === c.id;

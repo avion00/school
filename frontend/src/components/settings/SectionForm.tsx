@@ -34,7 +34,7 @@ export function SectionForm<K extends keyof OrgSettings>({ section, children }: 
           }))}
         />
       ) : (
-        <p className="text-[12px] text-muted-foreground">Only users who can manage settings can change these.</p>
+        <p className="text-[0.75rem] text-muted-foreground">Only users who can manage settings can change these.</p>
       )}
     </div>
   );

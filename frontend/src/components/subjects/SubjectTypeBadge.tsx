@@ -8,7 +8,7 @@ const CFG: Record<SubjectType, string> = {
 
 export function SubjectTypeBadge({ type }: { type: SubjectType }) {
   return (
-    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${CFG[type]}`}>
+    <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${CFG[type]}`}>
       {type}
     </span>
   );

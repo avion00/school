@@ -25,7 +25,7 @@ export function ClassTeachersCard({ teachers }: { teachers: DetailTeacher[] }) {
   return (
     <DetailCard icon={Users} title="Assigned Teachers">
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[0.78125rem]">
             <thead>
               <tr className="border-b border-border/60">
                 {["Teacher","Employee ID","Subject","Periods/Week","Section","Role","Contact"].map((h) => (
@@ -38,7 +38,7 @@ export function ClassTeachersCard({ teachers }: { teachers: DetailTeacher[] }) {
                 <tr key={t.id} className="hover:bg-muted/30 transition-colors">
                   <td className="py-2.5 pr-4">
                     <div className="flex items-center gap-2.5">
-                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold text-secondary-foreground">
+                      <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-secondary text-[0.625rem] font-bold text-secondary-foreground">
                         {initials(t.name)}
                       </div>
                       <span className="font-medium text-foreground whitespace-nowrap">{t.name}</span>
@@ -49,7 +49,7 @@ export function ClassTeachersCard({ teachers }: { teachers: DetailTeacher[] }) {
                   <td className="py-2.5 pr-4 text-center font-semibold text-foreground">{t.weeklyPeriods}</td>
                   <td className="py-2.5 pr-4 text-muted-foreground">{t.section}</td>
                   <td className="py-2.5 pr-4">
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${ROLE_CFG[t.role]}`}>{t.role}</span>
+                    <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${ROLE_CFG[t.role]}`}>{t.role}</span>
                   </td>
                   <td className="py-2.5">
                     <a href={`tel:${t.contact}`} className="flex items-center gap-1 text-muted-foreground hover:text-primary transition-colors">

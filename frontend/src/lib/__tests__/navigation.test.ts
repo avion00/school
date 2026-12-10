@@ -42,8 +42,20 @@ describe("activeHref", () => {
     expect(activeHref("/exams/grading", schoolAdminSidebar)).toBe("/exams/grading");
   });
 
+  it("highlights the parents pages", () => {
+    expect(activeHref("/parents", schoolAdminSidebar)).toBe("/parents");
+    expect(activeHref("/parents/list", schoolAdminSidebar)).toBe("/parents/list");
+    expect(activeHref("/parents/par-stu-0001", schoolAdminSidebar)).toBe("/parents/list");
+    expect(activeHref("/parents/par-stu-0001/edit", schoolAdminSidebar)).toBe("/parents/list");
+    expect(activeHref("/parents/visits", schoolAdminSidebar)).toBe("/parents/visits");
+    expect(activeHref("/parents/volunteers", schoolAdminSidebar)).toBe("/parents/volunteers");
+    expect(activeHref("/parents/aid", schoolAdminSidebar)).toBe("/parents/aid");
+    expect(activeHref("/parents/aid/aid-0001", schoolAdminSidebar)).toBe("/parents/aid");
+  });
+
   it("keeps the longest-prefix rule elsewhere", () => {
-    expect(activeHref("/students/abc", schoolAdminSidebar)).toBe("/students");
+    expect(activeHref("/students/abc", schoolAdminSidebar)).toBe("/students/list");
+    expect(activeHref("/students/import", schoolAdminSidebar)).toBe("/students/import");
     expect(activeHref("/finance/payments", schoolAdminSidebar)).toBe("/finance/payments");
   });
 });

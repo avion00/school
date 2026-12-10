@@ -10,7 +10,8 @@ import { NO_SESSION_MESSAGE, READ_ONLY_MESSAGE } from "@/lib/tenancy/support";
 import { auditService, setAuditHooks } from "@/services/auditService";
 import { setWriteObserver } from "@/services/tenantClient";
 import { setPlatformDefaults } from "@/services/settingsStore";
-import { getMockSession } from "@/services/platform/authSession";
+import { platformCan } from "@/lib/access/platform";
+import { getMockSession, platformUserOf } from "@/services/platform/authSession";
 import { platformAudit } from "@/services/platform/platformAudit";
 import { findSchool, platformState, subscribePlatform } from "@/services/platform/platformStore";
 import { setRunningRule } from "@/services/platform/running";
@@ -40,6 +41,8 @@ export function installTenancy() {
     // Nobody signed in (a real server decides; tests exercise services directly).
     if (!session) return;
     if (session.scope === "platform") {
+      // The Platform Super Admin runs every school, from the console or inside it.
+      if (platformCan(platformUserOf(session.identityId)?.platformRoles ?? [], "platform.schools.manage")) return;
       const support = currentSupport();
       if (!support || support.schoolId !== schoolId) throw new Error(NO_SESSION_MESSAGE);
       if (operation === "write" && support.mode === "read-only") throw new Error(READ_ONLY_MESSAGE);

@@ -55,7 +55,7 @@ export function SearchBar({
           onClick={onOpen}
           aria-label="Search"
           aria-haspopup="dialog"
-          className="h-12 w-full truncate rounded-pill border border-border/70 bg-surface pl-12 pr-4 text-left text-sm text-fg-muted shadow-card transition-[border-color,box-shadow] duration-fast ease-out hover:border-primary/40 focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/10 sm:pr-16"
+          className="h-[var(--search-height)] w-full truncate rounded-pill border border-border/70 bg-surface pl-12 pr-4 text-left text-sm text-fg-muted shadow-card transition-[border-color,box-shadow] duration-fast ease-out hover:border-primary/40 focus-visible:border-primary/50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-primary/10 sm:pr-16"
         >
           {/* Phones have room for the icon only. */}
           <span className="max-sm:sr-only">{placeholder}</span>
@@ -82,7 +82,7 @@ export function SearchBar({
         placeholder={placeholder}
         aria-label="Search"
         className={cn(
-          "h-12 w-full rounded-pill border border-border/70 bg-surface pl-12 pr-16 text-sm text-fg shadow-card",
+          "h-[var(--search-height)] w-full rounded-pill border border-border/70 bg-surface pl-12 pr-16 text-sm text-fg shadow-card",
           "placeholder:text-fg-muted transition-[border-color,box-shadow] duration-fast ease-out",
           "focus:border-primary/50 focus:outline-none focus:ring-4 focus:ring-primary/10",
           "[&::-webkit-search-cancel-button]:hidden",

@@ -29,8 +29,8 @@ export function ParentAlertsCard({ stats }: { stats: ParentStats }) {
     <Reveal className="h-full">
       <Card className="h-full rounded-2xl border-border/60 shadow-elevated">
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="font-display text-[15px] font-semibold">Parent Alerts</CardTitle>
-          <Link to="/parents" className="text-[12.5px] font-medium text-primary hover:underline">
+          <CardTitle className="font-display text-[0.9375rem] font-semibold">Parent Alerts</CardTitle>
+          <Link to="/parents" className="text-[0.78125rem] font-medium text-primary hover:underline">
             View All
           </Link>
         </CardHeader>
@@ -41,10 +41,10 @@ export function ParentAlertsCard({ stats }: { stats: ParentStats }) {
                 <a.icon className="h-[18px] w-[18px]" />
               </span>
               <div className="min-w-0 flex-1">
-                <p className="text-[13px] font-semibold text-foreground">
+                <p className="text-[0.8125rem] font-semibold text-foreground">
                   {a.label} <span className="tabular-nums">· {a.count}</span>
                 </p>
-                <p className="truncate text-[11.5px] text-muted-foreground">{a.sub}</p>
+                <p className="truncate text-[0.71875rem] text-muted-foreground">{a.sub}</p>
               </div>
             </div>
           ))}

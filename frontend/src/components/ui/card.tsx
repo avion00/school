@@ -110,7 +110,7 @@ const Card = React.forwardRef<HTMLDivElement, CardProps>(
   ) => {
     const tone = variant === "highlighted" || variant === "dark-pattern" ? "inverse" : "default";
     return (
-      <Tag ref={ref} className={cn(cardVariants({ variant, interactive }), className)} {...props}>
+      <Tag ref={ref} data-motion="card" className={cn(cardVariants({ variant, interactive }), className)} {...props}>
         {variant === "highlighted" && <PatternBackground variant="waves" className="-z-10" />}
         {variant === "dark-pattern" && <PatternBackground variant="contour" className="-z-10" />}
         {title ? (

@@ -15,7 +15,7 @@ import { errorMessage } from "@/api/http";
 import { useAuth } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 
-const inputClass = "h-9 w-full rounded-lg border border-input bg-background px-3 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
+const inputClass = "h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring";
 
 const CURRENCIES: { code: string; symbol: string; label: string }[] = [
   { code: "NPR", symbol: "Rs.", label: "NPR — Nepalese Rupee" },
@@ -32,7 +32,7 @@ function Toggle({ label, value, onChange, disabled }: { label: string; value: bo
   return (
     <div className="flex items-center gap-3">
       <Switch checked={value} onCheckedChange={onChange} aria-label={label} disabled={disabled} />
-      <span className="text-[12.5px] text-foreground">{label}</span>
+      <span className="text-[0.78125rem] text-foreground">{label}</span>
     </div>
   );
 }
@@ -71,20 +71,20 @@ export function BillingSettingsPage() {
 
   const set = <K extends keyof FeeSettings>(key: K, value: FeeSettings[K]) => setDraft((d) => (d ? { ...d, [key]: value } : d));
   const SaveButton = ({ label, body }: { label: string; body: Partial<FeeSettings> }) => canEdit ? (
-    <Button size="sm" className="h-8 text-[12px]" disabled={save.isPending} onClick={() => saveSection(label, body)}>Save Changes</Button>
-  ) : <p className="text-[11px] text-muted-foreground">Only users who can manage settings can change this.</p>;
+    <Button size="sm" className="h-8 text-[0.75rem]" disabled={save.isPending} onClick={() => saveSection(label, body)}>Save Changes</Button>
+  ) : <p className="text-[0.6875rem] text-muted-foreground">Only users who can manage settings can change this.</p>;
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <FormSection icon={Settings2} title="Currency" subtitle="Used on every amount, invoice, receipt and report" defaultOpen>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div><label className="text-[12px] font-medium text-foreground">Currency</label>
+          <div><label className="text-[0.75rem] font-medium text-foreground">Currency</label>
             <PremiumSelect className="mt-1.5" value={draft.currency} disabled={!canEdit}
               onChange={(code) => { const c = CURRENCIES.find((x) => x.code === code); set("currency", code); if (c) set("currency_symbol", c.symbol); }}
               options={[...CURRENCIES.map((c) => ({ value: c.code, label: c.label })),
                 ...(CURRENCIES.some((c) => c.code === draft.currency) ? [] : [{ value: draft.currency, label: draft.currency }])]} />
           </div>
-          <div><label className="text-[12px] font-medium text-foreground">Symbol</label>
+          <div><label className="text-[0.75rem] font-medium text-foreground">Symbol</label>
             <input value={draft.currency_symbol} disabled={!canEdit} maxLength={6} onChange={(e) => set("currency_symbol", e.target.value)} className={cn(inputClass, "mt-1.5")} />
           </div>
         </div>
@@ -94,9 +94,9 @@ export function BillingSettingsPage() {
       <FormSection icon={Tags} title="Fee Categories" subtitle="Used on invoice lines and fee structures" defaultOpen>
         {categories.isLoading && <PremiumSkeleton className="h-10 w-full rounded-lg" />}
         <div className="flex flex-wrap gap-2">
-          {categories.data?.length === 0 && <p className="text-[12px] text-muted-foreground">No fee categories yet.</p>}
+          {categories.data?.length === 0 && <p className="text-[0.75rem] text-muted-foreground">No fee categories yet.</p>}
           {(categories.data ?? []).map((c) => (
-            <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[12px] text-foreground">
+            <span key={c.id} className="inline-flex items-center gap-1.5 rounded-full bg-muted px-3 py-1 text-[0.75rem] text-foreground">
               {c.name}
               {canCategories && (
                 <button type="button" title="Delete" className="text-muted-foreground hover:text-rose-600" onClick={() => {
@@ -111,7 +111,7 @@ export function BillingSettingsPage() {
           <div className="mt-4 flex items-center gap-2">
             <input value={newCategory} onChange={(e) => setNewCategory(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCategory()}
               placeholder="Add a new fee category…" className={inputClass} />
-            <Button variant="outline" size="sm" className="h-9 shrink-0 text-[12px]" disabled={saveCategory.isPending} onClick={addCategory}>Add</Button>
+            <Button variant="outline" size="sm" className="h-9 shrink-0 text-[0.75rem]" disabled={saveCategory.isPending} onClick={addCategory}>Add</Button>
           </div>
         )}
       </FormSection>
@@ -129,14 +129,14 @@ export function BillingSettingsPage() {
       <FormSection icon={Percent} title="Late Fee Rules" subtitle="Charged once per invoice by the daily overdue job">
         <Toggle label="Charge a late fee on overdue invoices" disabled={!canEdit} value={draft.late_fee_enabled} onChange={(v) => set("late_fee_enabled", v)} />
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div><label className="text-[12px] font-medium text-foreground">Grace Period (days)</label>
+          <div><label className="text-[0.75rem] font-medium text-foreground">Grace Period (days)</label>
             <input type="number" min={0} disabled={!canEdit} value={draft.grace_period_days}
               onChange={(e) => set("grace_period_days", Math.max(0, Number(e.target.value) || 0))} className={cn(inputClass, "mt-1.5")} /></div>
-          <div><label className="text-[12px] font-medium text-foreground">Late Fee Type</label>
+          <div><label className="text-[0.75rem] font-medium text-foreground">Late Fee Type</label>
             <PremiumSelect className="mt-1.5" value={draft.late_fee_type} disabled={!canEdit}
               onChange={(v) => set("late_fee_type", v as FeeSettings["late_fee_type"])}
               options={[{ value: "fixed", label: "Fixed amount" }, { value: "percentage", label: "Percent of balance" }]} /></div>
-          <div><label className="text-[12px] font-medium text-foreground">{draft.late_fee_type === "fixed" ? `Amount (${draft.currency_symbol})` : "Percent"}</label>
+          <div><label className="text-[0.75rem] font-medium text-foreground">{draft.late_fee_type === "fixed" ? `Amount (${draft.currency_symbol})` : "Percent"}</label>
             <input type="number" min={0} disabled={!canEdit} value={draft.late_fee_amount}
               onChange={(e) => set("late_fee_amount", Math.max(0, Number(e.target.value) || 0))} className={cn(inputClass, "mt-1.5")} /></div>
         </div>
@@ -147,7 +147,7 @@ export function BillingSettingsPage() {
       </FormSection>
 
       <FormSection icon={Hash} title="Numbering & Approvals" subtitle="How the system numbers documents and controls money">
-        <ul className="list-disc space-y-1 pl-5 text-[12px] text-muted-foreground">
+        <ul className="list-disc space-y-1 pl-5 text-[0.75rem] text-muted-foreground">
           <li>Invoice, receipt, expense and vendor numbers are assigned by the server in sequence each year (e.g. INV-2026-00001, RCPT-2026-00001) and can't be edited.</li>
           <li>Every fee discount needs approval from someone with discount-approval rights.</li>
           <li>Expenses and payroll must be approved by someone other than the person who recorded them.</li>

@@ -26,6 +26,7 @@ const BY_PERMISSION: [Permission, AuditModule][] = [
   ["attendance.approve", "attendance"],
   ["students.edit", "students"],
   ["teachers.edit", "teachers"],
+  ["academics.classes.edit", "academics"],
   ["timetable.edit", "timetable"],
   ["communication.approve", "communication"],
   ["users.edit", "users"],

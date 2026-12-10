@@ -1,4 +1,4 @@
-/** The platform console's first screens: dashboard, schools, one school and the pages still to come. */
+/** The platform console's screens: dashboard, schools, one school and the pages still to come. */
 import { Building2, Clock3, Construction, GraduationCap, Plus, UsersRound } from "lucide-react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 
@@ -14,6 +14,7 @@ import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { ListItem, ListSkeleton } from "@/components/ui/ListItem";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { AdminAccountsCard } from "@/components/platform/AdminAccountsCard";
+import { EditSchoolButton, SchoolDangerZone, SchoolPeopleCard } from "@/components/platform/SchoolManagement";
 import { usePlatformOverview, usePlatformSchool, usePlatformSchools } from "@/hooks/usePlatform";
 import { formatDate, formatNumber } from "@/lib/format";
 import { FEATURE_LABEL, MODULE_LABEL } from "@/lib/tenancy/modules";
@@ -138,7 +139,12 @@ export function PlatformSchoolPage() {
       <PageHeader
         title={school.name}
         breadcrumbs={[{ label: "Schools", to: "/platform/schools" }, { label: school.name }]}
-        actions={<SchoolActions school={school} size="default" />}
+        actions={
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <EditSchoolButton school={school} />
+            <SchoolActions school={school} size="default" />
+          </div>
+        }
       />
       <Card title="Overview" icon={Building2} actions={<SchoolStatusChip status={school.status} />}>
         <dl className="mb-card-body grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -150,6 +156,7 @@ export function PlatformSchoolPage() {
           ))}
         </dl>
       </Card>
+      <SchoolPeopleCard school={school} />
       <AdminAccountsCard school={school} />
       <Card title="Enabled modules">
         <ul className="mb-card-body flex flex-wrap gap-2">
@@ -168,6 +175,7 @@ export function PlatformSchoolPage() {
           ))}
         </ul>
       </Card>
+      <SchoolDangerZone school={school} />
     </div>
   );
 }

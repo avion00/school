@@ -12,7 +12,7 @@ function initialsOf(name: string) {
   return parts.length ? (parts[0][0] + (parts[1]?.[0] ?? "")).toUpperCase() : "?";
 }
 
-const SIZE_CLASS = { sm: "h-6 w-6 text-[9px]", md: "h-8 w-8 text-[10.5px]", lg: "h-10 w-10 text-[12px]" };
+const SIZE_CLASS = { sm: "h-6 w-6 text-[0.5625rem]", md: "h-8 w-8 text-[0.65625rem]", lg: "h-10 w-10 text-[0.75rem]" };
 
 /**
  * Overlapping avatar stack that gently spreads apart on hover. Use for group

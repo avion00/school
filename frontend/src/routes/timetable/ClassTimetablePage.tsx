@@ -3,12 +3,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   AlertTriangle,
   ArrowLeftRight,
-  BarChart3,
   BookOpen,
   CalendarDays,
   CheckCircle2,
-  ClipboardList,
-  Eye,
+  Clock,
   History,
   Lock,
   LockOpen,
@@ -17,20 +15,19 @@ import {
   Printer,
   Redo2,
   Send,
-  Sparkles,
   Trash2,
   Undo2,
   UserRound,
-  Users,
 } from "lucide-react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import { useCan, usePermissions } from "@/components/access/useAccess";
 import { PillBarChart } from "@/components/charts/ColumnChart";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { RegenerateNotice } from "@/components/timetable/RegenerateNotice";
 import { PrintTable } from "@/components/print/PrintTable";
-import { TimetableSuggestionsCard } from "@/components/timetable/hub/HubWidgets";
+import { BellScheduleEditor } from "@/components/timetable/BellScheduleEditor";
 import { ChangeList } from "@/components/timetable/ChangeList";
 import { LessonBlock, SubjectDot } from "@/components/timetable/LessonBlock";
 import { LessonEditDialog } from "@/components/timetable/LessonEditDialog";
@@ -50,10 +47,10 @@ import { ConfirmDialog } from "@/components/ui/confirm-modal";
 import { DropdownMenuLabel, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { IconButton } from "@/components/ui/icon-button";
+import { KpiCard } from "@/components/ui/KpiCard";
 import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { StatGroup } from "@/components/ui/StatGroup";
+import { Stagger, StaggerItem } from "@/components/ui/Stagger";
 import { StatusChip } from "@/components/ui/StatusChip";
 import {
   useAddLesson,
@@ -81,6 +78,7 @@ import { formatTime } from "@/lib/attendance";
 import { DEFAULT_TIMETABLE_RULES } from "@/lib/timetable/rulesDefaults";
 import { subjectSvgFill } from "@/lib/timetable/subjectColors";
 import { SCHOOL_DAYS, schoolDayOf } from "@/lib/timetable/week";
+import { cn } from "@/lib/utils";
 import { timetableService } from "@/services/timetableService";
 import type { ClassTimetable, LessonView, SchoolDay, Slot } from "@/types/timetable";
 
@@ -110,9 +108,8 @@ export function ClassTimetableRedirect() {
 /** Timetable › Class Timetable (design image 2): view, or edit with drag-and-drop. */
 export function ClassTimetablePage() {
   const { classId = "", sectionId = "" } = useParams();
-  const [url, setUrl] = useUrlState({ mode: "view" });
   const canEdit = useCan("timetable.edit");
-  const mode = canEdit && url.mode === "edit" ? "edit" : "view";
+  const mode = canEdit ? "edit" : "view";
   const query = useClassTimetable(classId, sectionId, mode);
   const navigate = useNavigate();
 
@@ -142,7 +139,7 @@ export function ClassTimetablePage() {
         />
       </Card>
     );
-  return <ClassTimetableView data={query.data} mode={mode} onModeChange={(m) => setUrl({ mode: m })} />;
+  return <ClassTimetableView data={query.data} mode={mode} />;
 }
 
 /* ── View ─────────────────────────────────────────────────────────────── */
@@ -150,7 +147,6 @@ export function ClassTimetablePage() {
 interface ViewProps {
   data: ClassTimetable;
   mode: "view" | "edit";
-  onModeChange: (m: "view" | "edit") => void;
 }
 
 function ClassTimetableView(props: ViewProps) {
@@ -211,7 +207,7 @@ function ClassTimetableView(props: ViewProps) {
   );
 }
 
-function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot[] }) {
+function Body({ data, mode, columns }: ViewProps & { columns: Slot[] }) {
   const canEdit = useCan("timetable.edit");
   const navigate = useNavigate();
   const editing = mode === "edit";
@@ -243,6 +239,7 @@ function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot
   const [swapFrom, setSwapFrom] = useState<LessonView | null>(null);
   const [removing, setRemoving] = useState<LessonView | null>(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [bellOpen, setBellOpen] = useState(false);
   const [publishOpen, setPublishOpen] = useState(false);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [brush, setBrush] = useState<string | null>(null);
@@ -331,7 +328,6 @@ function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot
           { id: "remove", label: "Remove", icon: Trash2, tone: "danger", separated: true, disabled: Boolean(l.locked), onSelect: () => setRemoving(l) },
         ]
       : [
-          ...(canEdit ? [{ id: "edit", label: "Edit this timetable", icon: Pencil, onSelect: () => onModeChange("edit") }] : []),
           ...(l.teacher ? [{ id: "teacher", label: `${shortTeacher(l.teacher.name)}'s timetable`, icon: UserRound, onSelect: () => navigate(`/timetable/teachers?teacher=${l.teacher?.id}`) }] : []),
         ];
 
@@ -353,171 +349,206 @@ function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot
   });
 
   const versionsList: VersionRow[] | undefined = versions.data;
+  const placed = data.subjectCounts.reduce((n, x) => n + Math.min(x.placed, x.required), 0);
+  const required = data.subjectCounts.reduce((n, x) => n + x.required, 0);
+  const short = data.subjectCounts.filter((x) => x.placed < x.required);
 
   return (
     <div className="space-y-6">
       <PageHeader
+        size="display"
         breadcrumbs={[{ label: "Timetable", to: "/timetable" }, { label: "Class Timetable", to: "/timetable/class" }, { label: data.section.short }]}
         title={
           <span className="flex flex-wrap items-center gap-3">
-            {data.section.className} {data.section.section}
+            Class {data.section.short}
             <StatusChip tone={data.isDraft ? "warning" : "success"} dot>
               {data.isDraft ? `Draft · v${data.version.number}` : `Published · v${data.published.number}`}
             </StatusChip>
           </span>
         }
-        description={data.classTeacher ? `Class teacher: ${data.classTeacher.name}` : undefined}
+        description={
+          <span>
+            {data.classTeacher ? <>Class teacher {data.classTeacher.name}</> : "No class teacher yet"} ·{" "}
+            {canEdit ? (
+              <button type="button" onClick={() => setBellOpen(true)} className="font-medium text-fg underline decoration-border decoration-dotted underline-offset-4 hover:text-primary">
+                {data.schedule.name} bell schedule
+              </button>
+            ) : (
+              <>{data.schedule.name} bell schedule</>
+            )}
+            {canEdit && (
+              <>
+                {" · "}
+                <Link to={`/academics/classes/${data.section.classId}/sections/${data.section.id}`} className="font-medium text-primary hover:underline">
+                  Edit class
+                </Link>
+              </>
+            )}
+          </span>
+        }
         actions={
           <>
-            <ClassPicker current={`${data.section.classId}/${data.section.id}`} mode={mode} />
-            <SegmentedControl
-              className={canEdit ? undefined : "hidden"}
-              ariaLabel="Mode"
-              value={mode}
-              onChange={(m) => onModeChange(m)}
-              options={[
-                { value: "view", label: "View", icon: Eye },
-                { value: "edit", label: "Edit", icon: Pencil },
-              ]}
-            />
-            <IconButton icon={Printer} label="Print timetable" variant="outline" onClick={print} />
-            <IconButton icon={History} label="Version history" variant="outline" onClick={() => setHistoryOpen(true)} />
+            <ClassPicker current={`${data.section.classId}/${data.section.id}`} />
+            {canEdit && (
+              <Button variant="outline" size="lg" shape="pill" onClick={() => setBellOpen(true)}>
+                <Clock aria-hidden />
+                Edit Times
+              </Button>
+            )}
+            <Button variant="outline" size="lg" shape="pill" onClick={print}>
+              <Printer aria-hidden />
+              Print
+            </Button>
+            <Button variant="outline" size="lg" shape="pill" onClick={() => setHistoryOpen(true)}>
+              <History aria-hidden />
+              History
+            </Button>
             {editing && (
-              <Button permission="timetable.approve" shape="pill" disabled={!data.changes.length} onClick={() => setPublishOpen(true)}>
+              <Button permission="timetable.approve" size="lg" shape="pill" disabled={!data.changes.length} onClick={() => setPublishOpen(true)}>
                 <Send aria-hidden />
-                Publish Changes
+                {data.changes.length ? `Publish ${data.changes.length} ${data.changes.length === 1 ? "Change" : "Changes"}` : "Published"}
               </Button>
             )}
           </>
         }
       />
 
-      <Card className="p-card">
-        <StatGroup
-          layout="strip"
-          items={[
-            { label: "Total Periods", value: data.lessons.length, icon: CalendarDays, iconTone: "brand" },
-            { label: "Subjects", value: data.subjectCounts.length, icon: BookOpen, iconTone: "violet" },
-            { label: "Teachers", value: teacherIds.length, icon: Users, iconTone: "info" },
-            { label: "Free Periods", value: Math.max(0, openSlots - data.lessons.length), icon: ClipboardList, iconTone: "neutral" },
-          ]}
-          aside={
-            <>
-              {errors.length ? (
-                <StatusChip tone="danger" className="gap-1.5">
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden />
-                  {errors.length} {errors.length === 1 ? "conflict" : "conflicts"}
-                </StatusChip>
-              ) : (
-                <StatusChip tone="success" className="gap-1.5">
-                  <CheckCircle2 className="h-3.5 w-3.5" aria-hidden />
-                  No conflicts
-                </StatusChip>
-              )}
-              <StatusChip tone="ai" className="gap-1.5">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden />
-                Auto-filled {data.autoFilled} of {data.lessons.length}
-              </StatusChip>
-            </>
-          }
-        />
-      </Card>
+      <Stagger className="space-y-grid">
+        <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">
+          <StaggerItem>
+            <KpiCard highlighted label="Periods This Week" value={data.lessons.length} footer={<span className="text-body text-primary-foreground/80">{Math.max(0, openSlots - data.lessons.length)} free of {openSlots}</span>} />
+          </StaggerItem>
+          <StaggerItem>
+            <KpiCard
+              label="Subjects"
+              value={data.subjectCounts.length}
+              footer={<span className={cn("text-body", short.length ? "text-warning" : "text-fg-muted")}>{short.length ? `${short.length} short of periods (${placed}/${required})` : "Every period placed"}</span>}
+            />
+          </StaggerItem>
+          <StaggerItem>
+            <KpiCard label="Teachers" value={teacherIds.length} footer={<span className="text-body text-fg-muted">{data.classTeacher ? `Class teacher ${shortTeacher(data.classTeacher.name)}` : "Teaching this class"}</span>} />
+          </StaggerItem>
+          <StaggerItem>
+            <KpiCard
+              label="Conflicts"
+              value={errors.length}
+              footer={
+                errors.length ? (
+                  <span className="text-body text-danger">Click the red lessons to fix them</span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-body text-success">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden />
+                    All clear
+                  </span>
+                )
+              }
+            />
+          </StaggerItem>
+        </div>
 
-      {swapFrom && (
-        <Callout tone="info" title={`Swap ${swapFrom.subject.name} (${when(swapFrom)})`} actions={<Button size="sm" variant="outline" onClick={() => setSwapFrom(null)}>Cancel</Button>}>
-          Click the lesson to swap with, or a free period to move it there. Press Esc to cancel.
-        </Callout>
-      )}
+        <RegenerateNotice sectionId={sectionId} />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-grid min-[1800px]:grid-cols-[minmax(0,1fr)_20rem]">
-        <Card
-          title="Weekly Timetable"
-          icon={CalendarDays}
-          subtitle={editing ? "Drag to move or swap · Space to pick up with the keyboard" : `${data.schedule.name} bell schedule`}
-          actions={
-            editing ? (
-              <div className="flex items-center gap-1">
-                <IconButton icon={Undo2} size="sm" variant="outline" label="Undo (Ctrl+Z)" disabled={!data.changes.length || undo.isPending} onClick={() => undo.mutate({ sectionId })} />
-                <IconButton icon={Redo2} size="sm" variant="outline" label="Redo (Ctrl+Shift+Z)" disabled={!canRedo || redo.isPending} onClick={() => redo.mutate(sectionId)} />
+        {swapFrom && (
+          <Callout tone="info" title={`Swap ${swapFrom.subject.name} (${when(swapFrom)})`} actions={<Button size="sm" variant="outline" shape="pill" onClick={() => setSwapFrom(null)}>Cancel</Button>}>
+            Click the lesson to swap with, or a free period to move it there. Press Esc to cancel.
+          </Callout>
+        )}
+
+        <StaggerItem>
+          <Card
+            title="Weekly Timetable"
+            subtitle={editing ? "Drag a lesson to move or swap · click a free period to add · click a lesson to edit" : `${data.schedule.name} bell schedule`}
+            actions={
+              <div className="flex flex-wrap items-center gap-2">
+                <PremiumSelect
+                  aria-label="Highlight a teacher"
+                  size="pill"
+                  className="w-44"
+                  value={teacherFilter}
+                  onChange={setTeacherFilter}
+                  options={[{ value: "all", label: "All teachers" }, ...teacherIds.map((id) => ({ value: id, label: data.lessons.find((l) => l.teacherId === id)?.teacher?.name ?? id }))]}
+                />
+                <PremiumSelect
+                  aria-label="Highlight a room"
+                  size="pill"
+                  className="w-36"
+                  value={roomFilter}
+                  onChange={setRoomFilter}
+                  options={[{ value: "all", label: "All rooms" }, ...roomIds.map((id) => ({ value: id, label: data.lessons.find((l) => l.roomId === id)?.room?.name ?? id }))]}
+                />
+                {editing && (
+                  <div className="flex items-center gap-1">
+                    <IconButton icon={Undo2} size="sm" variant="outline" label="Undo (Ctrl+Z)" disabled={!data.changes.length || undo.isPending} onClick={() => undo.mutate({ sectionId })} />
+                    <IconButton icon={Redo2} size="sm" variant="outline" label="Redo (Ctrl+Shift+Z)" disabled={!canRedo || redo.isPending} onClick={() => redo.mutate(sectionId)} />
+                  </div>
+                )}
               </div>
-            ) : undefined
-          }
-        >
-          {phone ? (
-            <TimetableDayList
-              days={SCHOOL_DAYS}
-              day={phoneDay}
-              onDayChange={setPhoneDay}
-              slots={[...data.schedule.slots].sort((a, b) => a.order - b.order).filter((s) => s.type !== "class" || data.slotsByDay[phoneDay]?.some((x) => x.id === s.id))}
-              lessonAt={(d, slotId) => byCell.get(`${d}|${slotId}`) ?? null}
-              today={today}
-              currentSlotId={now?.slotId ?? null}
-              editable={editing}
-              onLessonClick={onLessonClick}
-              onEmptyClick={(slotId, anchor) => onEmptyClick({ rowId: String(phoneDay), slotId }, anchor)}
-            />
-          ) : (
-            <TimetableGrid
-              caption={`${data.section.short} weekly timetable`}
-              columns={columns}
-              rows={rows}
-              lessonAt={lessonAt}
-              isOpen={isOpen}
-              editable={editing}
-              dimmed={dimmed}
-              now={now}
-              onLessonClick={onLessonClick}
-              onEmptyClick={onEmptyClick}
-            />
-          )}
-          <Legend data={data} />
-        </Card>
-
-        <div className="grid grid-cols-[minmax(0,1fr)] content-start gap-grid md:grid-cols-2 xl:grid-cols-3 min-[1800px]:grid-cols-1">
-          <Card title="Subjects" icon={BookOpen} subtitle={editing ? "Drag onto a free period, or choose one and click a period" : "Periods placed this week"}>
-            <SubjectPalette items={data.subjectCounts} editable={editing} selectedId={brush} onSelect={setBrush} className="lg:grid-cols-2 min-[1800px]:grid-cols-1" />
-            <div className="mt-4 grid gap-2 sm:grid-cols-2">
-              <PremiumSelect
-                aria-label="Highlight a teacher"
-                value={teacherFilter}
-                onChange={setTeacherFilter}
-                options={[{ value: "all", label: "All teachers" }, ...teacherIds.map((id) => ({ value: id, label: data.lessons.find((l) => l.teacherId === id)?.teacher?.name ?? id }))]}
+            }
+          >
+            {phone ? (
+              <TimetableDayList
+                days={SCHOOL_DAYS}
+                day={phoneDay}
+                onDayChange={setPhoneDay}
+                slots={[...data.schedule.slots].sort((a, b) => a.order - b.order).filter((s) => s.type !== "class" || data.slotsByDay[phoneDay]?.some((x) => x.id === s.id))}
+                lessonAt={(d, slotId) => byCell.get(`${d}|${slotId}`) ?? null}
+                today={today}
+                currentSlotId={now?.slotId ?? null}
+                editable={editing}
+                onLessonClick={onLessonClick}
+                onEmptyClick={(slotId, anchor) => onEmptyClick({ rowId: String(phoneDay), slotId }, anchor)}
               />
-              <PremiumSelect
-                aria-label="Highlight a room"
-                value={roomFilter}
-                onChange={setRoomFilter}
-                options={[{ value: "all", label: "All rooms" }, ...roomIds.map((id) => ({ value: id, label: data.lessons.find((l) => l.roomId === id)?.room?.name ?? id }))]}
+            ) : (
+              <TimetableGrid
+                caption={`${data.section.short} weekly timetable`}
+                columns={columns}
+                rows={rows}
+                lessonAt={lessonAt}
+                isOpen={isOpen}
+                editable={editing}
+                dimmed={dimmed}
+                now={now}
+                onLessonClick={onLessonClick}
+                onEmptyClick={onEmptyClick}
               />
-            </div>
+            )}
+            <Legend data={data} />
           </Card>
+        </StaggerItem>
 
-          <Card title="Weekly Balance" icon={BarChart3} subtitle="Periods per day, by subject">
-            <PillBarChart title={`${data.section.short}: periods per day by subject`} data={balance} height={140} formatValue={(v) => `${v}`} />
-          </Card>
-
-          {editing && (
-            <Card title="Changes" icon={History} subtitle={data.changes.length ? `${data.changes.length} not published yet` : "Everything is published"}>
-              <ChangeList
-                changes={data.changes}
-                busy={undo.isPending || discard.isPending}
-                onUndo={(changeId) => undo.mutate({ sectionId, changeId })}
-                onDiscardAll={() => setConfirmDiscard(true)}
-              />
-              {data.changes.length > 0 && (
-                <Button permission="timetable.approve" className="mt-3 w-full" shape="pill" onClick={() => setPublishOpen(true)}>
-                  <Send aria-hidden />
-                  Publish to teachers, students & parents
-                </Button>
-              )}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-grid lg:grid-cols-2 2xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+          <StaggerItem>
+            <Card className="h-full" title="Subjects" subtitle={editing ? "Drag onto a free period, or pick one and click periods to place it" : "Periods placed this week"}>
+              <SubjectPalette items={data.subjectCounts} editable={editing} selectedId={brush} onSelect={setBrush} className="sm:grid-cols-2" />
             </Card>
+          </StaggerItem>
+          <StaggerItem>
+            <Card className="h-full" title="Weekly Balance" subtitle="Periods per day, by subject">
+              <PillBarChart title={`${data.section.short}: periods per day by subject`} data={balance} height={150} formatValue={(v) => `${v}`} />
+            </Card>
+          </StaggerItem>
+          {editing && (
+            <StaggerItem className="lg:col-span-2 2xl:col-span-1">
+              <Card className="h-full" title="Changes" subtitle={data.changes.length ? `${data.changes.length} not published yet` : "Everything is published"}>
+                {data.changes.length ? (
+                  <>
+                    <ChangeList changes={data.changes} busy={undo.isPending || discard.isPending} onUndo={(changeId) => undo.mutate({ sectionId, changeId })} onDiscardAll={() => setConfirmDiscard(true)} />
+                    <Button permission="timetable.approve" className="mt-3 w-full" shape="pill" onClick={() => setPublishOpen(true)}>
+                      <Send aria-hidden />
+                      Publish to teachers, students & parents
+                    </Button>
+                  </>
+                ) : (
+                  <EmptyState compact icon={CheckCircle2} title="No unpublished changes" description="Edits you make here wait in a draft until you publish them." />
+                )}
+              </Card>
+            </StaggerItem>
           )}
         </div>
-      </div>
-
-      <TimetableSuggestionsCard date={timetableService.today()} sectionId={sectionId} title={`AI Suggestions for ${data.section.short}`} className="h-auto" />
+      </Stagger>
 
       {/* Overlays */}
+      {canEdit && <BellScheduleEditor open={bellOpen} onOpenChange={setBellOpen} scheduleId={data.schedule.id} />}
       <LessonPopover lesson={popover?.lesson ?? null} anchor={popover?.anchor ?? null} when={popover ? when(popover.lesson) : undefined} actions={popover ? lessonActions(popover.lesson) : []} onClose={() => setPopover(null)} />
       <AnchoredMenu anchor={addMenu?.anchor ?? null} open={Boolean(addMenu)} onClose={() => setAddMenu(null)}>
         <DropdownMenuLabel className="text-xs font-medium text-fg-muted">
@@ -601,7 +632,6 @@ function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot
             onSuccess: () => {
               toast.success(`v${v.number} restored as a draft.`, { description: "Review it, then publish." });
               setHistoryOpen(false);
-              onModeChange("edit");
             },
             onError: (e) => toast.error(errorText(e)),
             onSettled: () => setRestoring(null),
@@ -624,7 +654,7 @@ function Body({ data, mode, onModeChange, columns }: ViewProps & { columns: Slot
   );
 }
 
-function ClassPicker({ current, mode }: { current: string; mode: "view" | "edit" }) {
+function ClassPicker({ current }: { current: string }) {
   const navigate = useNavigate();
   const ref = useTimetableReference();
   return (
@@ -633,7 +663,7 @@ function ClassPicker({ current, mode }: { current: string; mode: "view" | "edit"
       size="pill"
       className="w-40"
       value={current}
-      onChange={(v) => navigate(`/timetable/class/${v}${mode === "edit" ? "?mode=edit" : ""}`)}
+      onChange={(v) => navigate(`/timetable/class/${v}`)}
       options={(ref.data?.sections ?? []).map((s) => ({ value: `${s.classId}/${s.id}`, label: s.short }))}
     />
   );

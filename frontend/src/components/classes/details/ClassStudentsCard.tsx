@@ -23,7 +23,7 @@ function attColor(p: number) {
 }
 
 function Badge({ label, cls }: { label: string; cls: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${cls}`}>{label}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${cls}`}>{label}</span>;
 }
 
 export function ClassStudentsCard({ students }: { students: DetailStudent[] }) {
@@ -41,14 +41,14 @@ export function ClassStudentsCard({ students }: { students: DetailStudent[] }) {
       icon={Users}
       title="Students"
       action={
-        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11px]"
+        <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.6875rem]"
           onClick={() => navigate(classId ? `/students/list?class=${classId}` : "/students/list")}>
           <Users className="h-3 w-3" />View All Students
         </Button>
       }
     >
         <div className="overflow-x-auto">
-          <table className="w-full text-[12.5px]">
+          <table className="w-full text-[0.78125rem]">
             <thead>
               <tr className="border-b border-border/60">
                 {["Admission No","Reg No","Name","Section","Roll","Gender","Attendance","Fee","Result",""].map((h) => (
@@ -81,7 +81,7 @@ export function ClassStudentsCard({ students }: { students: DetailStudent[] }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-3 text-[11px] text-muted-foreground">Showing {students.length} students · <button className="text-primary underline">View all</button></p>
+        <p className="mt-3 text-[0.6875rem] text-muted-foreground">Showing {students.length} students · <button className="text-primary underline">View all</button></p>
     </DetailCard>
   );
 }

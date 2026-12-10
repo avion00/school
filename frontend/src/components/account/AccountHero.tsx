@@ -34,12 +34,12 @@ export function AccountHero({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-lg font-semibold text-foreground">{name}</h2>
-              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 Active
               </span>
             </div>
-            <p className="mt-0.5 text-[12.5px] text-muted-foreground">{user?.email}</p>
-            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11.5px] text-muted-foreground">
+            <p className="mt-0.5 text-[0.78125rem] text-muted-foreground">{user?.email}</p>
+            <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[0.71875rem] text-muted-foreground">
               {roleLabel && <span className="rounded-md bg-muted px-1.5 py-0.5 font-medium text-foreground">{roleLabel}</span>}
               {user?.organization?.name && <span>{user.organization.name}</span>}
               {me?.last_login && <span>· Last sign-in {formatDateTime(me.last_login)}</span>}
@@ -48,10 +48,10 @@ export function AccountHero({
         </div>
 
         <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" onClick={onEditProfile}>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" onClick={onEditProfile}>
             <UserCog className="h-3.5 w-3.5" /> Edit Profile
           </Button>
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" onClick={onSecuritySettings}>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" onClick={onSecuritySettings}>
             <Shield className="h-3.5 w-3.5" /> Security Settings
           </Button>
         </div>

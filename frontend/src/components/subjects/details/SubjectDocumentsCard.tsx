@@ -18,7 +18,7 @@ const STATUS_CFG: Record<string, string> = {
 };
 
 function Badge({ label, cls }: { label: string; cls: string }) {
-  return <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${cls}`}>{label}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${cls}`}>{label}</span>;
 }
 
 export function SubjectDocumentsCard({ documents }: { documents: SubjectDocument[] }) {
@@ -28,20 +28,20 @@ export function SubjectDocumentsCard({ documents }: { documents: SubjectDocument
     <DetailCard
       icon={FileText}
       title="Documents"
-      action={<span className="text-[11px] text-muted-foreground">{available} available · {documents.length} total</span>}
+      action={<span className="text-[0.6875rem] text-muted-foreground">{available} available · {documents.length} total</span>}
     >
       <div className="space-y-2">
         {documents.map((doc) => (
           <div key={doc.id}
             className="flex items-center gap-3 rounded-lg border border-border/60 bg-card p-3 shadow-sm">
             {/* type icon */}
-            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[10px] font-bold ${TYPE_COLOR[doc.type] ?? "bg-muted text-muted-foreground"}`}>
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-[0.625rem] font-bold ${TYPE_COLOR[doc.type] ?? "bg-muted text-muted-foreground"}`}>
               {doc.type}
             </div>
             {/* info */}
             <div className="flex-1 min-w-0">
-              <p className="truncate text-[12.5px] font-medium text-foreground">{doc.name}</p>
-              <p className="text-[11px] text-muted-foreground">{doc.size} · {doc.uploadedOn}</p>
+              <p className="truncate text-[0.78125rem] font-medium text-foreground">{doc.name}</p>
+              <p className="text-[0.6875rem] text-muted-foreground">{doc.size} · {doc.uploadedOn}</p>
             </div>
             {/* status */}
             <Badge label={doc.status} cls={STATUS_CFG[doc.status]} />
@@ -54,7 +54,7 @@ export function SubjectDocumentsCard({ documents }: { documents: SubjectDocument
         ))}
       </div>
       {documents.length === 0 && (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">No documents uploaded.</p>
+        <p className="py-8 text-center text-[0.8125rem] text-muted-foreground">No documents uploaded.</p>
       )}
     </DetailCard>
   );

@@ -50,6 +50,8 @@ export interface BillableStudent {
   id: string;
   classId: string;
   optionalCategoryIds: string[];
+  /** Fees that don't apply to this student (a subject fee for a subject they didn't choose). */
+  excludedCategoryIds?: string[];
   grants: Grant[];
   newAdmission?: boolean;
 }
@@ -100,6 +102,7 @@ export function buildInvoiceDrafts({ month, students, categories, structures, bi
     const due = active
       .filter((c) => isBilledIn(c, month, student.newAdmission))
       .filter((c) => !c.optional || student.optionalCategoryIds.includes(c.id))
+      .filter((c) => !student.excludedCategoryIds?.includes(c.id))
       .filter((c) => !billed?.has(billedKey(student.id, c.id)))
       .map((c) => ({ id: c.id, categoryId: c.id, label: c.name, amount: price(student.classId, c.id) }))
       .filter((l) => l.amount > 0);

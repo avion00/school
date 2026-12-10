@@ -52,8 +52,8 @@ export function SettingField<K extends SettingKey>({ draft, field, disabled, opt
 
   if (def.type === "boolean") {
     return (
-      <SettingRow {...row}>
-        <Switch checked={value as boolean} onCheckedChange={set} disabled={disabled} size="md" className="md:ml-auto md:flex" />
+      <SettingRow {...row} inline>
+        <Switch checked={value as boolean} onCheckedChange={set} disabled={disabled} size="md" />
       </SettingRow>
     );
   }

@@ -89,6 +89,7 @@ export function BarChart<T extends Record<string, string | number>>({
                 // Current bars grow from the baseline; the ghosts of the earlier period follow.
                 animationBegin={s.ghost ? GHOST_DELAY_MS : 0}
                 isAnimationActive={!reduce}
+                animationDuration={700}
               >
                 {cellClassName &&
                   data.map((row, r) => {

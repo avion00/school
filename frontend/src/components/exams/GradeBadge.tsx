@@ -16,7 +16,7 @@ export function GradeBadge({ grade, className }: { grade: string | null; classNa
   if (!grade) return <span className="text-muted-foreground text-xs">—</span>;
   return (
     <span className={cn(
-      "inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ring-1 min-w-[2rem]",
+      "inline-flex items-center justify-center rounded-full px-2.5 py-0.5 text-[0.6875rem] font-bold ring-1 min-w-[2rem]",
       GRADE_CFG[grade] ?? DEF, className,
     )}>
       {grade}

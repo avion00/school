@@ -10,7 +10,7 @@ export function HelpTicketCreatePage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-4">
-      <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[12.5px]" onClick={() => navigate("/help")}>
+      <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[0.78125rem]" onClick={() => navigate("/help")}>
         <ChevronLeft className="h-3.5 w-3.5" /> Back to Help Desk
       </Button>
 

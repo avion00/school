@@ -10,7 +10,7 @@ import type { OverviewTab } from "@/types/reports";
 describe("report catalogue", () => {
   it("has the full catalogue, grouped by when it is needed", () => {
     const count = (occasion: string) => REPORTS.filter((r) => r.occasion === occasion).length;
-    expect(["daily", "monthly", "term-end", "year-end", "official", "anytime"].map(count)).toEqual([5, 6, 6, 5, 5, 6]);
+    expect(["daily", "monthly", "term-end", "year-end", "official", "anytime"].map(count)).toEqual([6, 7, 6, 7, 5, 13]); // anytime includes the six Academics reports; Parents adds five
     expect(new Set(REPORTS.map((r) => r.id)).size).toBe(REPORTS.length);
   });
 

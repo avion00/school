@@ -5,6 +5,8 @@ import { switchTenant, withTenant } from "@/lib/tenancy/context";
 import { EVEREST_ID, HIMALAYAN_ID, SUNRISE_ID } from "@/lib/tenancy/ids";
 import { findForeign } from "@/lib/tenancy/guard";
 import { SEED_TEMPLATES_FOR_SCHOOLS } from "@/mocks/platform";
+import { academicsHousesService, academicsSyllabusService } from "@/services/academicsLearningService";
+import { academicsService } from "@/services/academicsService";
 import { accessService } from "@/services/accessService";
 import { attendanceService } from "@/services/attendanceService";
 import { auditLogService } from "@/services/auditLogService";
@@ -40,6 +42,14 @@ afterAll(() => switchTenant(SUNRISE_ID));
 type Call = [name: string, run: () => unknown];
 
 const reads: Call[] = [
+  ["academics.classes", () => academicsService.getClasses()],
+  ["academics.sections", () => academicsService.getSections()],
+  ["academics.issues", () => academicsService.getIssues()],
+  ["academics.subjects", () => academicsService.getSubjects()],
+  ["academics.curriculum", () => academicsService.getCurriculum()],
+  ["academics.audience", () => academicsService.getAudienceGroups()],
+  ["academics.syllabus", () => academicsSyllabusService.getMatrix()],
+  ["academics.houses", () => academicsHousesService.getHouses()],
   ["students.overview", () => studentService.getOverview("all" as never, undefined)],
   ["students.stats", () => studentService.getStats()],
   ["students.list", () => studentService.getStudents({ page: 1, pageSize: 10, tab: "all" } as never)],

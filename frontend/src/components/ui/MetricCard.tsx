@@ -57,7 +57,7 @@ export function MetricCard({
         {trend && (
           <span
             className={cn(
-              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] font-medium",
+              "inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[0.6875rem] font-medium",
               trend.up
                 ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                 : "bg-rose-500/10 text-rose-700 dark:text-rose-400",
@@ -71,7 +71,7 @@ export function MetricCard({
       <p className={cn("font-display text-2xl font-bold tabular-nums tracking-tight text-foreground", Icon && "mt-3")}>
         <AnimatedNumber value={value} />
       </p>
-      <p className="mt-1 text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
+      <p className="mt-1 text-[0.6875rem] font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
     </PremiumCard>
   );
 }

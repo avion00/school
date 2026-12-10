@@ -3,6 +3,7 @@
  * edit, delete, deactivate, import, promote) change the store, so lists,
  * stats and the overview reflect them for the rest of the session.
  */
+import { linksOfStudent, primaryGuardianFact, removeStudentLinks, siblingKeyOf, studentGuardians, syncStudentGuardians } from "@/services/parentsStore";
 import { assertPlanLimit } from "@/services/platform/plan";
 import { getRosterFacts } from "@/services/attendanceService";
 import { idTag } from "@/lib/tenancy/ids";
@@ -14,12 +15,15 @@ import { downloadCsv } from "@/lib/csv";
 import { normalizeDate, normalizeGender, normalizePhone, matchClass } from "@/lib/studentImport";
 import {
   createMockStudents,
-  mockAcademics,
   mockActivityFor,
   mockAttendanceFor,
   mockDocumentsFor,
   mockSchoolActivity,
+  mockAcademics,
 } from "@/mocks/students";
+import { balanceSections } from "@/lib/academics/balance";
+import { houseData, houseOf, optionalSubjectsOf } from "@/services/academicsFacts";
+import { academicData, activeClasses, activeSections } from "@/services/academicsStore";
 import { getExamFacts } from "@/services/examService";
 import { getFinanceFacts } from "@/services/financeStore";
 import { formatMoney } from "@/lib/format";
@@ -89,6 +93,31 @@ tenantState("students", {
   load: (s) => ({ students, schoolActivity } = s),
 });
 
+/** The school's classes and sections, as the academic master has them now. */
+function liveAcademics(): AcademicOptions {
+  const classes = activeClasses();
+  const names = new Map(classes.map((c) => [c.id, c.name]));
+  return {
+    years: mockAcademics().years,
+    classes: classes.map((c) => ({ id: c.id, name: c.name, order: c.level })),
+    sections: activeSections().map((x) => ({ id: x.id, name: x.name, classId: x.classId, className: names.get(x.classId) ?? x.classId, capacity: x.capacity })),
+  };
+}
+
+/** Moves students between sections; their records, results and fees stay with them. */
+export function placeStudents(moves: { studentId: string; classId: string; sectionId: string; roll: number | null }[]) {
+  const byId = new Map(moves.map((m) => [m.studentId, m]));
+  const academics = liveAcademics();
+  const now = new Date().toISOString();
+  students = students.map((s) => {
+    const m = byId.get(s.id);
+    if (!m) return s;
+    const section = academics.sections.find((x) => x.id === m.sectionId);
+    if (s.sectionId !== m.sectionId) recordsOf(s).activity.unshift({ id: `${s.id}-move-${Date.now()}`, kind: "profile", title: `Moved to ${section?.className ?? ""} ${section?.name ?? ""}`.trim(), detail: "Section change", at: now });
+    return { ...s, classId: m.classId, className: section?.className ?? s.className, sectionId: m.sectionId, section: section?.name ?? s.section, roll: m.roll, updatedAt: now };
+  });
+}
+
 /** Resets the store (tests). */
 export function resetMockStudents() {
   students = createMockStudents();
@@ -142,9 +171,16 @@ function resultsOf(s: StudentProfile): StudentResults {
   return { terms, latest: latest?.percentage ?? null, change: latest && prev ? Math.round((latest.percentage - prev.percentage) * 10) / 10 : null, rank: latest?.rank ?? null };
 }
 
+/** Guardians are read from the parents store (the one source of parent data). */
+function withParents(s: StudentProfile): StudentProfile {
+  if (!linksOfStudent(s.id).length) return s;
+  const primary = primaryGuardianFact(s.id);
+  return { ...s, guardians: studentGuardians(s.id), guardianName: primary?.name ?? s.guardianName, guardianPhone: primary?.phone ?? s.guardianPhone };
+}
+
 function withDerived(s: StudentProfile): StudentProfile {
   const r = recordsOf(s);
-  return redact({ ...s, attendancePct: r.attendance.percent, feeStatus: feeStatusOf(s.id) });
+  return redact({ ...withParents(s), attendancePct: r.attendance.percent, feeStatus: feeStatusOf(s.id) });
 }
 
 const toRow = (s: StudentProfile): StudentRow => {
@@ -159,7 +195,7 @@ const toRow = (s: StudentProfile): StudentRow => {
 };
 
 const isNew = (s: StudentProfile, now = Date.now()) => now - new Date(s.admissionDate).getTime() <= NEW_ADMISSION_DAYS * DAY_MS;
-const classOrder = (classId: string) => mockAcademics().classes.find((c) => c.id === classId)?.order ?? 0;
+const classOrder = (classId: string) => liveAcademics().classes.find((c) => c.id === classId)?.order ?? 0;
 const find = (id: string) => students.find((s) => s.id === id) ?? null;
 
 /* ── Data scope: what the acting user may see (lib/access) ────────────── */
@@ -230,7 +266,13 @@ function matchesTab(s: StudentProfile, tab: StudentTab) {
 function filterStudents(q: Omit<StudentListQuery, "page" | "pageSize">, withTab = true): StudentProfile[] {
   const term = q.search?.trim().toLowerCase();
   const phones = fieldRules()?.studentPhones ?? true;
-  return visible().filter((s) => {
+  const streams = q.streamId ? new Set(academicData().sections.filter((x) => x.streamId === q.streamId).map((x) => x.id)) : null;
+  const housemates = q.houseId ? new Set(houseData().members.filter((m) => m.houseId === q.houseId).map((m) => m.studentId)) : null;
+  return visible().filter((raw) => {
+    const s = term ? withParents(raw) : raw;
+    if (streams && !streams.has(s.sectionId ?? "")) return false;
+    if (housemates && !housemates.has(s.id)) return false;
+    if (q.subjectId && !optionalSubjectsOf(s.id, s.classId).some((x) => x.subjectId === q.subjectId)) return false;
     if (q.ids?.length && !q.ids.includes(s.id)) return false;
     if (q.classId && s.classId !== q.classId) return false;
     if (q.sectionId && s.sectionId !== q.sectionId) return false;
@@ -303,7 +345,7 @@ function overview(scope: OverviewScope, classId?: string): StudentOverview {
   const avg = (xs: number[]) => (xs.length ? Math.round((xs.reduce((a, b) => a + b, 0) / xs.length) * 10) / 10 : null);
   const top = [...enriched].sort((a, b) => (b.latest ?? 0) - (a.latest ?? 0))[0];
   const newOnes = inScope.filter((s) => isNew(s));
-  const byClass = mockAcademics().classes
+  const byClass = liveAcademics().classes
     .map((c) => ({ c, xs: enriched.filter((e) => e.s.classId === c.id).map((e) => e.r.attendance.percent) }))
     .filter((x) => x.xs.length)
     .map((x) => ({ classId: x.c.id, className: x.c.name, pct: Math.round(avg(x.xs) ?? 0) }));
@@ -325,6 +367,10 @@ function overview(scope: OverviewScope, classId?: string): StudentOverview {
     newAdmissions: newOnes.length,
     newAdmissionsChangePct: 12,
     newAdmissionsTrend: trend(inScope, (s) => s.admissionDate, false),
+    newStudents: [...newOnes]
+      .sort((a, b) => b.admissionDate.localeCompare(a.admissionDate))
+      .slice(0, 5)
+      .map((s) => ({ id: s.id, name: s.name, photoUrl: s.photoUrl })),
     attendanceRate: avg(enriched.map((e) => e.r.attendance.percent)),
     attendanceChangePct: 1.8,
     topStudent: top
@@ -351,10 +397,10 @@ function overview(scope: OverviewScope, classId?: string): StudentOverview {
 /* ── Writes ───────────────────────────────────────────────────────────── */
 
 function classLabel(classId: string) {
-  return mockAcademics().classes.find((c) => c.id === classId)?.name ?? "";
+  return liveAcademics().classes.find((c) => c.id === classId)?.name ?? "";
 }
 function sectionLabel(sectionId: string) {
-  return mockAcademics().sections.find((s) => s.id === sectionId)?.name ?? null;
+  return liveAcademics().sections.find((s) => s.id === sectionId)?.name ?? null;
 }
 function yearLabel(yearId: string) {
   return academics().years.find((y) => y.id === yearId)?.name ?? "";
@@ -367,10 +413,34 @@ function academics(): AcademicOptions {
   const years = [...saved, ...(latest && latest.status !== "next" ? [followingYear(latest)] : [])]
     .sort((a, b) => a.start.localeCompare(b.start))
     .map((y) => ({ id: studentYearId(y.start), name: y.name, isCurrent: y.status === "current" }));
-  return years.length ? { ...mockAcademics(), years } : mockAcademics();
+  return years.length ? { ...liveAcademics(), years } : liveAcademics();
 }
 
 export const studentYearId = (start: string) => `y-${start.slice(0, 4)}`;
+
+/** The class one level up. */
+const nextClassId = (classId: string) => liveAcademics().classes.filter((c) => c.order > classOrder(classId)).sort((a, b) => a.order - b.order)[0]?.id ?? null;
+/** The same section letter in a class, else its first section. */
+const sectionLike = (classId: string, name: string | null) => {
+  const own = liveAcademics().sections.filter((x) => x.classId === classId);
+  return (own.find((x) => x.name === name) ?? own[0])?.id ?? null;
+};
+
+/**
+ * Spreads promoted students over the sections of the new class, even by gender
+ * and last result (the same rules as Classes › Balance sections).
+ */
+function reshuffle(ids: string[], classId: string): Map<string, string> {
+  const sectionIds = liveAcademics().sections.filter((x) => x.classId === classId).map((x) => x.id);
+  const wanted = new Set(ids);
+  const list = students
+    .filter((s) => wanted.has(s.id))
+    .map((s) => {
+      const terms = resultsOf(s).terms;
+      return { id: s.id, gender: s.gender, band: Math.floor((100 - (terms[terms.length - 1]?.percentage ?? 60)) / 20), siblingKey: siblingKeyOf(s.id), sectionId: null };
+    });
+  return balanceSections(list, sectionIds, { byGender: true, byResult: true, keepSiblings: false }).assignment;
+}
 
 /**
  * The suggested promotions of every class (failed students repeat, Class 10
@@ -379,12 +449,12 @@ export const studentYearId = (start: string) => `y-${start.slice(0, 4)}`;
  */
 export function rolloverPromotions(fromYearId: string, toYearId: string, apply: boolean) {
   const waiting = students.filter((s) => s.academicYearId === fromYearId && s.status === "active");
-  const classes = mockAcademics().classes.map((c) => ({ classId: c.id, className: c.name, promote: 0, retain: 0, leave: 0 }));
+  const classes = liveAcademics().classes.map((c) => ({ classId: c.id, className: c.name, promote: 0, retain: 0, leave: 0 }));
   const actions = new Map(
     waiting.map((s) => {
       const terms = resultsOf(s).terms;
       const failed = terms[terms.length - 1]?.result === "fail";
-      const action = failed ? ("retain" as const) : classOrder(s.classId) >= mockAcademics().classes.length ? ("leave" as const) : ("promote" as const);
+      const action = failed ? ("retain" as const) : classOrder(s.classId) >= Math.max(...liveAcademics().classes.map((c) => c.order)) ? ("leave" as const) : ("promote" as const);
       const row = classes.find((c) => c.classId === s.classId);
       if (row) row[action]++;
       return [s.id, action] as const;
@@ -400,8 +470,8 @@ export function rolloverPromotions(fromYearId: string, toYearId: string, apply: 
         return { ...s, status: "inactive" as const, updatedAt: now };
       }
       if (action === "retain") return { ...s, academicYearId: toYearId, academicYear: yearLabel(toYearId), updatedAt: now };
-      const classId = `c${classOrder(s.classId) + 1}`;
-      const sectionId = s.sectionId ? s.sectionId.replace(/^c\d+/, classId) : null;
+      const classId = nextClassId(s.classId) ?? s.classId;
+      const sectionId = s.sectionId ? sectionLike(classId, sectionLabel(s.sectionId)) : null;
       recordsOf(s).activity.unshift({ id: `${s.id}-roll-${toYearId}`, kind: "promotion", title: `Promoted to ${classLabel(classId)}`, detail: yearLabel(toYearId), at: now });
       return { ...s, academicYearId: toYearId, academicYear: yearLabel(toYearId), classId, className: classLabel(classId), sectionId, section: sectionId ? sectionLabel(sectionId) : null, updatedAt: now };
     });
@@ -456,7 +526,7 @@ export function studentCount(): number {
   return roll.length + students.filter((s) => s.status === "active" && !known.has(s.id) && s.id.includes("-", 4)).length;
 }
 
-function addStudent(input: StudentInput): StudentProfile {
+function addStudent(input: StudentInput, source: "admission" | "import" = "admission"): StudentProfile {
   assertPlanLimit("students", studentCount(), 1);
   const id = `stu-${idTag(currentSchoolId())}${Date.now().toString(36)}-${students.length}`;
   const created = fromInput(input, {
@@ -464,6 +534,8 @@ function addStudent(input: StudentInput): StudentProfile {
   });
   created.schoolId = currentSchoolId();
   students = [created, ...students];
+  // The guardians go to the parents store; a sibling's parent (same number) is reused.
+  syncStudentGuardians(id, input.guardians, source, source === "import" ? "Bulk import" : "Admission");
   const r = recordsOf(created);
   r.documents = input.documents.map((d, i) => ({
     id: `${id}-doc${i}`, kind: d.kind, fileName: d.fileName, size: d.size, uploadedAt: new Date().toISOString(), verified: false, url: null,
@@ -478,11 +550,18 @@ function addStudent(input: StudentInput): StudentProfile {
 
 const studentOrNull = (id: string) => {
   const s = findVisible(id);
-  return s ? withDerived(s) : null;
+  if (!s) return null;
+  const house = houseOf(s.id);
+  const subjects = academicData().subjects;
+  return {
+    ...withDerived(s),
+    house: house ? { id: house.id, name: house.name } : null,
+    optionalSubjects: optionalSubjectsOf(s.id, s.classId).map((x) => ({ id: x.subjectId, name: subjects.find((y) => y.id === x.subjectId)?.name ?? x.subjectId })),
+  };
 };
 
 export const mockSource: StudentDataSource = {
-  getAcademicOptions: () => mockRequest(() => academics(), mockAcademics()),
+  getAcademicOptions: () => mockRequest(() => academics(), liveAcademics()),
   getOverview: (scope, classId) => mockRequest(() => overview(scope, classId), null),
   getStats: () => mockRequest(stats, null),
   getStudents: (q) => mockRequest(() => page(q), { rows: [], total: 0, counts: { all: 0, active: 0, inactive: 0, new: 0 } }),
@@ -496,10 +575,10 @@ export const mockSource: StudentDataSource = {
       const updated = fromInput(input, current);
       // A masked number coming back from the form never overwrites the real one.
       if (updated.phone.includes("•")) updated.phone = current.phone;
-      if (updated.guardianPhone.includes("•")) {
+      if (updated.guardianPhone.includes("•") || updated.guardians.some((g) => g.phone.includes("•"))) {
         updated.guardianPhone = current.guardianPhone;
         updated.guardians = current.guardians;
-      }
+      } else syncStudentGuardians(id, updated.guardians, "manual", seedProfile().principal.name);
       students = students.map((s) => (s.id === id ? updated : s));
       if (updated.guardianPhone && updated.guardianPhone !== current.guardianPhone) emitAccessEvent({ type: "guardian-added", studentId: id, name: updated.guardianName, phone: updated.guardianPhone });
       const r = recordsOf(updated);
@@ -514,6 +593,7 @@ export const mockSource: StudentDataSource = {
       const s = requireVisible(id);
       students = students.filter((x) => x.id !== id);
       records.delete(id);
+      removeStudentLinks(id);
       if (s) log({ kind: "status", title: `Student record deleted: ${s.name}`, detail: s.className });
       if (s) emitAccessEvent({ type: "student-withdrawn", studentId: id });
     }),
@@ -541,16 +621,16 @@ export const mockSource: StudentDataSource = {
   importStudents: async (rows, target, onProgress): Promise<ImportResult> => {
     const here = captureSchool();
     await mockRequest(() => null, null);
-    const classNames = here(mockAcademics).classes.map((c) => c.name);
+    const classNames = here(liveAcademics).classes.map((c) => c.name);
     const result: ImportResult = { imported: 0, skipped: 0, failed: [] };
     // The whole file must fit the plan: nothing is imported past the limit.
     here(() => assertPlanLimit("students", studentCount(), rows.length));
     const importRow = (row: (typeof rows)[number]) => {
       const v = row.values;
       const [firstName, ...rest] = v.name.trim().split(/\s+/);
-      const cls = v.className ? mockAcademics().classes.find((c) => c.name === matchClass(v.className, classNames)) : null;
+      const cls = v.className ? liveAcademics().classes.find((c) => c.name === matchClass(v.className, classNames)) : null;
       const classId = cls?.id ?? target.classId;
-      const section = v.section ? mockAcademics().sections.find((s) => s.classId === classId && s.name.toLowerCase() === v.section.toLowerCase()) : null;
+      const section = v.section ? liveAcademics().sections.find((s) => s.classId === classId && s.name.toLowerCase() === v.section.toLowerCase()) : null;
       addStudent({
         firstName, lastName: rest.join(" "), dateOfBirth: normalizeDate(v.dateOfBirth) ?? "", gender: normalizeGender(v.gender) ?? "Other",
         bloodGroup: v.bloodGroup, religion: "", nationality: "Nepali", phone: normalizePhone(v.phone) ?? v.phone, email: v.email,
@@ -558,7 +638,7 @@ export const mockSource: StudentDataSource = {
         sectionId: section?.id ?? (cls ? "" : target.sectionId), roll: null, admissionDate: new Date().toISOString().slice(0, 10),
         previousSchool: "", guardians: [{ relation: "guardian", name: v.guardianName, phone: normalizePhone(v.phone) ?? v.phone, email: "", occupation: "", isPrimary: true }],
         emergencyContactName: v.guardianName, emergencyContactPhone: normalizePhone(v.phone) ?? v.phone, documents: [],
-      });
+      }, "import");
     };
     for (const [i, row] of rows.entries()) {
       here(() => importRow(row));
@@ -590,17 +670,20 @@ export const mockSource: StudentDataSource = {
     mutate(() => {
       const result = { promoted: 0, retained: 0, left: 0 };
       const now = new Date().toISOString();
+      // "auto" spreads the promoted students evenly over the new class's sections.
+      const spread = payload.to.sectionId === "auto" ? reshuffle(Object.keys(payload.actions).filter((id) => payload.actions[id] === "promote"), payload.to.classId) : null;
       students = students.map((s) => {
         const action = payload.actions[s.id];
         if (!action) return s;
         const r = recordsOf(s);
         if (action === "promote") {
           result.promoted++;
+          const sectionId = spread ? (spread.get(s.id) ?? null) : payload.to.sectionId || null;
           r.activity.unshift({ id: `${s.id}-promo-${Date.now()}`, kind: "promotion", title: `Promoted to ${classLabel(payload.to.classId)}`, detail: yearLabel(payload.to.yearId), at: now });
           return {
             ...s, academicYearId: payload.to.yearId, academicYear: yearLabel(payload.to.yearId), classId: payload.to.classId,
-            className: classLabel(payload.to.classId), sectionId: payload.to.sectionId || null,
-            section: payload.to.sectionId ? sectionLabel(payload.to.sectionId) : null, updatedAt: now,
+            className: classLabel(payload.to.classId), sectionId,
+            section: sectionId ? sectionLabel(sectionId) : null, updatedAt: now,
           };
         }
         if (action === "retain") {

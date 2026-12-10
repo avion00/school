@@ -3,6 +3,7 @@ import { Monitor, Moon, SlidersHorizontal, Sun } from "lucide-react";
 
 import { usePermissions } from "@/components/access/useAccess";
 import { DraftBar } from "@/components/settings/module/DraftBar";
+import { ScopeNote } from "@/components/settings/module/ScopeNote";
 import { SectionHeading } from "@/components/settings/module/SectionHeading";
 import { SettingRow, SettingsCard } from "@/components/settings/module/SettingRow";
 import { Card } from "@/components/ui/card";
@@ -60,6 +61,17 @@ export function PreferencesSection() {
   return (
     <>
       <SectionHeading section="preferences" />
+      {allowed.length > 0 && (
+        <ScopeNote
+          scope="personal"
+          links={[
+            ...(canOpen("/settings/appearance") ? [{ to: "/settings/appearance", label: "School look" }] : []),
+            ...(canOpen("/settings/regional") ? [{ to: "/settings/regional", label: "School language and calendar" }] : []),
+          ]}
+        >
+          Only you see these. Anything you leave alone follows the school.
+        </ScopeNote>
+      )}
       {allowed.length === 0 ? (
         <Card className="p-card">
           <EmptyState icon={SlidersHorizontal} title="Your school sets these" description="Language, calendar and theme are chosen by the school for your role. Ask an administrator if you need something different." />

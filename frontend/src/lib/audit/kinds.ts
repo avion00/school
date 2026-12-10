@@ -9,6 +9,8 @@ export const AUDIT_MODULE_LABEL: Record<AuditModule, string> = {
   settings: "Settings",
   students: "Students",
   teachers: "Teachers",
+  parents: "Parents",
+  academics: "Academics",
   attendance: "Attendance",
   timetable: "Timetable",
   exams: "Exams",

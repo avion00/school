@@ -31,18 +31,16 @@ export function PendingApprovalsCard() {
                 <ListItem
                   key={a.id}
                   divided
-                  className="gap-2.5"
                   leading={
-                    <span className="flex items-center gap-2.5">
-                      <IconTile icon={kind.icon} tone={kind.tone} size="sm" />
+                    <span className="relative shrink-0">
                       <PersonAvatar name={a.personName} size="md" />
+                      <IconTile icon={kind.icon} tone={kind.tone} size="sm" round className="absolute -bottom-1 -right-1 h-5 w-5 ring-2 ring-surface [&_svg]:size-3" />
                     </span>
                   }
                   title={a.title}
-                  subtitle={a.subject}
+                  subtitle={`${a.subject} · ${timeAgo(a.requestedAt, { short: true })}`}
                   trailing={
                     <>
-                      <span className="hidden text-xs text-fg-muted sm:inline">{timeAgo(a.requestedAt, { short: true })}</span>
                       <Button permission="fees.approve"
                         variant="outline-primary"
                         size="xs"

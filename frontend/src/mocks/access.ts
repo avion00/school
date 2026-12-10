@@ -15,6 +15,7 @@ import { between, pick, rngFor } from "@/mocks/students";
 import type { AuditInput } from "@/services/auditService";
 import type { AccountStatus, RoleAssignment } from "@/lib/access/evaluate";
 import type { AccessAction, AccountType, LoginEvent, SecurityAlert, Session, SignInDay, User } from "@/types/access";
+import { fullName, guardianById } from "@/services/parentsStore";
 
 /* ── Facts the seed is built from ─────────────────────────────────────── */
 
@@ -370,9 +371,12 @@ export function createAccessSeed(facts: SeedFacts, today: string): AccessSeed {
     if (!school.pinned || parents.length >= COUNTS.parents) break;
     const kid = studentById.get(g.studentIds[0]);
     if (!kid || kid.id === demoFirst || kid.secondParentName === g.name) continue;
-    const r = rngFor(`second-guardian-${kid.id}`);
+    // The family's other parent, from the parents store (single-parent families have none).
     const id = `par2-${kid.id}`;
-    parents.push(parentAccount(`usr-${id}`, kid.secondParentName, `98${between(r, 60_000_000, 69_999_999)}`, null, [...g.studentIds], joinedOf(g.studentIds), id, id));
+    const second = guardianById(id);
+    if (!second) continue;
+    const phone = (second.phones.find((p) => p.isPrimary) ?? second.phones[0])?.number.replace(/^\+977/, "") ?? null;
+    parents.push(parentAccount(`usr-${id}`, fullName(second), phone, second.email ?? null, [...g.studentIds], joinedOf(g.studentIds), id, id));
   }
 
   // One family's number is also used at another school: it can't sign either in.

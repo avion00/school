@@ -6,7 +6,7 @@ import { seedProfile } from "@/mocks/schools";
 import { scopedService } from "@/services/tenantClient";
 import { currentYear } from "@/lib/settings/academicYear";
 import { letterheadStatus } from "@/lib/settings/validate";
-import { ALL_SUBJECTS } from "@/lib/teachers";
+import { academicsCompleteness } from "@/services/academicsFacts";
 import { formatCount } from "@/lib/format";
 import { db as accessDb, teacherFacts } from "@/services/accessStore";
 import { getExamFacts } from "@/services/examService";
@@ -58,8 +58,7 @@ function steps(): SetupStep[] {
   // A year prepared by the rollover starts with its yearly work still open.
   const fresh = !!rollover?.finishedAt;
   const students = getStudentDirectory(year?.start ?? "2025-04-01");
-  const sections = new Set(students.map((x) => x.sectionId));
-  const classes = new Set(students.map((x) => x.classId));
+  const academics = academicsCompleteness();
   const teachers = teacherFacts();
   const users = accessDb().users;
   const structures = financeDb().structures.filter((x) => !year || x.academicYear === year.name);
@@ -77,8 +76,10 @@ function steps(): SetupStep[] {
     step({ id: "logo", title: "Logo uploaded", description: "Shown in the app and on documents.", done: !!s("school.logo"), progress: s("school.logo") ? "Uploaded" : "No logo yet", to: "/settings/school-profile?field=school.logo" }),
     step({ id: "regional", title: "Regional settings confirmed", description: "Calendar, date and number formats, language.", done: s("setup.regionalConfirmed"), progress: s("setup.regionalConfirmed") ? "Confirmed" : "Check and confirm", to: "/settings/regional", confirm: "regional" }),
     step({ id: "year", title: "Academic year & terms set", description: "The year every module works in.", done: !!year && year.terms.length > 0, progress: year ? `${year.name} · ${year.terms.length} terms` : "No current year", to: "/settings/academic", yearly: true }),
-    step({ id: "classes", title: "Classes & sections", description: "The classes students belong to.", done: sections.size > 0, progress: `${classes.size} classes · ${sections.size} sections`, to: "/classes", yearly: true }),
-    step({ id: "subjects", title: "Subjects", description: "What is taught.", done: ALL_SUBJECTS.length > 0, progress: `${ALL_SUBJECTS.length} subjects`, to: "/subjects", yearly: true }),
+    step({ id: "classes", title: "Classes & sections", description: "The classes students belong to.", done: academics.sections > 0 && !academics.classesWithoutSections, progress: `${academics.classes} classes · ${academics.sections} sections`, to: "/academics/classes", yearly: true }),
+    step({ id: "subjects", title: "Subjects", description: "What is taught.", done: academics.subjects > 0, progress: `${academics.subjects} subjects`, to: "/academics/subjects", yearly: true }),
+    step({ id: "curriculum", title: "Curriculum", description: "Periods and marks of each class.", done: academics.curriculum.total > 0 && academics.curriculum.done === academics.curriculum.total, progress: `${academics.curriculum.done} of ${academics.curriculum.total} classes`, to: "/academics/subjects", yearly: true }),
+    step({ id: "syllabus", title: "Syllabus", description: "Chapters for Classes 6 and above.", done: academics.syllabus.total > 0 && academics.syllabus.done === academics.syllabus.total, optional: true, progress: `${academics.syllabus.done} of ${academics.syllabus.total} classes planned`, to: "/academics/syllabus", yearly: true }),
     step({ id: "teachers", title: "Teachers imported", description: "Staff records for timetables and attendance.", done: teachers.length > 0, progress: `${formatCount(teachers.length)} teachers`, to: "/teachers/list" }),
     step({ id: "students", title: "Students imported", description: "Enrolled students, promoted into their classes.", done: students.length > 0 && (!fresh || !!rollover?.done.includes("promotions")), progress: `${formatCount(students.length)} students`, to: "/students/list", yearly: true }),
     step({ id: "users", title: "User accounts created", description: "Sign-ins for staff, students and parents.", done: users.length > 0, progress: `${formatCount(users.length)} accounts`, to: "/users" }),

@@ -191,6 +191,7 @@ All controls share `fieldControlClass` (height, radius, border, focus ring, `ari
 | `DataTable` looks and phones | `density: "default" \| "compact" \| "tight"`, `ruled?` (ruled columns in a frame), `editAppearance: "box" \| "ghost"` (plain values that become inputs on hover / focus), `maxHeight?` (with `stickyHeader`), `cardsOnPhone?` | With `cardsOnPhone`, below 640px each row is a card with the column headers as field labels (editing and errors work the same). Column `card: "title" \| "full" \| "hidden"` places it in the card; other columns share a three-column grid. |
 | `Pagination` | `page`, `pageSize`, `total`, `onPageChange`, `onPageSizeChange?`, `pageSizes?`, `itemLabel?` | "Showing 1–10 of 60 students · rows per page · ‹ 1 2 … 6 ›". `pageWindow()` builds the page list. |
 | `BulkActionBar` | `count`, `actions: { label, icon, tone?, onClick }[]`, `onClear` | Slides in when rows are selected ("2 selected · Promote · Delete"). |
+| `SheetEditor` | `columns: { field, header, width?, required?, options?, placeholder? }[]`, `rows: { id, values, errors? }[]`, `onChange?`, `autoFix?`, `newRow?`, `actions?` | Spreadsheet for checking imported rows: type/Enter/Tab/arrows to edit, paste blocks from Excel, undo/redo, next error, fill selected rows, remove rows, "Fix common mistakes". Read-only preview without `onChange`. Used by Students › Bulk Import. |
 | `FilterBar` / `SearchField` | `filters: { key, label, value, options, onChange }[]`, `onClearAll`, `view?` + `onViewChange?` (list/grid) · `SearchField`: `value`, `onChange` (debounced), `label`, `delay?` | Filter pills with an active count and "Clear all". |
 | `ModuleActionCard` | `to` **or** `onClick`, `icon`, `title`, `description?`, `tone?`, `layout?: "row" \| "tile"` | Quick-link card: `row` = hub link row; `tile` = centred icon over the label (Quick Actions grid). With `onClick` it is a button (Popular Reports prefill the builder). `meta?` adds a small third line (when it was last changed). |
 | `ClassChip` / `ClassBubbleGroup` | `label` · `classes: string[]`, `max?` | "8A │ 9B │ 10A +2" segmented pill; the rest in a tooltip. |
@@ -395,6 +396,65 @@ src/hooks/teachers/             useTeachers (queries and mutations under ["teach
 
 Pages live in `routes/teachers/*` (hub, list, profile + 7 lazy tabs, add/edit, assignments, attendance, leave, performance); page widgets in `components/teachers/*` (`meta.ts`: department tones, attendance/leave/method labels, date formatting; `form/*`: the shared `TeacherForm` used by Add and Edit).
 
+### Parents module
+
+```
+src/types/parents.ts               Guardian, GuardianLink, Family, ParentNote, EngagementStats; Part 2–4 placeholders; view models
+src/lib/parents/                   pure engine (tested): phone, families, contacts, duplicates, engagement
+src/services/parentsStore.ts       tenant store: guardians, links, families, notes, engagement. THE source of parent data
+src/services/parentsService.ts     scoped reads and audited writes (module "parents"); phones masked without parents.contacts.view
+src/hooks/parents/useParents.ts    queries under ["parents", …]; writes also refresh students, comm, access and finance
+```
+
+- **One source:** Students (guardians on the profile), Finance (payer, sibling order), Communication (parent contacts),
+  Users & Access (parent accounts link to guardian ids), Attendance (absence alerts) and Exams/Academics (sibling keys)
+  all read `parentsStore` selectors: `guardiansOfStudent`, `primaryGuardianFact`, `primaryContactOf`, `siblingKeyOf`,
+  `childNumberOf`, `parentNamesOf`, `familyContacts`.
+- **Writes:** `syncStudentGuardians` (student create/edit/import) or `parentsService` (Parents pages). Never edit a
+  module's own copy of a parent.
+- **Mocks and cycles:** `mocks/*` must not import `parentsStore` (it reaches Finance and Communication); pass a function
+  in instead, as `createFinanceSeed(list, childNumberOf)` does.
+
+Pages live in `routes/parents/*` (Overview, All Parents, Visits, Volunteers, Financial Aid, Meetings, and a "Coming next" page for Links and the profile). Widgets in
+`components/parents/*`: `meta.ts` (relation, app status, engagement band, tab labels), `overview/OverviewWidgets`,
+`list/ParentRowActions`, `list/ParentQuickView` (Drawer). Compose takes `?to=people:id1,id2` to message named parents.
+
+**Part 6: visits, volunteers, financial aid**
+
+```
+src/lib/parents/appointments.ts    slots from weekly hours, booking problems, clashes, reminders, no-shows (tested)
+src/lib/parents/volunteers.ts      skill / fairness matching, auto-match without double booking, hours (tested)
+src/lib/parents/aid.ts             rubric score, budget status, two-person rule, concession preview (tested)
+src/services/parentToolsStore.ts   tenant store "parent-tools": staff hours, appointments, visitors, volunteers, shifts, aid, rules
+src/services/parentToolsService.ts scoped, audited service; parentToolsCounts() and parentToolAudiences() for other modules
+src/services/parentGroups.ts       Communication's parent groups (volunteers, volunteers by skill, aid recipients, appointments tomorrow)
+src/hooks/parents/useParentTools.ts queries under ["parents", "tools", …]; writes also refresh finance, comm and dashboard
+src/lib/reports/catalogue/parents.ts Visitor Log, Appointments Summary, Volunteer Hours, Aid Decisions & Budget, Contact Verification
+```
+
+| Component | What it does | Key props |
+|---|---|---|
+| `parents/visits/AppointmentWeekGrid` | Sunday–Friday by half hour; overlapping appointments share the slot in lanes; drag a confirmed upcoming block to move it; a list per day on phones | `days`, `today`, `now`, `appointments`, `onOpen(id)`, `onMove(id, start, end)` |
+| `parents/visits/AppointmentDrawer` | One appointment: family snapshot, purpose / link, Check in · Complete with outcome · No-show · Cancel with message, follow-ups | `id`, `onClose`, `onMove` |
+| `parents/visits/VisitDialogs` | `BookAppointmentDialog` (parent search, person, free slot, mode) and `SlotDialog` (confirm / suggest / move) | `staff`, `today` |
+| `parents/visits/VisitorLogPanel` | Day's visitors with Check out and a date picker; `NewVisitorDialog`; `VisitorPassSlip` (A5 print with QR) | `today`, `onNew` |
+| `parents/visits/AvailabilityPanel` | Weekly hours (DayPills + TimeSelect), days off, most per day | `staff`, `today` |
+| `parents/volunteers/VolunteerPanels` | `VolunteersTable` (skill filter, thank-you, certificates), `ShiftsPanel` (needed vs assigned, check-in), `SkillsPanel`, `MatchDialog`, `AddShiftDialog` | `data` |
+| `parents/aid/AidParts` | `ScorePill` (score with ⓘ breakdown), `NewAidDialog`, `AidRulesDrawer`; labels in `aid/aidMeta` | — |
+| `parents/meetings/MeetingsWidgets` | `ScheduleCard` (Today/Week toggle, `CalendarStrip`, rows with mode chip and Live · Join / Open / Done, red "Now" line), `PtmCard`, `RequestsCard` (Confirm), `FollowUpsCard` (checkbox completes), `ModeChip`, `ChildChips` | `rows`, `now`, `onOpen(id)` … |
+| `parents/meetings/ScheduleMeetingDrawer` | Type, parent search with child chips, "With" staff, purpose pills, How tiles, ✨ suggested times (free slots), duration, agenda with ✨ Draft agenda, reminders / confirm / Nepali switches | `open`, `defaults` (`parentId`, `studentId`, `purpose`, `prefer`), `onCreated(id)` |
+| `parents/meetings/MeetingDetailsDrawer` | Brief (snapshot, ✨ brief, agenda, past meetings) · Notes (agenda checklist, ✨ Tidy notes, ✨ Extract action items) · Summary (✨ English / नेपाली, action items, Send to Parent); Join, Reschedule, Message, Mark as No-show | `id`, `now`, `onClose` |
+| `parents/meetings/MeetingSettingsDrawer` | Defaults for new meetings (length, way to meet, reminders, ask to confirm) | `open`, `onClose` |
+
+- **Aid → Fees:** approval calls `grantAidConcession` (financeService): an active tuition concession, older ones removed,
+  audited in Fees. Finance's own approval queue is skipped because two people have already approved.
+- **Communication:** audience rule `{ kind: "parent-group", group, skill? }`; the directory reads the groups lazily
+  (`parentGroups: () => …`) so building Communication never builds the parent-tools store.
+- **Meetings:** `meetingsService` (tenant store, seeded around the demo clock); mock AI in `aiService` (`draftMeetingAgenda`,
+  `meetingBrief`, `tidyMeetingNotes`, `extractActionItems`, `summarizeMeeting`) — always editable suggestions. Invites,
+  reminders and summaries go to parents through `toPeople`.
+- **Certificates:** template type `volunteer` ("Certificate of Appreciation"), printed from the Volunteers tab.
+
 ### Attendance module
 
 ```
@@ -431,9 +491,11 @@ Also used:
 src/types/timetable.ts             bell schedules, slots, rooms, versions, lessons, availability, rules, adjustments, conflicts,
                                    generation, view models, AI types
 src/lib/timetable/                 week.ts (Sun–Fri), bellDefaults.ts (Regular / Friday / Exam / Event), rulesDefaults.ts,
-                                   subjectColors.ts, buildContext.ts
+                                   subjectColors.ts, buildContext.ts, readiness.ts (per class: subjects × teacher × periods vs
+                                   the week; missing teachers, teachers over their limit, classes that don't fit)
 src/lib/scheduler/                 pure engine + tests: detectConflicts, validateMove / validateSwap (indexed, < 5 ms), suggestFixes,
-                                   findSubstitutes, scoreTimetable, generateTimetable (greedy + repair + local search), scheduler.worker.ts
+                                   findSubstitutes, scoreTimetable, generateTimetable (greedy + repair + local search; optional groups
+                                   as parallel blocks; `startFrom: "current"` keeps lessons near today's cells), scheduler.worker.ts
 src/mocks/timetable.ts             seed on top of the Teacher seed: ~40 rooms, availability, v12 / v11 generated (0 hard conflicts,
                                    1,080 periods), a Class 8A draft with 2 changes, special days, today's adjustments from approved leave
 src/services/clock.ts              schoolNow(), isSchoolHours(), dev time travel (get / set / subscribeDevClock)
@@ -465,11 +527,12 @@ Components (`components/timetable/`):
 | `ChangeList` | Unpublished changes with per-item undo and "Discard all" | `changes`, `onUndo(id)`, `onDiscardAll`, `busy?` |
 | `PublishDialog` | Scope (this class / all), audiences, channels, note → progress → "v13 published ✓" | `section`, `changes: { thisClass, all }`, `classesWithChanges`, `defaults`, `onPublish(req)` |
 | `VersionHistoryDrawer` | Versions with their status; restore an archived one as a draft | `versions`, `onRestore`, `restoring?` |
+| `generate/GenerateSteps` | The Generate wizard's steps: `ScopeStep` (classes by level, start from, keep locked), `PeriodsStep` (teaching days, bell schedules read-only), `ReadinessStep` (per-class table with Fix links), `PreferencesStep`, `SummaryAside` (counts + readiness checklist), `RunPanel` (progress ring, streaming log, Cancel), `ResultPanel` (metrics, preview grid, compared-to-current bars, Apply as Draft / Publish) | `config`, `onChange(patch)`, `readiness`, `result`, `current` |
 | `hub/HubWidgets` | Hub cards (KPIs, Happening Now, bell, subject load, free now, AI suggestions, quick actions) | `TimetableSuggestionsCard` takes `date`, `sectionId?`, `teacherId?` |
 
 Extended for the timetable (they look the same where already used): `ScheduleTimeline` (`kind: "break"`; `orientation="vertical"` with a time column, for bell schedules), `HorizontalBarChart` (`fillClassName`, `marker`), `PillBarChart` (`stack`), `useNow` (pauses while hidden).
 
-Pages live in `routes/timetable/*` (Hub; Class Timetable, with `/timetable/class` going to the last class viewed). The old Class Routine routes redirect to `/timetable`.
+Pages live in `routes/timetable/*`: Hub; Class Timetable (`/timetable/class` goes to the last class viewed); Generate (`?step=scope|periods|subjects|preferences|review`, runs in the Web Worker, "Apply as Draft" opens the Class Timetable in edit mode); Daily Adjustments (`?date=`; KPIs, changes grouped by period with Approve / Reject and ✨ Suggest from `findSubstitutes`, leave and events, the day's timeline, and a New Adjustment drawer checked live by `timetableService.checkAdjustment`; a swap records both periods). Teacher Timetable (`?teacher=&view=single|all&date=`): Single view = teacher strip, weekly `TimetableGrid` (class · room, substitute tag, leave rows closed), Today / Workload by Day / ✨ Suggestion cards, A4 landscape print (`PrintTable landscape`); All view = `teachers/AllTeachersView` (teachers × periods, Free-in-period filter, "Assign substitution" drawer writing to the shared adjustments store). `useUrlState` updates take `{ push: true }` to add a history entry. Master Timetable (`?by=class|teacher|room&day=sun..fri&grade=&section=&subject=&q=&zoom=comfortable|compact|dense`): `timetableService.getMasterGrid({ by, date, source })` gives rows × the date's bell schedule with substitutions, room changes and event periods applied, plus that date's clashes (`detectConflicts` on the lessons as they run) and teacher limits; side panel `timetable/master/MasterSidePanel` (Room Usage → By Room, Conflicts → focus + pulse the cell, Summary); Export PDF (`PrintTable landscape`) and Full Screen (Fullscreen API). `TimetableGrid` gained opt-in `tooltips`, `focusCell` and row `leading` / `muted`. Bell Schedule and Rules are still "coming soon" pages. The old Class Routine routes redirect to `/timetable`.
 
 ### Examinations module
 
@@ -642,7 +705,7 @@ src/hooks/reports/                 useReports (keys under ["reports"]) and useEx
 |---|---|
 | `reports/Letterhead` | School logo, name, address and contact on every printed report, `PrintTable` and certificate |
 | `reports/ReportDocument` | `ReportPageSheet` (an A4 page: preview = print), `ReportPrintSheet` |
-| `reports/OverviewBlocks` | One card per overview block kind (trend, bars, attention, matrix, table, reports, people) |
+| `reports/OverviewBlocks` | One card per overview block kind (trend, bars, attention, matrix, table, reports, people). `AttentionCard` is exported for other overviews (Parents) |
 | `reports/ReportDialogs` | `ScheduleDialog`, `ShareDialog`, `SaveDialog` |
 | `reports/ScheduledReportRow` | Narrow (module pages) or wide (`recipients`, `formats`, `status`, `onRetry`, `pausable`) |
 | `reports/CertificateSheet` | A certificate with highlighted fields, stamp, QR and "Duplicate" mark |
@@ -824,6 +887,41 @@ in `main.tsx` (title, favicon, query refresh, schedulers).
 | `reports/Letterhead`, `LetterheadFooter`, `exams/SchoolEmblem` | School identity on printed documents |
 
 Secrets belong on the backend only; see "Secrets and integrations" in the root README.
+
+## Academics module
+
+The master data for classes, sections, subjects, curriculum, optional subjects, syllabus and houses. Other modules
+read it; none keeps its own class or subject list.
+
+```
+src/lib/academics/                 pure + tested: validation, section balancing, houses, syllabus pace, impact
+src/types/academics.ts             the records
+src/services/academicsStore.ts     one tenant- and year-scoped store; writes call touchAcademics()
+src/services/academicsFacts.ts     joined reads (sections with people, houses, a student's optional subjects)
+src/services/academicsService.ts   classes, sections, subjects, curriculum, choices (permission-checked, audited)
+src/services/academicsLearningService.ts   syllabus and houses
+src/hooks/academics*               queries and mutations for all of the above
+src/routes/academics/              All Classes, Class, Section, Subjects & Curriculum, Syllabus, Houses
+```
+
+Reading from another module: `activeClasses()`, `activeSections()`, `classOptions()` (daily-operation classes as
+`{ value, label }`), `curriculumOf(classId)`, `choiceOf(studentId, group)`, `optionalSubjectsOf()`, `houseOf()`.
+A store that caches Academics data rebuilds when `academicsVersion()` changes.
+
+| Component | Use |
+|---|---|
+| `academics/ClassCard` | A class with its section chips, class teachers and actions |
+| `academics/shared` | `SectionChip`, `CapacityBar`, `SubjectDot`, `TeacherName`, `YearSelect`, `ReadOnlyNotice`, `ActionDialog` + `PreviewList` (preview, then confirm), `CellPick` |
+| `academics/SortableList` | dnd-kit reorder with a keyboard sensor |
+| `academics/CurriculumGrid` | Periods and marks per subject, edited in place |
+| `academics/ChoiceBoard` | Optional-subject columns; drag, or use each row's menu |
+| `academics/ChapterList` | Chapters by unit: reorder, edit, remove |
+| `academics/SyllabusProgressBar` | Covered against expected, with a worded status |
+| `academics/HouseCards` | `HouseCard`, `HouseLeaderboard` (re-sorts with a layout animation) |
+| `timetable/RegenerateNotice` | Sections whose published week no longer matches the curriculum |
+
+Extended (unchanged where already used): `HeatmapGrid` (`onCellClick`, `HeatCell.text`), `StatusMatrix` (`emptyOf`).
+Subject colours are the subject tokens; house colours map to existing palette tokens.
 
 ## Utility layer: notifications, logs, system pages, search, help
 

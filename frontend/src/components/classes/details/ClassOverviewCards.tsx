@@ -13,8 +13,8 @@ function OverviewCard({ icon: Icon, label, value, sub, color }: {
       </div>
       <div>
         <p className="text-2xl font-bold leading-none">{value}</p>
-        <p className="mt-0.5 text-[11px] font-medium opacity-70">{label}</p>
-        {sub && <p className="mt-1 text-[10px] opacity-50">{sub}</p>}
+        <p className="mt-0.5 text-[0.6875rem] font-medium opacity-70">{label}</p>
+        {sub && <p className="mt-1 text-[0.625rem] opacity-50">{sub}</p>}
       </div>
     </div>
   );
@@ -27,10 +27,10 @@ function ProgressCard({ label, value, max, color = "bg-primary" }: {
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <p className="text-[12px] text-muted-foreground">{label}</p>
-        <p className="text-[13px] font-semibold text-foreground">{pct}%</p>
+        <p className="text-[0.75rem] text-muted-foreground">{label}</p>
+        <p className="text-[0.8125rem] font-semibold text-foreground">{pct}%</p>
       </div>
-      <p className="mt-1 text-xl font-bold text-foreground">{value}<span className="text-[13px] font-normal text-muted-foreground"> / {max}</span></p>
+      <p className="mt-1 text-xl font-bold text-foreground">{value}<span className="text-[0.8125rem] font-normal text-muted-foreground"> / {max}</span></p>
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-muted">
         <div className={`h-full rounded-full ${color} transition-all`} style={{ width: `${pct}%` }} />
       </div>

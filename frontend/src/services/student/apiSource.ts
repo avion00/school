@@ -179,6 +179,7 @@ export const apiSource: StudentDataSource = {
     const total = status ? (stats.by_status[status as keyof typeof stats.by_status] ?? 0) : stats.total;
     const overview: StudentOverview = {
       total, totalChangePct: null, totalTrend: [], newAdmissions: recent.count, newAdmissionsChangePct: null, newAdmissionsTrend: [],
+      newStudents: recent.rows.map((s) => ({ id: s.id, name: s.full_name, photoUrl: fileUrl(s.photo) })),
       attendanceRate: summary?.attendance_today_pct ?? null, attendanceChangePct: null, topStudent: null,
       classStrength: stats.by_class
         .filter((c) => byClass.has(c.name ?? ""))

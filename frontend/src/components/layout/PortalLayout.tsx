@@ -1,6 +1,5 @@
-import { lazy, Suspense, useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { motion } from "framer-motion";
-import { ChevronDown, CircleHelp, CircleUser, Download, History, KeyRound, Settings, SlidersHorizontal, Users, GraduationCap } from "lucide-react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { CircleHelp, CircleUser, Download, History, KeyRound, Settings, SlidersHorizontal, Users, GraduationCap } from "lucide-react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -27,14 +26,14 @@ import { rememberRoute } from "@/services/recentRoutes";
 import { expiredSession, subscribeExpiry } from "@/services/sessionExpiry";
 import { SchoolSwitcher } from "@/components/SchoolSwitcher";
 import { AppShell } from "@/components/layout/AppShell";
+import { PageEntrance } from "@/components/layout/PageEntrance";
 import { PromoCard } from "@/components/layout/PromoCard";
-import { Sidebar, type SidebarBrand } from "@/components/layout/Sidebar";
+import { Sidebar, SidebarUser, type SidebarBrand } from "@/components/layout/Sidebar";
 import { Topbar } from "@/components/layout/Topbar";
 import { AIAssistantPanel } from "@/components/ai/AIAssistantPanel";
 import { ASSISTANT_PROMPTS } from "@/config/ai";
 import type { AIChatMessage } from "@/types/ai";
 import { UserMenu, type UserMenuLink, type UserSummary } from "@/components/layout/UserMenu";
-import { PersonAvatar } from "@/components/ui/avatar";
 import type { NavGroup } from "@/config/sidebarConfig";
 import { useUnreadCount } from "@/api/notifications";
 import { useInboxUnread } from "@/hooks/communication/useInboxUnread";
@@ -42,11 +41,10 @@ import { useNavBadges } from "@/hooks/dashboard/useDashboard";
 import { useBreakpoint } from "@/hooks/useMediaQuery";
 import { useAuth, type User } from "@/lib/auth";
 import { messagesService } from "@/lib/messagesService";
-import { fadeUp } from "@/lib/motion";
 import { activeHref, filterNav } from "@/lib/navigation";
+import { preloadWhenIdle } from "@/lib/routePreload";
 import { realtimeService } from "@/lib/realtimeService";
 import { MOCK_AUTH, USE_MOCKS } from "@/services/source";
-import { cn } from "@/lib/utils";
 import { useBranding } from "@/hooks/useBranding";
 import type { Branding } from "@/services/branding";
 
@@ -194,6 +192,14 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
   const inPlan = usePlanFilter();
   const groups = filterNav(nav, hasPermission, (to) => inPlan(to) && (portal !== "admin" || canOpen(to)));
   const active = activeHref(pathname, groups);
+  // Fetch the pages in this person's menu while nothing else is happening.
+  const menuPaths = groups.flatMap((g) => g.items.flatMap((i) => [i.to, ...(i.children ?? []).map((c) => c.to)])).join(" ");
+  useEffect(() => preloadWhenIdle(menuPaths.split(" ")), [menuPaths]);
+  // A new page starts at the top (the old one stays up until this one is ready).
+  const pageKey = transitionKeyFor(pathname);
+  useLayoutEffect(() => {
+    document.getElementById("main-content")?.scrollTo(0, 0);
+  }, [pageKey]);
   const base = session.override
     ? { name: session.user.name, email: "", role: session.roles.find((r) => r.id === session.user.roles[0]?.roleId)?.name ?? "" }
     : summarize(user, portal);
@@ -217,7 +223,7 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
     portal === "admin" ? (
       <PromoCard
         icon={Users}
-        title="Parent App —"
+        title="Parent App"
         description="Share with parents"
         action={{
           label: "Download",
@@ -229,26 +235,7 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
 
   const userCard = (side: "top" | "right") => (
     <UserMenu user={summary} links={accountLinks} onLogout={onLogout} side={side} align="start">
-      <button
-        type="button"
-        aria-label={`Account menu for ${summary.name}`}
-        className={cn(
-          "flex w-full items-center gap-3 rounded-tile p-2 text-left transition-colors duration-fast ease-out hover:bg-surface-muted",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-          collapsed && side === "right" && "justify-center",
-        )}
-      >
-        <PersonAvatar name={summary.name} src={summary.photoUrl} size="md" />
-        {!(collapsed && side === "right") && (
-          <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-xs font-semibold text-fg">{summary.name}</span>
-              <span className="block truncate text-xs text-fg-muted">{summary.role}</span>
-            </span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
-          </>
-        )}
-      </button>
+      <SidebarUser name={summary.name} role={summary.role} photoUrl={summary.photoUrl} compact={collapsed && side === "right"} />
     </UserMenu>
   );
 
@@ -304,10 +291,11 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
         <AIAssistantPanel open={aiOpen} onOpenChange={setAiOpen} onSend={askAi} suggestions={ASSISTANT_PROMPTS} />
       )}
       <div className="mx-auto w-full max-w-[100rem] px-4 pb-10 pt-2 md:px-6 print:p-0">
-        <motion.div key={transitionKeyFor(pathname)} variants={fadeUp} initial="hidden" animate="show">
-          {/* A crashing page is contained here (the sidebar keeps working). */}
-          <ErrorBoundary resetKey={pathname}>
-            <Suspense fallback={<PageLoading />}>
+        {/* A crashing page is contained here (the sidebar keeps working). */}
+        <ErrorBoundary resetKey={pathname}>
+          {/* Above the keyed page: while the next page's code downloads, the current one stays. */}
+          <Suspense fallback={<PageLoading />}>
+            <PageEntrance key={pageKey}>
               {ThrowOnDemand && (
                 <Suspense fallback={null}>
                   <ThrowOnDemand />
@@ -325,9 +313,9 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
                   )}
                 </PlanGuard>
               </div>
-            </Suspense>
-          </ErrorBoundary>
-        </motion.div>
+            </PageEntrance>
+          </Suspense>
+        </ErrorBoundary>
       </div>
     </AppShell>
   );

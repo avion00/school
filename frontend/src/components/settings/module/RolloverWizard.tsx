@@ -109,6 +109,9 @@ export function RolloverWizard({ onClose }: { onClose: () => void }) {
           { label: "Classes", value: format.number(plan.structure.classes) },
           { label: "Sections", value: format.number(plan.structure.sections) },
           { label: "Subjects", value: format.number(plan.structure.subjects) },
+          { label: "Curriculum rows", value: format.number(plan.structure.curriculum) },
+          { label: "Chapters", value: format.number(plan.structure.chapters) },
+          { label: "Houses", value: format.number(plan.structure.houses) },
         ]}
       />
     </>,

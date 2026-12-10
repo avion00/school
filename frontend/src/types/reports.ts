@@ -448,7 +448,7 @@ export type AskResult =
 
 /* ── Certificates & letters ───────────────────────────────────────────── */
 
-export type CertificateType = "transfer" | "character" | "bonafide" | "fee-clearance" | "experience";
+export type CertificateType = "transfer" | "character" | "bonafide" | "fee-clearance" | "experience" | "volunteer";
 export type CertificateLanguage = "en" | "ne";
 
 export interface CertificatePerson {

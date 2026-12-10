@@ -30,7 +30,7 @@ export function PremiumSearchInput({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={cn(
-          "h-11 w-full rounded-xl border border-neutral-200 bg-white pl-10 text-[13px] text-foreground shadow-sm",
+          "h-11 w-full rounded-xl border border-neutral-200 bg-white pl-10 text-[0.8125rem] text-foreground shadow-sm",
           "placeholder:text-muted-foreground/70 transition-shadow",
           "focus:outline-none focus:ring-2 focus:ring-ring",
           "dark:border-neutral-800 dark:bg-neutral-950",
@@ -38,7 +38,7 @@ export function PremiumSearchInput({
         )}
       />
       {hint && !hasValue && (
-        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-border/60 bg-muted/60 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground">
+        <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 rounded-md border border-border/60 bg-muted/60 px-1.5 py-0.5 text-[0.65625rem] font-medium text-muted-foreground">
           {hint}
         </span>
       )}

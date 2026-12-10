@@ -15,7 +15,7 @@ const DOT: Record<NotificationStatus, string> = {
 
 export function NotificationStatusBadge({ status, className }: { status: NotificationStatus; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium capitalize", STYLES[status], className)}>
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-medium capitalize", STYLES[status], className)}>
       <span className={cn("h-1.5 w-1.5 rounded-full", DOT[status])} />
       {status}
     </span>

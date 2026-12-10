@@ -26,15 +26,15 @@ export function MessageExportPage() {
 
       <DetailCard icon={FileDown} title="Recent export activity">
         {exportEvents.length === 0 ? (
-          <p className="py-6 text-center text-[12px] text-muted-foreground">No exports recorded yet.</p>
+          <p className="py-6 text-center text-[0.75rem] text-muted-foreground">No exports recorded yet.</p>
         ) : (
           <div className="space-y-2">
             {exportEvents.map((e) => (
-              <div key={e.id} className="rounded-lg bg-muted/40 px-3 py-2 text-[12px]">
+              <div key={e.id} className="rounded-lg bg-muted/40 px-3 py-2 text-[0.75rem]">
                 <p className="text-foreground">
                   <span className="font-medium">{chatUserById(e.actorId)?.name ?? e.actorId}</span> — {e.detail}
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground">{formatDateTime(e.timestamp)}</p>
+                <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{formatDateTime(e.timestamp)}</p>
               </div>
             ))}
           </div>

@@ -94,29 +94,29 @@ export function TicketInboxTable({
   }
 
   const columns: PremiumDataTableColumn<SupportTicket>[] = [
-    { key: "ticketId", header: "Ticket ID", width: "w-[110px]", render: (t) => <span className="font-mono text-[12px] font-medium text-foreground">{t.ticketId}</span> },
+    { key: "ticketId", header: "Ticket ID", width: "w-[110px]", render: (t) => <span className="font-mono text-[0.75rem] font-medium text-foreground">{t.ticketId}</span> },
     {
       key: "requester", header: "Requester", width: "w-[190px]", render: (t) => (
         <div className="flex items-center gap-2">
           <Avatar className="h-6 w-6 shrink-0">
-            <AvatarFallback className="text-[10px] font-semibold">{initials(t.requester.name)}</AvatarFallback>
+            <AvatarFallback className="text-[0.625rem] font-semibold">{initials(t.requester.name)}</AvatarFallback>
           </Avatar>
-          <span className="max-w-[140px] truncate text-[12.5px] font-medium text-foreground">{t.requester.name}</span>
+          <span className="max-w-[140px] truncate text-[0.78125rem] font-medium text-foreground">{t.requester.name}</span>
         </div>
       ),
     },
-    { key: "role", header: "Role", width: "w-[100px]", render: (t) => <span className="text-[12px] text-muted-foreground">{t.requester.role}</span> },
-    { key: "category", header: "Category", width: "w-[150px]", render: (t) => <span className="max-w-[150px] truncate text-[12px] text-muted-foreground">{t.category}</span> },
-    { key: "subject", header: "Subject", render: (t) => <span className="max-w-[220px] truncate text-[12.5px] text-foreground">{t.subject}</span> },
+    { key: "role", header: "Role", width: "w-[100px]", render: (t) => <span className="text-[0.75rem] text-muted-foreground">{t.requester.role}</span> },
+    { key: "category", header: "Category", width: "w-[150px]", render: (t) => <span className="max-w-[150px] truncate text-[0.75rem] text-muted-foreground">{t.category}</span> },
+    { key: "subject", header: "Subject", render: (t) => <span className="max-w-[220px] truncate text-[0.78125rem] text-foreground">{t.subject}</span> },
     { key: "priority", header: "Priority", width: "w-[90px]", render: (t) => <TicketPriorityBadge priority={t.priority} /> },
     {
       key: "assignedTo", header: "Assigned To", width: "w-[140px]", render: (t) => (
-        t.assignedTo ? <span className="text-[12px] text-muted-foreground">{t.assignedTo.name}</span> : <span className="text-[12px] italic text-muted-foreground/60">Unassigned</span>
+        t.assignedTo ? <span className="text-[0.75rem] text-muted-foreground">{t.assignedTo.name}</span> : <span className="text-[0.75rem] italic text-muted-foreground/60">Unassigned</span>
       ),
     },
     { key: "status", header: "Status", width: "w-[120px]", render: (t) => <TicketStatusBadge status={t.status} /> },
     { key: "sla", header: "SLA", width: "w-[140px]", render: (t) => <SlaBadge dueAt={t.sla.dueAt} status={t.sla.status} ticketStatus={t.status} /> },
-    { key: "updatedAt", header: "Last Updated", width: "w-[100px]", render: (t) => <span className="whitespace-nowrap text-[12px] text-muted-foreground">{relativeTime(t.updatedAt)}</span> },
+    { key: "updatedAt", header: "Last Updated", width: "w-[100px]", render: (t) => <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">{relativeTime(t.updatedAt)}</span> },
   ];
 
   return (

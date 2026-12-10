@@ -9,32 +9,12 @@ import {
 import { cn } from "@/lib/utils";
 
 /**
- * Block reveal — fades + rises + de-blurs into place on mount.
- * (transitions.dev "texts reveal", generalized to any block.)
+ * Block wrapper for page headers and summary cards. It used to fade and
+ * de-blur them in after a delay, which read as slow loading, so it no longer
+ * animates. `delay` is still accepted from existing callers.
  */
-export function Reveal({
-  children,
-  delay = 0,
-  className,
-}: {
-  children: ReactNode;
-  delay?: number;
-  className?: string;
-}) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    el.classList.remove("is-shown");
-    void el.offsetHeight; // reflow so the transition replays
-    const id = window.setTimeout(() => el.classList.add("is-shown"), 10);
-    return () => window.clearTimeout(id);
-  }, []);
-  return (
-    <div ref={ref} className={cn("t-reveal", className)} style={{ transitionDelay: `${delay}ms` }}>
-      {children}
-    </div>
-  );
+export function Reveal({ children, className }: { children: ReactNode; delay?: number; className?: string }) {
+  return <div className={className}>{children}</div>;
 }
 
 /**

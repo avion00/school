@@ -38,6 +38,8 @@ export interface SchedAssignment {
   subjectId: string;
   teacherId: string | null;
   periodsPerWeek: number;
+  /** Optional subjects taught in the same periods (parallel block). */
+  alongside?: { subjectId: string; teacherId: string | null }[];
 }
 
 export interface SchedulerContext {
@@ -75,6 +77,10 @@ const push = (m: Map<string, string[]>, k: string, v: string) => {
 };
 const inc = (m: Map<string, number>, k: string, n = 1) => m.set(k, (m.get(k) ?? 0) + n);
 
+/** Everyone teaching in a lesson (a parallel block has more than one teacher). */
+export const teachersOf = (l: Pick<Lesson, "teacherId" | "parallel">): string[] =>
+  [l.teacherId, ...(l.parallel?.map((p) => p.teacherId) ?? [])].filter((t): t is string => Boolean(t));
+
 export function indexLessons(lessons: Lesson[]): LessonIndex {
   const idx: LessonIndex = { byId: new Map(), teacherAt: new Map(), roomAt: new Map(), classAt: new Map(), teacherDay: new Map(), teacherWeek: new Map(), subjectDay: new Map() };
   for (const l of lessons) addToIndex(idx, l);
@@ -84,10 +90,10 @@ export function indexLessons(lessons: Lesson[]): LessonIndex {
 export function addToIndex(idx: LessonIndex, l: Lesson) {
   idx.byId.set(l.id, l);
   push(idx.classAt, at(l.sectionId, l.day, l.slotId), l.id);
-  if (l.teacherId) {
-    push(idx.teacherAt, at(l.teacherId, l.day, l.slotId), l.id);
-    inc(idx.teacherDay, `${l.teacherId}|${l.day}`);
-    inc(idx.teacherWeek, l.teacherId);
+  for (const teacherId of teachersOf(l)) {
+    push(idx.teacherAt, at(teacherId, l.day, l.slotId), l.id);
+    inc(idx.teacherDay, `${teacherId}|${l.day}`);
+    inc(idx.teacherWeek, teacherId);
   }
   if (l.roomId) push(idx.roomAt, at(l.roomId, l.day, l.slotId), l.id);
   inc(idx.subjectDay, `${l.sectionId}|${l.day}|${l.subjectId}`);
@@ -101,10 +107,10 @@ export function removeFromIndex(idx: LessonIndex, l: Lesson) {
     else m.set(k, list);
   };
   drop(idx.classAt, at(l.sectionId, l.day, l.slotId));
-  if (l.teacherId) {
-    drop(idx.teacherAt, at(l.teacherId, l.day, l.slotId));
-    inc(idx.teacherDay, `${l.teacherId}|${l.day}`, -1);
-    inc(idx.teacherWeek, l.teacherId, -1);
+  for (const teacherId of teachersOf(l)) {
+    drop(idx.teacherAt, at(teacherId, l.day, l.slotId));
+    inc(idx.teacherDay, `${teacherId}|${l.day}`, -1);
+    inc(idx.teacherWeek, teacherId, -1);
   }
   if (l.roomId) drop(idx.roomAt, at(l.roomId, l.day, l.slotId));
   inc(idx.subjectDay, `${l.sectionId}|${l.day}|${l.subjectId}`, -1);

@@ -24,7 +24,7 @@ export function SlaBadge({
 }) {
   if (status === "Met" || status === "Breached" || status === "—" || !dueAt) {
     return (
-      <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium",
+      <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[0.6875rem] font-medium",
         status === "Breached" ? "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300"
           : status === "Met" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300"
           : "bg-muted text-muted-foreground", className)}>
@@ -35,7 +35,7 @@ export function SlaBadge({
   }
   if (ticketStatus === "Resolved" || ticketStatus === "Closed") {
     return (
-      <span className={cn("inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300", className)}>
+      <span className={cn("inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[0.6875rem] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300", className)}>
         <AlarmClockCheck className="h-3 w-3" />
         SLA Met
       </span>
@@ -59,7 +59,7 @@ export function SlaBadge({
   const Icon = status === "Overdue" ? ClockAlert : Clock;
 
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", styles[status], className)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", styles[status], className)}>
       <Icon className="h-3 w-3" />
       {label}
     </span>

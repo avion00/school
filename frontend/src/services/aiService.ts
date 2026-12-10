@@ -21,6 +21,8 @@ import { getTimetableAiFacts, type TimetableAiFacts } from "@/services/timetable
 import { cellKey } from "@/lib/scheduler/context";
 import { DAY_LONG } from "@/lib/timetable/week";
 import type { EventConflict, RewriteMode, SurveySummary, UrgencyCheck } from "@/types/ai";
+import type { MeetingBrief, MeetingChildFacts, MeetingSummary } from "@/types/meetings";
+import { formatMoney } from "@/lib/format";
 import type { StudentResult } from "@/types/exam";
 import type {
   BellAdjustProposal,
@@ -117,6 +119,12 @@ export interface AiService {
   summarizeSurvey(input: { title: string; averages: { label: string; value: number }[]; comments: { text: string; sentiment: string }[] }): Promise<SurveySummary>;
   suggestBestTime(history: { bands: string[]; days: string[]; cells: number[][] }): Promise<{ label: string; time: string; rate: number }>;
   detectEventConflicts(events: { id: string; title: string; category: string; start: string; end: string }[]): Promise<EventConflict[]>;
+  // Parents › Meetings (suggestions only; the user edits before anything is used)
+  draftMeetingAgenda(facts: MeetingChildFacts): Promise<string[]>;
+  meetingBrief(facts: MeetingChildFacts): Promise<MeetingBrief>;
+  tidyMeetingNotes(text: string): Promise<string>;
+  extractActionItems(text: string): Promise<{ text: string; owner: "school" | "parent" }[]>;
+  summarizeMeeting(input: { facts: MeetingChildFacts | null; notes: string; agenda: string[] }): Promise<MeetingSummary>;
 }
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -980,6 +988,74 @@ function eventConflicts(events: { id: string; title: string; category: string; s
   return out;
 }
 
+/* ── Parents › Meetings ── */
+
+const mathTrend = (f: MeetingChildFacts) => (f.math.length >= 2 ? f.math[f.math.length - 1].pct - f.math[0].pct : 0);
+
+function meetingAgenda(f: MeetingChildFacts): string[] {
+  const out: string[] = [];
+  const drop = mathTrend(f);
+  if (f.purpose === "attendance" || (f.attendancePct !== null && f.attendancePct < 85)) out.push(`Attendance: ${Math.round(f.attendancePct ?? 0)}% this term — what is getting in the way`);
+  if (drop < -4) out.push(`Maths has dropped ${Math.abs(drop)} points over the last ${f.math.length} exams`);
+  if (f.lastPct !== null) out.push(`Results: ${f.lastPct}% in the last exam${f.gpa !== null ? ` (GPA ${f.gpa.toFixed(2)})` : ""}`);
+  if (f.purpose === "behaviour") out.push(`How ${f.firstName} is getting on with classmates`);
+  if (f.duePaisa > 0) out.push(`Fees: ${formatMoney(f.duePaisa)} due — agree a plan`);
+  out.push(`A plan for the next four weeks, at school and at home`);
+  return out.slice(0, 5);
+}
+
+function meetingBriefText(f: MeetingChildFacts): MeetingBrief {
+  const drop = mathTrend(f);
+  const parts = [`${f.firstName} (${f.label})`];
+  if (f.attendancePct !== null) parts.push(`attends ${Math.round(f.attendancePct)}% of days`);
+  if (f.lastPct !== null) parts.push(`scored ${f.lastPct}% in the last exam`);
+  const text = `${parts.join(", ")}.${drop < -4 ? ` Maths is slipping (${f.math.map((m) => m.pct).join(" → ")}).` : drop > 4 ? ` Maths is improving (${f.math.map((m) => m.pct).join(" → ")}).` : ""}${f.duePaisa > 0 ? ` ${formatMoney(f.duePaisa)} in fees is due.` : ""}`;
+  const talking = [
+    drop < -4 ? `Start with what is going well, then the drop in Maths` : `Start with what is going well this term`,
+    f.attendancePct !== null && f.attendancePct < 85 ? `Missed days add up: ${Math.round(100 - f.attendancePct)}% of the term so far` : `Attendance is steady — thank the family`,
+    `Agree one thing the school and one thing the family will do`,
+  ];
+  const ask = [`How does ${f.firstName} study at home, and for how long?`, `Is anything at home making mornings or homework hard?`, ...(f.duePaisa > 0 ? [`Would an instalment plan help with the fees?`] : [])];
+  return { text, talkingPoints: talking, askParent: ask };
+}
+
+const SENTENCES = /\r?\n|(?<=[.!?])\s+/;
+
+function tidyNotes(text: string): string {
+  const lines = text
+    .split(SENTENCES)
+    .map((l) => l.replace(/^[-*•\s]+/, "").trim())
+    .filter(Boolean)
+    .map((l) => l.charAt(0).toUpperCase() + l.slice(1))
+    .map((l) => (/[.!?]$/.test(l) ? l : `${l}.`));
+  return lines.map((l) => `• ${l}`).join("\n");
+}
+
+function actionItemsFrom(text: string): { text: string; owner: "school" | "parent" }[] {
+  const out: { text: string; owner: "school" | "parent" }[] = [];
+  for (const raw of text.split(SENTENCES)) {
+    const l = raw.replace(/^[-*•\s]+/, "").trim().replace(/\.$/, "");
+    if (!l) continue;
+    if (/\b(parent|mother|father|family|home)\b.*\b(will|to|should)\b/i.test(l)) out.push({ text: l, owner: "parent" });
+    else if (/\b(will|follow up|send|share|call|check|book|arrange|remind)\b/i.test(l)) out.push({ text: l, owner: "school" });
+  }
+  if (!out.length) out.push({ text: "Follow up with the family in two weeks", owner: "school" });
+  return out.slice(0, 6);
+}
+
+function meetingSummary(input: { facts: MeetingChildFacts | null; notes: string; agenda: string[] }): MeetingSummary {
+  const who = input.facts ? `${input.facts.firstName}'s` : "the";
+  const points = input.notes.trim()
+    ? tidyNotes(input.notes)
+        .split("\n")
+        .slice(0, 4)
+        .map((l) => l.replace(/^• /, ""))
+    : input.agenda.slice(0, 3);
+  const en = `Thank you for meeting us about ${who} progress. We talked about: ${points.join(" ")} We will check in again in two weeks.`;
+  const ne = `${input.facts ? `${input.facts.firstName} को` : "बच्चाको"} प्रगतिबारे भेट्नुभएकोमा धन्यवाद। छलफल भएका कुरा: ${points.join(" ")} दुई हप्तामा फेरि सम्पर्क गर्नेछौं।`;
+  return { en, ne };
+}
+
 /* ── Mock implementation ──────────────────────────────────────────────── */
 
 const mockAi: AiService = {
@@ -1038,6 +1114,11 @@ const mockAi: AiService = {
   summarizeSurvey: (input) => mockRequest(() => surveySummary(input), { text: "", praise: [], concerns: [], action: null }, QUICK_DELAY),
   suggestBestTime: (history) => mockRequest(() => bestTime(history), { label: "", time: "18:30", rate: 0 }, QUICK_DELAY),
   detectEventConflicts: (events) => mockRequest(() => eventConflicts(events), [], QUICK_DELAY),
+  draftMeetingAgenda: (facts) => mockRequest(() => meetingAgenda(facts), []),
+  meetingBrief: (facts) => mockRequest(() => meetingBriefText(facts), { text: "", talkingPoints: [], askParent: [] }),
+  tidyMeetingNotes: (text) => mockRequest(() => tidyNotes(text), text),
+  extractActionItems: (text) => mockRequest(() => actionItemsFrom(text), []),
+  summarizeMeeting: (input) => mockRequest(() => meetingSummary(input), { en: "", ne: "" }),
 };
 
 export const aiService: AiService = mockAi;

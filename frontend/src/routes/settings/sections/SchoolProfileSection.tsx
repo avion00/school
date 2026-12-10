@@ -72,7 +72,7 @@ export function SchoolProfileSection() {
           </Callout>
         )}
       </div>
-      <div className="grid items-start gap-grid 2xl:grid-cols-[minmax(0,1fr)_minmax(0,32rem)]">
+      <div className="grid items-start gap-grid 2xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className="min-w-0 space-y-grid">
           <SettingsCard title="Identity" icon={School}>
             {f("school.name")}
@@ -113,7 +113,7 @@ export function SchoolProfileSection() {
               <div className="flex flex-wrap items-center gap-3 py-4" role="status">
                 <Sparkles aria-hidden className="h-5 w-5 text-ai" />
                 <span aria-hidden className="h-6 w-6 rounded-pill border border-border" style={{ background: suggestion }} />
-                <p className="min-w-0 flex-1 text-sm text-fg">
+                <p className="min-w-0 grow basis-[12rem] text-sm text-fg">
                   Your logo's colour is <span className="font-mono">{suggestion}</span>. It is only a suggestion.
                 </p>
                 <Button variant="ai-outline" size="sm" shape="pill" onClick={() => navigate(`/settings/appearance?suggest=${encodeURIComponent(suggestion)}`)}>

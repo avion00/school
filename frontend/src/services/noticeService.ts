@@ -3,7 +3,7 @@ import { scopedService } from "@/services/tenantClient";
 import { pct } from "@/lib/communication/delivery";
 import { audienceOf, commNow, createMessage, db, liveRecipients, nextId, peopleCounts, releaseDue, send, touch } from "@/services/commStore";
 import { mockRequest, QUICK_DELAY, ServiceError } from "@/services/source";
-import type { AudienceRole, Notice, NoticeCategory, NoticeStatus } from "@/types/communication";
+import type { AudienceRole, AudienceRule, Notice, NoticeCategory, NoticeStatus } from "@/types/communication";
 import { schoolName } from "@/services/branding";
 
 const req = <T,>(build: () => T, empty: T) => mockRequest(build, empty, QUICK_DELAY);
@@ -124,6 +124,19 @@ export interface NoticeEdit {
   body: string;
   category: NoticeCategory;
   expiresAt: string | null;
+}
+
+/** A notice another module sends (an optional subject window opening). Goes out at once, in the app. */
+export function postNotice(input: { title: string; body: string; category: NoticeCategory; rules: AudienceRule[]; author: string }): string {
+  const id = nextId("nt");
+  const audience = audienceOf(input.rules);
+  db().notices.unshift({
+    id, title: input.title, body: input.body, category: input.category, audience, channels: ["app"], status: "draft", pinned: false,
+    publishAt: commNow(), expiresAt: null, author: input.author, attachments: [], requireAck: false, rsvp: false,
+    rsvpCount: 0, recipientCount: 0, readCount: 0, ackCount: 0, messageId: null, eventId: null,
+  });
+  publish(id);
+  return id;
 }
 
 /** Corrections to a notice: the app shows the new text; SMS already sent can't change. */

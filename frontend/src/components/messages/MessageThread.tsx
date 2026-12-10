@@ -62,7 +62,7 @@ export function MessageThread({
           <div key={message.id} className="t-content-in">
             {showDateDivider && (
               <div className="my-2 flex items-center justify-center">
-                <span className="rounded-full bg-muted px-3 py-1 text-[10.5px] font-medium text-muted-foreground">{label}</span>
+                <span className="rounded-full bg-muted px-3 py-1 text-[0.65625rem] font-medium text-muted-foreground">{label}</span>
               </div>
             )}
             <MessageBubble

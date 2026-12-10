@@ -3,7 +3,7 @@
  * their permissions are fixed. Custom roles are copies that can be changed
  * freely. A user may hold several roles: permissions add up.
  */
-import { ALL_PERMISSIONS, EVERYONE_PERMISSIONS, MODULES, moduleActions, type ModuleId, type Permission } from "./permissions";
+import { ACADEMICS_PERMISSIONS, PARENTS_PERMISSIONS, ALL_PERMISSIONS, EVERYONE_PERMISSIONS, MODULES, moduleActions, type ModuleId, type Permission } from "./permissions";
 import { type FieldRules, type ScopeKind } from "./scope";
 
 export const BUILT_IN_ROLE_IDS = ["school-admin", "principal", "accountant", "exam-coordinator", "class-teacher", "teacher", "staff", "student", "parent"] as const;
@@ -37,6 +37,9 @@ const full = (module: ModuleId, ...without: string[]): Permission[] => moduleAct
 const view = (...modules: ModuleId[]): Permission[] => modules.map((m) => `${m}.view` as Permission);
 const every = (kind: ScopeKind, ...modules: ModuleId[]): Role["scopes"] => Object.fromEntries(modules.map((m) => [m, kind]));
 
+const ACADEMICS_ALL: Permission[] = ACADEMICS_PERMISSIONS.map(([id]) => id);
+const PARENTS_ALL: Permission[] = PARENTS_PERMISSIONS.map(([id]) => id);
+
 const ALL_FIELDS: FieldRules = { studentPhones: true, fees: "amounts", marks: "all" };
 
 const role = (r: Omit<Role, "builtIn" | "basedOn" | "scopes" | "fixed"> & Partial<Pick<Role, "scopes" | "fixed">>): Role => {
@@ -58,7 +61,7 @@ export const BUILT_IN_ROLES: Role[] = [
       "settings.setup.edit", "settings.school-profile.edit", "settings.academic.edit", "settings.regional.edit", "settings.appearance.edit",
       "settings.role-preferences.edit", "settings.messaging.edit", "settings.history.view", "settings.system.view",
       "audit.view", "audit.verify", "audit.export", "access.approve",
-      ...full("dashboard"), ...full("students"), ...full("teachers"), ...full("attendance"), ...full("timetable"),
+      ...full("dashboard"), ...full("students"), ...full("teachers"), ...full("parents"), ...PARENTS_ALL, ...full("academics"), ...ACADEMICS_ALL, ...full("attendance"), ...full("timetable"),
       ...full("exams"), "exams.edit-after-lock", ...full("fees", "delete"), ...full("communication"), ...full("reports"), ...full("users", "delete"),
     ],
     fixed: ["dashboard.view", "users.view"], fields: ALL_FIELDS,
@@ -67,7 +70,7 @@ export const BUILT_IN_ROLES: Role[] = [
     id: "accountant", name: "Accountant", plural: "Accountants", color: "accountant",
     description: "Collects fees, keeps the books and reports on money.",
     permissions: [
-      ...view("dashboard"), "students.view", "students.export", ...full("fees"),
+      ...view("dashboard"), "students.view", "students.export", "parents.view", "parents.export", "parents.aid.review", "parents.visits.manage", ...full("fees"),
       "communication.view", "communication.create", "reports.view", "reports.create", "reports.export",
       "settings.view", "settings.integrations.payments", "audit.view", "audit.export", "access.approve",
     ],
@@ -76,31 +79,33 @@ export const BUILT_IN_ROLES: Role[] = [
   role({
     id: "exam-coordinator", name: "Exam Coordinator", plural: "Exam Coordinators", color: "teacher",
     description: "Plans exams, question papers, marks and results.",
-    permissions: [...view("dashboard", "students", "timetable", "attendance"), ...full("exams"), "reports.view", "reports.export", "audit.view", "access.approve"],
+    permissions: [...view("dashboard", "students", "academics", "timetable", "attendance"), ...full("exams"), "reports.view", "reports.export", "audit.view", "access.approve"],
     fixed: ["exams.view"], fields: { studentPhones: false, fees: "hidden", marks: "all" },
   }),
   role({
     id: "class-teacher", name: "Class Teacher", plural: "Class Teachers", color: "teacher",
     description: "Looks after one class: attendance, marks and parents.",
     permissions: [
-      ...view("dashboard", "students", "timetable"), "students.edit",
+      ...view("dashboard", "students", "academics", "timetable"), "students.edit", "academics.syllabus.progress.update",
       "attendance.view", "attendance.create", "attendance.edit", "attendance.approve", "attendance.export",
       "exams.view", "exams.create", "exams.edit",
+      // Parents of their own class: notes and meetings; full numbers stay hidden.
+      "parents.view", "parents.meetings.manage",
     ],
-    scopes: every("own-class", "students", "attendance", "exams", "communication", "fees"),
+    scopes: { ...every("own-class", "students", "parents", "attendance", "exams", "communication", "fees"), academics: "own-classes" },
     fixed: ["students.view", "attendance.view"], fields: { studentPhones: true, fees: "status", marks: "all" },
   }),
   role({
     id: "teacher", name: "Teacher", plural: "Teachers", color: "teacher",
     description: "Teaches: marks attendance and enters marks for their subjects.",
-    permissions: [...view("dashboard", "students", "attendance", "timetable", "exams"), "attendance.create", "attendance.edit", "exams.create", "exams.edit"],
-    scopes: { ...every("own-classes", "students", "attendance", "communication"), exams: "own-subjects" },
+    permissions: [...view("dashboard", "students", "academics", "attendance", "timetable", "exams"), "attendance.create", "attendance.edit", "exams.create", "exams.edit", "academics.syllabus.progress.update"],
+    scopes: { ...every("own-classes", "students", "academics", "attendance", "communication"), exams: "own-subjects" },
     fixed: ["timetable.view"], fields: { studentPhones: false, fees: "hidden", marks: "own-subjects" },
   }),
   role({
     id: "staff", name: "Staff", plural: "Staff", color: "staff",
-    description: "Office and support staff: looks up students and the timetable.",
-    permissions: view("dashboard", "students", "timetable"),
+    description: "Office and support staff: looks up students and the timetable, books parent visits.",
+    permissions: [...view("dashboard", "students", "timetable"), "parents.visits.manage"],
     fields: { studentPhones: true, fees: "hidden", marks: "own-subjects" },
   }),
   role({

@@ -16,7 +16,7 @@ const STYLES: Record<TicketStatus, string> = {
 
 export function TicketStatusBadge({ status, className }: { status: TicketStatus; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-medium", STYLES[status], className)}>
+    <span className={cn("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[0.6875rem] font-medium", STYLES[status], className)}>
       {status}
     </span>
   );

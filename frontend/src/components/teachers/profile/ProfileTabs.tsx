@@ -52,7 +52,7 @@ const CLASS_COLUMNS: DataTableColumn<ClassRow>[] = [
 
 export function ProfileClassesTab({ profile }: { profile: TeacherProfile }) {
   const rows: ClassRow[] = profile.assignments.map((a) => {
-    const s = profile.syllabus.find((x) => x.sectionId === a.sectionId);
+    const s = profile.syllabus.find((x) => x.sectionId === a.sectionId && x.subjectId === a.subjectId);
     return { ...a, percent: s?.percent ?? null, expected: s?.expected ?? null };
   });
   return (

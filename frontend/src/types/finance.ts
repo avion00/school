@@ -31,7 +31,7 @@ export interface FinanceStudent {
   label: string;
   grade: number;
   guardianName: string;
-  guardianRelation: "Father" | "Mother";
+  guardianRelation: "Father" | "Mother" | "Guardian";
   guardianPhone: string;
   photoUrl: string | null;
 }

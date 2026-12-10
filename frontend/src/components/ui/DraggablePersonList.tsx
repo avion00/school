@@ -23,16 +23,18 @@ export interface PersonDragData {
   personId: string;
 }
 
-function Row({ person, mode, onPick, highlighted }: { person: ListPerson; mode: "drag" | "pick"; onPick?: (id: string) => void; highlighted?: boolean }) {
+function Row({ person, mode, onPick, highlighted, stacked }: { person: ListPerson; mode: "drag" | "pick"; onPick?: (id: string) => void; highlighted?: boolean; stacked?: boolean }) {
   const drag = useDraggable({ id: `person:${person.id}`, data: { personId: person.id } satisfies PersonDragData, disabled: mode !== "drag" });
+  const bar = <WorkloadBar used={person.used} limit={person.limit} compact name={person.name} className={stacked ? "mt-1.5 gap-2" : "w-24 shrink-0 gap-2"} />;
   const body = (
     <>
       <PersonAvatar name={person.name} src={person.photoUrl} size="md" />
       <span className="min-w-0 flex-1 text-left">
         <span className="block truncate text-sm font-medium text-fg">{person.name}</span>
         <span className="block truncate text-xs text-fg-muted">{person.disabledReason ?? person.subtitle}</span>
+        {stacked && bar}
       </span>
-      <WorkloadBar used={person.used} limit={person.limit} compact name={person.name} className="w-24 shrink-0 gap-2" />
+      {!stacked && bar}
     </>
   );
   if (mode === "pick") {
@@ -78,6 +80,7 @@ export function DraggablePersonList({
   onPick,
   highlightIds = [],
   searchLabel = "Search teachers",
+  stacked,
   className,
   listClassName,
 }: {
@@ -86,6 +89,8 @@ export function DraggablePersonList({
   onPick?: (id: string) => void;
   highlightIds?: string[];
   searchLabel?: string;
+  /** Workload bar under the name, for narrow panels. */
+  stacked?: boolean;
   className?: string;
   listClassName?: string;
 }) {
@@ -95,13 +100,13 @@ export function DraggablePersonList({
     return needle ? people.filter((p) => `${p.name} ${p.subtitle}`.toLowerCase().includes(needle)) : people;
   }, [people, q]);
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("flex flex-col gap-3", className)}>
       <SearchField value={q} onChange={setQ} placeholder="Search teachers…" label={searchLabel} delay={0} />
-      <div className={cn("max-h-[34rem] space-y-0.5 overflow-y-auto pr-1", listClassName)}>
+      <div className={cn("scrollbar-auto -mr-2 max-h-[34rem] min-h-0 space-y-0.5 overflow-y-auto pr-1", listClassName)}>
         {shown.length === 0 ? (
           <p className="py-6 text-center text-sm text-fg-muted">No teachers match.</p>
         ) : (
-          shown.map((p) => <Row key={p.id} person={p} mode={mode} onPick={onPick} highlighted={highlightIds.includes(p.id)} />)
+          shown.map((p) => <Row key={p.id} person={p} mode={mode} onPick={onPick} highlighted={highlightIds.includes(p.id)} stacked={stacked} />)
         )}
       </div>
     </div>

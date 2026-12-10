@@ -43,17 +43,17 @@ export function ParentChildrenAcademicCard({ academicData }: { academicData: Chi
               {/* Header */}
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[13px] font-semibold text-foreground">{child.name}</p>
-                  <p className="text-[11px] text-muted-foreground">{child.className} · Section {child.section}</p>
+                  <p className="text-[0.8125rem] font-semibold text-foreground">{child.name}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">{child.className} · Section {child.section}</p>
                 </div>
-                {hw && <span className={`rounded-full px-2.5 py-0.5 text-[10px] font-medium ${hw.cls}`}>{hw.label}</span>}
+                {hw && <span className={`rounded-full px-2.5 py-0.5 text-[0.625rem] font-medium ${hw.cls}`}>{hw.label}</span>}
               </div>
 
               {/* Metrics */}
               <div className="grid grid-cols-2 gap-3">
                 {/* Attendance */}
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[12px]">
+                  <div className="flex justify-between text-[0.75rem]">
                     <span className="text-muted-foreground">Attendance</span>
                     <span className={`font-semibold ${pctColor(child.attendancePct ?? 0)}`}>{child.attendancePct === null ? "—" : `${child.attendancePct}%`}</span>
                   </div>
@@ -61,7 +61,7 @@ export function ParentChildrenAcademicCard({ academicData }: { academicData: Chi
                 </div>
                 {/* Latest Exam */}
                 <div className="space-y-1">
-                  <div className="flex justify-between text-[12px]">
+                  <div className="flex justify-between text-[0.75rem]">
                     <span className="text-muted-foreground">Last Exam</span>
                     <span className={`font-semibold ${pctColor(child.latestExamPct ?? 0)}`}>{child.latestExamPct === null ? "—" : `${child.latestExamPct}%`}</span>
                   </div>
@@ -70,7 +70,7 @@ export function ParentChildrenAcademicCard({ academicData }: { academicData: Chi
               </div>
 
               {/* Summary row */}
-              <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/40 p-3 text-center text-[12px]">
+              <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/40 p-3 text-center text-[0.75rem]">
                 <div>
                   <p className="font-bold text-foreground">{child.classRank === null ? "—" : `#${child.classRank}`}</p>
                   <p className="text-muted-foreground">Class Rank</p>
@@ -86,7 +86,7 @@ export function ParentChildrenAcademicCard({ academicData }: { academicData: Chi
               </div>
 
               {/* Behavior note */}
-              <p className="text-[12px] italic text-muted-foreground">"{child.behaviorNote}"</p>
+              <p className="text-[0.75rem] italic text-muted-foreground">"{child.behaviorNote}"</p>
 
               {/* Divider */}
               {academicData.indexOf(child) < academicData.length - 1 && (

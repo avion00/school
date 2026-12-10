@@ -50,6 +50,20 @@ describe("audience", () => {
     expect(resolveAudience({ rules: [{ kind: "absent-today" }] }, dir).contacts.map((c) => c.id)).toEqual(["p1"]);
     expect(resolveAudience({ rules: [{ kind: "transport", route: "Route 3" }] }, dir).contacts.map((c) => c.id)).toEqual(["p2"]);
   });
+
+  it("resolves parent groups (volunteers by skill, aid recipients) only when asked", () => {
+    let reads = 0;
+    const groups = () => {
+      reads++;
+      return { volunteers: ["p1", "p2"], "volunteers:Cooking": ["p2"], "aid-recipients": ["p3"] };
+    };
+    const withGroups: Directory = { ...dir, parentGroups: groups };
+    resolveAudience({ rules: [{ kind: "has-dues" }] }, withGroups);
+    expect(reads).toBe(0);
+    expect(resolveAudience({ rules: [{ kind: "parent-group", group: "volunteers", skill: "Cooking" }] }, withGroups).contacts.map((c) => c.id)).toEqual(["p2"]);
+    expect(resolveAudience({ rules: [{ kind: "parent-group", group: "volunteers" }, { kind: "parent-group", group: "aid-recipients" }] }, withGroups).contacts.map((c) => c.id)).toEqual(["p1", "p2", "p3"]);
+    expect(resolveAudience({ rules: [{ kind: "parent-group", group: "appointments-tomorrow" }] }, withGroups).contacts).toHaveLength(0);
+  });
 });
 
 describe("quiet hours", () => {

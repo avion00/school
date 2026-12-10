@@ -13,7 +13,7 @@ const ROLE_COLORS: Record<string, string> = {
 export function NoticeRecipientsTable({ recipients }: { recipients: RecipientRecord[] }) {
   if (recipients.length === 0) {
     return (
-      <p className="text-[12px] text-muted-foreground text-center py-8">
+      <p className="text-[0.75rem] text-muted-foreground text-center py-8">
         Detailed recipient data available after publishing.
       </p>
     );
@@ -26,7 +26,7 @@ export function NoticeRecipientsTable({ recipients }: { recipients: RecipientRec
     { key: "name", header: "Recipient", render: (r) => <span className="font-medium text-foreground">{r.name}</span> },
     {
       key: "role", header: "Role", render: (r) => (
-        <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold", ROLE_COLORS[r.role])}>
+        <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-[0.625rem] font-semibold", ROLE_COLORS[r.role])}>
           {r.role}
         </span>
       ),
@@ -45,19 +45,19 @@ export function NoticeRecipientsTable({ recipients }: { recipients: RecipientRec
         )
       ),
     },
-    { key: "readTime", header: "Read Time", render: (r) => <span className="text-[11px] text-muted-foreground">{r.readTime ?? "—"}</span> },
+    { key: "readTime", header: "Read Time", render: (r) => <span className="text-[0.6875rem] text-muted-foreground">{r.readTime ?? "—"}</span> },
     {
       key: "acknowledged", header: "Acknowledged", align: "center", render: (r) => (
         r.acknowledged
           ? <CheckCircle2 className="h-4 w-4 text-emerald-500 mx-auto" />
-          : <span className="text-muted-foreground text-[11px]">—</span>
+          : <span className="text-muted-foreground text-[0.6875rem]">—</span>
       ),
     },
   ];
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-4 text-[12px]">
+      <div className="flex items-center gap-4 text-[0.75rem]">
         <span className="text-muted-foreground">Total: <strong className="text-foreground">{recipients.length}</strong></span>
         <span className="text-emerald-600">Read: <strong>{readCount}</strong></span>
         <span className="text-rose-600">Unread: <strong>{recipients.length - readCount}</strong></span>

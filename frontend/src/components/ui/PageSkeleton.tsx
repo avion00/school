@@ -4,8 +4,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 /**
- * Page-level placeholder used while a lazily loaded page downloads. Mirrors
- * the common page shapes so the real page replaces it without a jump.
+ * Page-level placeholder for a page waiting on its first data. Mirrors the
+ * common page shapes so the real page replaces it without a jump. It stays
+ * invisible for a moment, so quick data never flashes it.
  *  - dashboard: header + KPI row + two card rows
  *  - list:      header + KPI row + one tall table card
  *  - form:      header + form card + side column
@@ -40,7 +41,7 @@ export function PageSkeleton({ variant = "dashboard", className }: { variant?: "
   );
 
   return (
-    <div className={cn("space-y-6", className)} aria-busy="true" aria-label="Loading page">
+    <div className={cn("skeleton-delay space-y-6", className)} aria-busy="true" aria-label="Loading page">
       {header}
       {variant === "dashboard" && (
         <>

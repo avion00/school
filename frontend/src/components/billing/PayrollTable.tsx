@@ -36,16 +36,16 @@ export function PayrollTable({
 }) {
   const money = useMoney();
   const columns: PremiumDataTableColumn<Payroll>[] = [
-    { key: "employeeId", header: "Employee ID", width: "w-[130px]", sortable: true, render: (p) => <span className="font-mono text-[12px] font-medium text-foreground">{p.employeeId}</span> },
-    { key: "staffName", header: "Staff Name", width: "w-[160px]", sortable: true, render: (p) => <span className="text-[12.5px] font-medium text-foreground">{p.staffName}</span> },
-    { key: "department", header: "Department", width: "w-[140px]", render: (p) => <span className="text-[12px] text-muted-foreground">{p.department}</span> },
-    { key: "basicSalary", header: "Basic", width: "w-[100px]", sortable: true, render: (p) => <span className="text-[12px] tabular-nums text-muted-foreground">{money(p.basicSalary)}</span> },
-    { key: "allowance", header: "Allowance", width: "w-[100px]", render: (p) => <span className="text-[12px] tabular-nums text-emerald-600 dark:text-emerald-400">+{money(p.allowance)}</span> },
-    { key: "deduction", header: "Deduction", width: "w-[100px]", render: (p) => <span className="text-[12px] tabular-nums text-rose-600 dark:text-rose-400">-{money(p.deduction)}</span> },
-    { key: "netSalary", header: "Net Salary", width: "w-[110px]", sortable: true, render: (p) => <span className="text-[12.5px] font-semibold tabular-nums text-foreground">{money(p.netSalary)}</span> },
-    { key: "month", header: "Month", width: "w-[100px]", render: (p) => <span className="whitespace-nowrap text-[12px] text-muted-foreground">{monthLabel(p.month)}</span> },
+    { key: "employeeId", header: "Employee ID", width: "w-[130px]", sortable: true, render: (p) => <span className="font-mono text-[0.75rem] font-medium text-foreground">{p.employeeId}</span> },
+    { key: "staffName", header: "Staff Name", width: "w-[160px]", sortable: true, render: (p) => <span className="text-[0.78125rem] font-medium text-foreground">{p.staffName}</span> },
+    { key: "department", header: "Department", width: "w-[140px]", render: (p) => <span className="text-[0.75rem] text-muted-foreground">{p.department}</span> },
+    { key: "basicSalary", header: "Basic", width: "w-[100px]", sortable: true, render: (p) => <span className="text-[0.75rem] tabular-nums text-muted-foreground">{money(p.basicSalary)}</span> },
+    { key: "allowance", header: "Allowance", width: "w-[100px]", render: (p) => <span className="text-[0.75rem] tabular-nums text-emerald-600 dark:text-emerald-400">+{money(p.allowance)}</span> },
+    { key: "deduction", header: "Deduction", width: "w-[100px]", render: (p) => <span className="text-[0.75rem] tabular-nums text-rose-600 dark:text-rose-400">-{money(p.deduction)}</span> },
+    { key: "netSalary", header: "Net Salary", width: "w-[110px]", sortable: true, render: (p) => <span className="text-[0.78125rem] font-semibold tabular-nums text-foreground">{money(p.netSalary)}</span> },
+    { key: "month", header: "Month", width: "w-[100px]", render: (p) => <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">{monthLabel(p.month)}</span> },
     { key: "status", header: "Status", width: "w-[100px]", sortable: true, render: (p) => <BillingStatusBadge status={p.status} /> },
-    { key: "absentDays", header: "Absent", width: "w-[80px]", align: "center", render: (p) => <span className="text-[12px] text-muted-foreground">{p.absentDays}</span> },
+    { key: "absentDays", header: "Absent", width: "w-[80px]", align: "center", render: (p) => <span className="text-[0.75rem] text-muted-foreground">{p.absentDays}</span> },
   ];
 
   return (

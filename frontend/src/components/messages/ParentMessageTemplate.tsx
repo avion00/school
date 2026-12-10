@@ -16,7 +16,7 @@ const TEMPLATES = [
 export function ParentMessageTemplate({ onSelect }: { onSelect?: (text: string) => void }) {
   return (
     <PremiumCard className="p-4">
-      <p className="mb-2.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Quick templates</p>
+      <p className="mb-2.5 text-[0.6875rem] font-semibold uppercase tracking-wide text-muted-foreground">Quick templates</p>
       <div className="flex flex-wrap gap-2">
         {TEMPLATES.map((t) => {
           const Icon = t.icon;
@@ -25,7 +25,7 @@ export function ParentMessageTemplate({ onSelect }: { onSelect?: (text: string) 
               key={t.id}
               type="button"
               onClick={() => (onSelect ? onSelect(t.text) : toast.info(`Template: "${t.text}"`))}
-              className="flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-[11.5px] font-medium text-foreground transition-colors hover:bg-accent/60"
+              className="flex items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 py-1.5 text-[0.71875rem] font-medium text-foreground transition-colors hover:bg-accent/60"
             >
               <Icon className="h-3.5 w-3.5 text-muted-foreground" />
               {t.label}

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Filter, LayoutGrid, List, Search, X } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ChevronDown, LayoutGrid, List, Search, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dropdown } from "@/components/ui/Dropdown";
@@ -89,7 +89,7 @@ export function SearchField({
 }
 
 /**
- * Filter pills (Class ⌄, Section ⌄, Gender ⌄, Status ⌄), a "Filter" button
+ * Filter pills (Class ⌄, Section ⌄, Gender ⌄, Status ⌄), a "Clear" button (once something is filtered)
  * showing how many are active (click to clear them), and an optional
  * grid/list toggle. State lives with the caller (usually URL params).
  */
@@ -98,8 +98,11 @@ export function FilterBar({
   onClearAll,
   view,
   onViewChange,
+  leading,
   className,
 }: {
+  /** First in the row, e.g. the search field: it wraps together with the filters. */
+  leading?: ReactNode;
   filters: FilterDef[];
   onClearAll: () => void;
   view?: ViewMode;
@@ -108,7 +111,10 @@ export function FilterBar({
 }) {
   const active = filters.filter((f) => f.value).length;
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 sm:gap-3", className)}>
+    // The view toggle keeps the top-right corner; search and filters wrap beside it.
+    <div className={cn("flex items-start gap-2 sm:gap-3", className)}>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 sm:gap-3">
+      {leading}
       {filters.map((f) => {
         const selected = f.options.find((o) => o.value === f.value);
         return (
@@ -128,18 +134,14 @@ export function FilterBar({
           />
         );
       })}
-      <Button
-        variant="outline"
-        shape="pill"
-        size="md"
-        onClick={onClearAll}
-        disabled={active === 0}
-        aria-label={active ? `Clear ${active} filters` : "No filters applied"}
-        className="disabled:opacity-100"
-      >
-        {active ? <X aria-hidden /> : <Filter aria-hidden />}
-        {active ? `Clear (${active})` : "Filter"}
-      </Button>
+      {/* Only once something is filtered: a button that does nothing is noise. */}
+      {active > 0 && (
+        <Button variant="ghost" shape="pill" size="md" onClick={onClearAll} aria-label={`Clear ${active} filters`}>
+          <X aria-hidden />
+          Clear ({active})
+        </Button>
+      )}
+      </div>
       {view && onViewChange && (
         <SegmentedControl<ViewMode>
           options={[
@@ -153,7 +155,7 @@ export function FilterBar({
           size="md"
           variant="surface"
           ariaLabel="View"
-          className="ml-auto"
+          className="shrink-0"
         />
       )}
     </div>

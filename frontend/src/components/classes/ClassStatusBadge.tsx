@@ -9,7 +9,7 @@ const CFG: Record<ClassStatus, { label: string; cls: string }> = {
 export function ClassStatusBadge({ status }: { status: ClassStatus }) {
   const cfg = CFG[status] ?? CFG.inactive;
   return (
-    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${cfg.cls}`}>
+    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset ${cfg.cls}`}>
       {cfg.label}
     </span>
   );

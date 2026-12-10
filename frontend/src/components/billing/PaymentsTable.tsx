@@ -37,15 +37,15 @@ export function PaymentsTable({
 }) {
   const money = useMoney();
   const columns: PremiumDataTableColumn<Payment>[] = [
-    { key: "paymentId", header: "Payment ID", width: "w-[130px]", sortable: true, render: (p) => <span className="font-mono text-[12px] font-medium text-foreground">{p.paymentId}</span> },
-    { key: "invoiceNo", header: "Invoice No", width: "w-[120px]", render: (p) => <span className="font-mono text-[12px] text-muted-foreground">{p.invoiceNo}</span> },
-    { key: "studentName", header: "Student", width: "w-[160px]", sortable: true, render: (p) => <span className="text-[12.5px] font-medium text-foreground">{p.studentName}</span> },
-    { key: "receivedBy", header: "Received By", width: "w-[150px]", render: (p) => <span className="text-[12px] text-muted-foreground">{p.receivedBy || "—"}</span> },
-    { key: "amount", header: "Amount", width: "w-[100px]", sortable: true, render: (p) => <span className="text-[12.5px] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{money(p.amount)}</span> },
+    { key: "paymentId", header: "Payment ID", width: "w-[130px]", sortable: true, render: (p) => <span className="font-mono text-[0.75rem] font-medium text-foreground">{p.paymentId}</span> },
+    { key: "invoiceNo", header: "Invoice No", width: "w-[120px]", render: (p) => <span className="font-mono text-[0.75rem] text-muted-foreground">{p.invoiceNo}</span> },
+    { key: "studentName", header: "Student", width: "w-[160px]", sortable: true, render: (p) => <span className="text-[0.78125rem] font-medium text-foreground">{p.studentName}</span> },
+    { key: "receivedBy", header: "Received By", width: "w-[150px]", render: (p) => <span className="text-[0.75rem] text-muted-foreground">{p.receivedBy || "—"}</span> },
+    { key: "amount", header: "Amount", width: "w-[100px]", sortable: true, render: (p) => <span className="text-[0.78125rem] font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">{money(p.amount)}</span> },
     { key: "method", header: "Method", width: "w-[140px]", render: (p) => <PaymentMethodBadge method={p.method} /> },
-    { key: "transactionId", header: "Transaction ID", width: "w-[120px]", render: (p) => <span className="font-mono text-[11.5px] text-muted-foreground">{p.transactionId}</span> },
-    { key: "paymentDate", header: "Date", width: "w-[110px]", sortable: true, render: (p) => <span className="whitespace-nowrap text-[12px] text-muted-foreground">{p.paymentDate}</span> },
-    { key: "receivedBy", header: "Received By", width: "w-[130px]", render: (p) => <span className="text-[12px] text-muted-foreground">{p.receivedBy}</span> },
+    { key: "transactionId", header: "Transaction ID", width: "w-[120px]", render: (p) => <span className="font-mono text-[0.71875rem] text-muted-foreground">{p.transactionId}</span> },
+    { key: "paymentDate", header: "Date", width: "w-[110px]", sortable: true, render: (p) => <span className="whitespace-nowrap text-[0.75rem] text-muted-foreground">{p.paymentDate}</span> },
+    { key: "receivedBy", header: "Received By", width: "w-[130px]", render: (p) => <span className="text-[0.75rem] text-muted-foreground">{p.receivedBy}</span> },
     { key: "status", header: "Status", width: "w-[110px]", sortable: true, render: (p) => <BillingStatusBadge status={p.status} /> },
   ];
 

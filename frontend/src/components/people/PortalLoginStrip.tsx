@@ -35,11 +35,11 @@ export function PortalLoginStrip({ kind, id }: { kind: Kind; id: string }) {
   return (
     <PremiumCard className="flex flex-wrap items-center gap-3 px-4 py-3">
       {record.data.has_login ? (
-        <><UserCheck className="h-4 w-4 text-emerald-600" /><span className="text-[12.5px]">This {WHO[kind]} has a portal login.</span></>
+        <><UserCheck className="h-4 w-4 text-emerald-600" /><span className="text-[0.78125rem]">This {WHO[kind]} has a portal login.</span></>
       ) : (
         <>
           <KeyRound className="h-4 w-4 text-muted-foreground" />
-          <span className="flex-1 text-[12.5px] text-muted-foreground">No portal login yet. Create one so this {WHO[kind]} can sign in.</span>
+          <span className="flex-1 text-[0.78125rem] text-muted-foreground">No portal login yet. Create one so this {WHO[kind]} can sign in.</span>
           {canCreate && (
             <Button size="sm" className="h-8" onClick={() => { setEmail(record.data?.email ?? ""); setCreated(null); setOpen(true); }}>Create Login</Button>
           )}
@@ -54,7 +54,7 @@ export function PortalLoginStrip({ kind, id }: { kind: Kind; id: string }) {
             </DialogDescription>
           </DialogHeader>
           {created ? (
-            <div className="space-y-2 text-[13px]">
+            <div className="space-y-2 text-[0.8125rem]">
               <p>Email: <span className="font-medium">{created.email}</span></p>
               <p className="flex items-center gap-2">One-time password: <code className="rounded bg-muted px-2 py-0.5 font-mono">{created.temporary_password}</code>
                 <button type="button" title="Copy" onClick={() => navigator.clipboard.writeText(created.temporary_password).then(() => toast.success("Copied."))}><Copy className="h-3.5 w-3.5" /></button>
@@ -64,7 +64,7 @@ export function PortalLoginStrip({ kind, id }: { kind: Kind; id: string }) {
           ) : (
             <div className="space-y-3">
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email address"
-                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-[13px] focus:outline-none focus:ring-1 focus:ring-ring" />
+                className="h-9 w-full rounded-lg border border-input bg-background px-3 text-[0.8125rem] focus:outline-none focus:ring-1 focus:ring-ring" />
               <Button className="w-full" disabled={create.isPending || !email.trim()} onClick={() => create.mutate()}>
                 {create.isPending ? "Creating…" : "Create Login"}
               </Button>

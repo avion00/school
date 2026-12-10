@@ -38,19 +38,19 @@ function ChildCard({ child, academic, index }: {
         <ParentAvatar name={child.name} size="md" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-[14px] font-semibold text-foreground">{child.name}</p>
-            <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${STUDENT_STATUS_CFG[child.status as keyof typeof STUDENT_STATUS_CFG] ?? STUDENT_STATUS_CFG.inactive}`}>
+            <p className="text-[0.875rem] font-semibold text-foreground">{child.name}</p>
+            <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${STUDENT_STATUS_CFG[child.status as keyof typeof STUDENT_STATUS_CFG] ?? STUDENT_STATUS_CFG.inactive}`}>
               {child.status.charAt(0).toUpperCase() + child.status.slice(1)}
             </span>
           </div>
-          <p className="text-[12px] text-muted-foreground">
+          <p className="text-[0.75rem] text-muted-foreground">
             {child.className} · Section {child.section} · Roll #{child.roll}
           </p>
         </div>
       </div>
 
       {/* Details grid */}
-      <div className="mt-3 grid grid-cols-2 gap-2 text-[12px]">
+      <div className="mt-3 grid grid-cols-2 gap-2 text-[0.75rem]">
         <div>
           <span className="text-muted-foreground">Admission No</span>
           <p className="font-medium text-foreground">{child.admissionNo}</p>
@@ -73,34 +73,34 @@ function ChildCard({ child, academic, index }: {
       {academic && (
         <div className="mt-3 grid grid-cols-3 gap-2">
           <div className="rounded-lg bg-muted/50 p-2 text-center">
-            <p className="text-[13px] font-bold text-foreground">{academic.attendancePct === null ? "—" : `${academic.attendancePct}%`}</p>
-            <p className="text-[10px] text-muted-foreground">Attendance</p>
+            <p className="text-[0.8125rem] font-bold text-foreground">{academic.attendancePct === null ? "—" : `${academic.attendancePct}%`}</p>
+            <p className="text-[0.625rem] text-muted-foreground">Attendance</p>
           </div>
           <div className="rounded-lg bg-muted/50 p-2 text-center">
-            <p className="text-[13px] font-bold text-foreground">{academic.latestExamPct === null ? "—" : `${academic.latestExamPct}%`}</p>
-            <p className="text-[10px] text-muted-foreground">Last Exam</p>
+            <p className="text-[0.8125rem] font-bold text-foreground">{academic.latestExamPct === null ? "—" : `${academic.latestExamPct}%`}</p>
+            <p className="text-[0.625rem] text-muted-foreground">Last Exam</p>
           </div>
           <div className={`rounded-lg p-2 text-center ${(academic.dueFees ?? 0) > 0 ? "bg-rose-50 dark:bg-rose-950/30" : "bg-emerald-50 dark:bg-emerald-950/30"}`}>
-            <p className={`text-[13px] font-bold ${(academic.dueFees ?? 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
+            <p className={`text-[0.8125rem] font-bold ${(academic.dueFees ?? 0) > 0 ? "text-rose-600 dark:text-rose-400" : "text-emerald-600 dark:text-emerald-400"}`}>
               {academic.dueFees === null ? "—" : academic.dueFees > 0 ? formatRupees(academic.dueFees) : "Cleared"}
             </p>
-            <p className="text-[10px] text-muted-foreground">Due Fees</p>
+            <p className="text-[0.625rem] text-muted-foreground">Due Fees</p>
           </div>
         </div>
       )}
 
       {/* Action buttons */}
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <Button variant="outline" size="sm" className="h-7 gap-1 text-[11px]" onClick={() => navigate(`/students/${child.studentId}`)}>
+        <Button variant="outline" size="sm" className="h-7 gap-1 text-[0.6875rem]" onClick={() => navigate(`/students/${child.studentId}`)}>
           <Eye className="h-3 w-3" />View Student
         </Button>
-        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[0.6875rem]">
           <ClipboardList className="h-3 w-3" />Attendance
         </Button>
-        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[0.6875rem]">
           <BookOpen className="h-3 w-3" />Results
         </Button>
-        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[11px]">
+        <Button variant="ghost" size="sm" className="h-7 gap-1 text-[0.6875rem]">
           <Wallet className="h-3 w-3" />Fees
         </Button>
       </div>
@@ -123,7 +123,7 @@ export function ParentChildrenCard({
             <Eye className="h-5 w-5" />
           </div>
           <p className="text-sm font-medium">No linked children yet.</p>
-          <p className="mt-1 text-[12px]">Add children from the Edit Parent form.</p>
+          <p className="mt-1 text-[0.75rem]">Add children from the Edit Parent form.</p>
         </div>
       </DetailCard>
     );
@@ -134,7 +134,7 @@ export function ParentChildrenCard({
       icon={Users}
       title="Linked Children"
       action={
-        <Badge variant="outline" className="text-[11px]">{children.length} {children.length === 1 ? "child" : "children"}</Badge>
+        <Badge variant="outline" className="text-[0.6875rem]">{children.length} {children.length === 1 ? "child" : "children"}</Badge>
       }
     >
       <div className={`grid gap-4 ${children.length === 1 ? "" : "md:grid-cols-2"}`}>

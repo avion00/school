@@ -1,6 +1,7 @@
 /**
  * The platform level's own permissions and roles. Separate from the school
- * catalogue on purpose: no platform permission grants anything inside a school.
+ * catalogue on purpose. Only `platform.schools.manage` (Super Admin) reaches
+ * inside a school; everyone else goes through a support session.
  */
 export const PLATFORM_PERMISSIONS = [
   "platform.dashboard.view",
@@ -9,6 +10,8 @@ export const PLATFORM_PERMISSIONS = [
   "platform.schools.edit",
   "platform.schools.suspend",
   "platform.schools.delete",
+  /** Full control inside every school: its records, people and settings. */
+  "platform.schools.manage",
   "platform.plans.manage",
   "platform.templates.manage",
   "platform.support.access",
@@ -21,7 +24,7 @@ export const PLATFORM_PERMISSIONS = [
 
 export type PlatformPermission = (typeof PLATFORM_PERMISSIONS)[number];
 
-export const SENSITIVE_PLATFORM_PERMISSIONS: readonly PlatformPermission[] = ["platform.support.access", "platform.support.full", "platform.settings.edit"];
+export const SENSITIVE_PLATFORM_PERMISSIONS: readonly PlatformPermission[] = ["platform.support.access", "platform.support.full", "platform.settings.edit", "platform.schools.manage"];
 
 export type PlatformRoleId = "platform-super-admin" | "platform-support" | "platform-billing" | "platform-developer";
 

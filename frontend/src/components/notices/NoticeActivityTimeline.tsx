@@ -14,7 +14,7 @@ const ICON_MAP = {
 
 export function NoticeActivityTimeline({ activities }: { activities: ActivityRecord[] }) {
   if (activities.length === 0) {
-    return <p className="text-[12px] text-muted-foreground text-center py-6">No activity recorded.</p>;
+    return <p className="text-[0.75rem] text-muted-foreground text-center py-6">No activity recorded.</p>;
   }
 
   return (
@@ -34,8 +34,8 @@ export function NoticeActivityTimeline({ activities }: { activities: ActivityRec
               </div>
               {/* Content */}
               <div className="flex-1 pt-1">
-                <p className="text-[12px] font-medium text-foreground leading-snug">{act.action}</p>
-                <div className="flex items-center gap-2 mt-0.5 text-[11px] text-muted-foreground">
+                <p className="text-[0.75rem] font-medium text-foreground leading-snug">{act.action}</p>
+                <div className="flex items-center gap-2 mt-0.5 text-[0.6875rem] text-muted-foreground">
                   {[act.by && <span key="by" className="font-medium">{act.by}</span>,
                     act.at && <span key="at">{formatDateTime(act.at)}</span>]
                     .filter(Boolean).flatMap((el, i) => (i ? [<span key={`dot-${i}`}>·</span>, el] : [el]))}

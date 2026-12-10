@@ -131,6 +131,9 @@ export function validateMove(lesson: Lesson, target: CellRef, ctx: SchedulerCont
   if (target.day === lesson.day && target.slotId === lesson.slotId) return { verdict: "ok", reason: null };
   const others = (ids: string[]) => ids.filter((id) => id !== lesson.id).map((id) => idx.byId.get(id)).filter((l): l is Lesson => Boolean(l));
   if (others(lessonsAt.klass(idx, lesson.sectionId, target)).length) return { verdict: "warning", reason: "Swap with the lesson already here" };
+  for (const co of lesson.parallel ?? []) {
+    if (co.teacherId && others(lessonsAt.teacher(idx, co.teacherId, target)).length) return { verdict: "blocked", reason: `${names.teacherName(co.teacherId)} (parallel subject) is busy at this time` };
+  }
   if (lesson.teacherId) {
     const clash = others(lessonsAt.teacher(idx, lesson.teacherId, target))[0];
     if (clash) return { verdict: "blocked", reason: `${names.teacherName(lesson.teacherId)} already teaches ${names.sectionName(clash.sectionId)} at this time` };

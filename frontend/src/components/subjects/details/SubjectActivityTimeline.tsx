@@ -39,8 +39,8 @@ export function SubjectActivityTimeline({ activities }: { activities: SubjectAct
               </div>
               {/* content */}
               <div className={`pb-4 ${isLast ? "" : ""}`}>
-                <p className="text-[12.5px] text-foreground leading-snug">{act.message}</p>
-                <p className="mt-0.5 text-[10.5px] text-muted-foreground">
+                <p className="text-[0.78125rem] text-foreground leading-snug">{act.message}</p>
+                <p className="mt-0.5 text-[0.65625rem] text-muted-foreground">
                   {act.user} · {timeLabel(act.timestamp)}
                 </p>
               </div>
@@ -49,7 +49,7 @@ export function SubjectActivityTimeline({ activities }: { activities: SubjectAct
         })}
       </div>
       {activities.length === 0 && (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">No activity yet.</p>
+        <p className="py-8 text-center text-[0.8125rem] text-muted-foreground">No activity yet.</p>
       )}
     </DetailCard>
   );

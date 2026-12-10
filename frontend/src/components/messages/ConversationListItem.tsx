@@ -62,7 +62,7 @@ export function ConversationListItem({
 
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <p className={cn("truncate text-[13.5px]", conversation.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground")}>
+          <p className={cn("truncate text-[0.84375rem]", conversation.unreadCount > 0 ? "font-semibold text-foreground" : "font-medium text-foreground")}>
             {conversation.title}
           </p>
           {conversation.pinned && <Pin className="h-3 w-3 shrink-0 text-muted-foreground/60" />}
@@ -70,21 +70,21 @@ export function ConversationListItem({
           {PRIORITY_DOT[conversation.priority] && (
             <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", PRIORITY_DOT[conversation.priority])} />
           )}
-          <span className="ml-auto shrink-0 text-[10.5px] text-muted-foreground">{timeLabel(conversation.lastMessageAt)}</span>
+          <span className="ml-auto shrink-0 text-[0.65625rem] text-muted-foreground">{timeLabel(conversation.lastMessageAt)}</span>
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">
           {hasAttachmentPreview && <Paperclip className="h-3 w-3 shrink-0 text-muted-foreground/70" />}
-          <p className={cn("truncate text-[12px]", conversation.unreadCount > 0 ? "text-foreground/80" : "text-muted-foreground")}>
+          <p className={cn("truncate text-[0.75rem]", conversation.unreadCount > 0 ? "text-foreground/80" : "text-muted-foreground")}>
             {conversation.lastMessage || "No messages yet"}
           </p>
           {conversation.unreadCount > 0 && (
-            <span className="ml-auto flex h-4.5 min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+            <span className="ml-auto flex h-4.5 min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary px-1 text-[0.625rem] font-semibold text-primary-foreground">
               {conversation.unreadCount}
             </span>
           )}
         </div>
         {!isDirect && (
-          <span className="mt-1 inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+          <span className="mt-1 inline-flex items-center rounded-full bg-muted px-1.5 py-0.5 text-[0.625rem] font-medium text-muted-foreground">
             {conversation.type === "class_group" ? "Class group" : conversation.type === "staff_group" ? "Staff group" : conversation.type === "parent_teacher" ? "Parent-teacher" : "Group"}
           </span>
         )}

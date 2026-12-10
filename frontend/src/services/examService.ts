@@ -27,6 +27,9 @@ import { generateSeating, validateSeatSwap } from "@/lib/exams/seating";
 import { DEFAULT_SUBJECT_COLORS } from "@/lib/timetable/subjectColors";
 import { createExamSeed, defaultSetup, EXAM_SUBJECTS, generateContent, type ExamSeed } from "@/mocks/exams";
 import { buildRooms } from "@/mocks/timetable";
+import { unitsOf } from "@/lib/academics/syllabus";
+import { curriculumOf, sits, subjectById } from "@/services/academicsStore";
+import { chaptersOf } from "@/services/syllabusStore";
 import { assertCan, scopedSubject, sectionLimit, sessionCan, currentSubject } from "@/services/accessSession";
 import { getRosterFacts } from "@/services/attendanceService";
 import { birthDateOf } from "@/services/student/directory";
@@ -39,6 +42,7 @@ import { mockRequest, QUICK_DELAY, ServiceError } from "@/services/source";
 import { getStaffFacts } from "@/services/teacherService";
 import { getTimetableFacts } from "@/services/timetableService";
 import type {
+  Chapter,
   AccessLogItem,
   AdmitCard,
   ClassInfo,
@@ -93,6 +97,7 @@ import type {
 } from "@/types/exam";
 import { activeYears, currentYear } from "@/lib/settings/academicYear";
 import { formatDate, formatDateRange } from "@/lib/format";
+import { siblingKeyOf } from "@/services/parentsStore";
 
 /* ── Store ────────────────────────────────────────────────────────────── */
 
@@ -177,9 +182,13 @@ function reference(): ExamReference {
     const secs = staff.sections.filter((s) => s.classId === id);
     return { id, name: secs[0]?.className ?? id, grade: Number(id.slice(1)), sections: secs.map((s) => ({ id: s.id, short: s.short, students: roster.rosterOf(s.id).length })) };
   });
-  const subjects: SubjectRefLite[] = EXAM_SUBJECTS.map((id) => {
+  // The usual written subjects, then others the curriculum gives marks to or an exam already has.
+  const ids = new Set<string>([...EXAM_SUBJECTS, ...classIds.flatMap((c) => curriculumOf(c).filter((e) => e.theoryFM + e.practicalFM > 0).map((e) => e.subjectId)), ...db().setups.map((x) => x.subjectId)]);
+  const subjects: SubjectRefLite[] = [...ids].map((id) => {
     const s = staff.subjects.find((x) => x.id === id);
-    return { id, name: s?.name ?? id, short: SUBJECT_SHORT[id] ?? id, fullName: SUBJECT_FULL[id] ?? s?.name ?? id, colorIndex: DEFAULT_SUBJECT_COLORS[id] ?? 10 };
+    const master = subjectById(id);
+    const name = s?.name ?? master?.shortName ?? id;
+    return { id, name, short: SUBJECT_SHORT[id] ?? master?.shortName ?? id, fullName: SUBJECT_FULL[id] ?? master?.name ?? name, colorIndex: master?.colorIndex ?? DEFAULT_SUBJECT_COLORS[id] ?? 10 };
   });
   return {
     classes,
@@ -205,6 +214,22 @@ function requireExam(id: string): Exam {
 
 const setupsOf = (examId: string, classId?: string) => db().setups.filter((s) => s.examId === examId && (!classId || s.classId === classId));
 const papersOf = (examId: string) => db().papers.filter((p) => p.examId === examId);
+/** The subjects this exam is written in. */
+const examSubjects = (examId: string) => {
+  const ids = new Set(setupsOf(examId).filter((x) => x.included).map((x) => x.subjectId));
+  return reference().subjects.filter((s) => ids.has(s.id));
+};
+/** The subjects a student sits: optional choices decide between a group's subjects. */
+const setupsFor = (studentId: string, classId: string, setups: ExamSubjectSetup[]) => {
+  const ids = setups.filter((x) => x.included).map((x) => x.subjectId);
+  return setups.filter((x) => sits(studentId, classId, x.subjectId, ids));
+};
+/** Syllabus units of the class, else the general list for the subject. */
+function chaptersFor(classId: string, subjectId: string): Chapter[] {
+  const units = unitsOf(chaptersOf(classId, subjectId));
+  if (!units.length) return db().chapters.filter((c) => c.subjectId === subjectId);
+  return units.map((u) => ({ id: u.id, subjectId, grade: Number(classId.slice(1)), name: u.name, target: u.target }));
+}
 const isReady = (p: QuestionPaper) => p.status === "approved" || p.status === "submitted";
 /**
  * The exam session in progress. When Settings moves on to a newer academic year
@@ -277,7 +302,7 @@ function computeResults(examId: string): StudentResult[] {
     const scheme = schemeFor(sec.classId);
     const pass = { ...s.grading.pass, separate: exam.rules.separatePass, graceMarks: exam.rules.graceMarks || s.grading.pass.graceMarks };
     const own = roster.rosterOf(sec.id).map((st) =>
-      calculateStudentResult({ studentId: st.id, examId, sectionId: sec.id, attendance: roster.attendancePct(st.id) }, marksBy.get(st.id) ?? new Map(), setups, scheme, pass),
+      calculateStudentResult({ studentId: st.id, examId, sectionId: sec.id, attendance: roster.attendancePct(st.id) }, marksBy.get(st.id) ?? new Map(), setupsFor(st.id, sec.classId, setups), scheme, pass),
     );
     const ranks = rankStudents(own, s.grading.ranking);
     const hold = s.holdUnpaid[examId];
@@ -379,7 +404,7 @@ function testView(t: ExamSeed["classTests"][number]): ClassTestView {
     teacher: teacherRef(t.teacherId),
     sectionShort: staff.sections.find((x) => x.id === t.sectionId)?.short ?? t.sectionId,
     subjectName: subject?.name ?? t.subjectId,
-    colorIndex: DEFAULT_SUBJECT_COLORS[t.subjectId] ?? 10,
+    colorIndex: subjectById(t.subjectId)?.colorIndex ?? DEFAULT_SUBJECT_COLORS[t.subjectId] ?? 10,
   };
 }
 
@@ -552,9 +577,19 @@ function draftOf(examId: string | null): ExamDraft {
   };
 }
 
-/** Default setup rows for classes (from the class & subject setup). */
+/** Setup rows for new exams, pre-filled from the curriculum and editable per exam. */
 function defaultSetups(examId: string, classIds: string[]): ExamSubjectSetup[] {
-  return classIds.flatMap((c) => EXAM_SUBJECTS.map((subjectId) => defaultSetup(examId, c, Number(c.slice(1)), subjectId)));
+  const order = (id: string) => {
+    const i = (EXAM_SUBJECTS as readonly string[]).indexOf(id);
+    return i < 0 ? EXAM_SUBJECTS.length : i;
+  };
+  return classIds.flatMap((classId) => {
+    const entries = curriculumOf(classId).filter((e) => e.theoryFM + e.practicalFM > 0);
+    if (!entries.length) return EXAM_SUBJECTS.map((subjectId) => defaultSetup(examId, classId, Number(classId.slice(1)), subjectId));
+    return [...new Map(entries.map((e) => [e.subjectId, e])).values()]
+      .sort((a, b) => order(a.subjectId) - order(b.subjectId))
+      .map((e) => ({ examId, classId, subjectId: e.subjectId, theoryFM: e.theoryFM, practicalFM: e.practicalFM, passTheory: e.theoryPM, passPractical: e.practicalPM, duration: e.examDurationMinutes ?? (Number(classId.slice(1)) <= 3 ? 90 : 180), included: true }));
+  });
 }
 
 function saveDraft(draft: ExamDraft): ExamDraft {
@@ -747,7 +782,7 @@ function checkOf(p: QuestionPaper): PaperCheck | null {
     fullMarks: paperFullMarks(p, setup) ?? p.content.header.fullMarks,
     time: Number(p.classId.slice(1)) <= 3 ? "1.5 hrs" : "3 hrs",
     answerKey: p.answerKey,
-    chapters: s.chapters.filter((c) => c.subjectId === p.subjectId),
+    chapters: chaptersFor(p.classId, p.subjectId),
     pastQuestions: s.pastQuestions.filter((q) => q.subjectId === p.subjectId && q.grade === Number(p.classId.slice(1))),
   });
 }
@@ -829,7 +864,7 @@ function paperDetail(examId: string, paperId: string): PaperDetail {
     setter: teacherRef(p.setterId),
     setup: setupFor(p),
     check: checkOf(p),
-    chapters: s.chapters.filter((c) => c.subjectId === p.subjectId),
+    chapters: chaptersFor(p.classId, p.subjectId),
     security: { ...s.paperSecurity },
   };
 }
@@ -978,8 +1013,8 @@ function simulateSubmission(id: string) {
       c.resolved = true;
       c.replies.push({ id: nextId("rp"), author: teacherRef(p.setterId) ?? PRINCIPAL, text: `Updated in v${p.version + 1} ✓`, at: stampNow() });
     }
-    const chapter = db().chapters.find((c) => c.subjectId === p.subjectId)?.id ?? "";
-    for (const sec of content.sections) for (const q of sec.questions) if (!db().chapters.some((c) => c.id === q.chapterId)) q.chapterId = chapter;
+    const known = chaptersFor(p.classId, p.subjectId);
+    for (const sec of content.sections) for (const q of sec.questions) if (!known.some((c) => c.id === q.chapterId)) q.chapterId = known[0]?.id ?? "";
   }
   const version = Math.max(1, p.version + (p.status === "redo" ? 1 : p.version ? 0 : 1));
   p.versions.push({ version, content: structuredClone(content), at: stampNow(), note: p.status === "redo" ? "Resubmitted after redo" : "Submitted" });
@@ -1246,7 +1281,7 @@ function regenerateSeating(examId: string) {
   const slots: { date: string; roomId: string; subjectIds: string[] }[] = [];
   for (const date of openDays(exam)) {
     const writing = s.routine.filter((r) => r.examId === examId && r.date === date);
-    const pool = writing.flatMap((r) => (byClass.get(r.classId) ?? []).map((st) => ({ id: st.id, classId: r.classId, siblingKey: st.guardianPhone, specialNeeds: s.specialNeeds.includes(st.id) })));
+    const pool = writing.flatMap((r) => (byClass.get(r.classId) ?? []).map((st) => ({ id: st.id, classId: r.classId, siblingKey: siblingKeyOf(st.id), specialNeeds: s.specialNeeds.includes(st.id) })));
     const plan = generateSeating(pool, s.rooms, s.seatingRules, hashSeed(`${examId}-${date}-${s.seq}`));
     for (const x of plan.seats) seats.push({ examId, date, roomId: x.roomId, row: x.row, col: x.col, studentId: x.studentId, classId: x.classId });
     for (const roomId of new Set(plan.seats.map((x) => x.roomId))) {
@@ -1279,8 +1314,9 @@ function admitCards(examId: string, sectionId: string): AdmitCard[] {
   const exam = requireExam(examId);
   const sec = staffInput().sections.find((x) => x.id === sectionId);
   if (!sec) return [];
-  const papers = s.routine.filter((r) => r.examId === examId && r.classId === sec.classId).sort((a, b) => a.date.localeCompare(b.date)).map((r) => ({ date: r.date, subject: `${subjectLite(r.subjectId).name}${r.isPractical ? " (Practical)" : ""}`, start: r.start, end: r.end }));
-  const first = papers[0]?.date;
+  const routine = s.routine.filter((r) => r.examId === examId && r.classId === sec.classId).sort((a, b) => a.date.localeCompare(b.date));
+  const examIds = setupsOf(examId, sec.classId).filter((x) => x.included).map((x) => x.subjectId);
+  const first = routine[0]?.date;
   return getRosterFacts()
     .rosterOf(sectionId)
     .map((st) => {
@@ -1291,7 +1327,7 @@ function admitCards(examId: string, sectionId: string): AdmitCard[] {
         exam,
         room: room?.name ?? null,
         seat: seat ? `${String.fromCharCode(65 + seat.row)}${seat.col + 1}` : null,
-        papers,
+        papers: routine.filter((r) => sits(st.id, sec.classId, r.subjectId, examIds)).map((r) => ({ date: r.date, subject: `${subjectLite(r.subjectId).name}${r.isPractical ? " (Practical)" : ""}`, start: r.start, end: r.end })),
       };
     });
 }
@@ -1446,7 +1482,8 @@ function marksOverview(examId: string): MarksOverview {
   const exam = requireExam(examId);
   const staff = staffInput();
   const sections = myExamSections(staff.sections.filter((x) => exam.classIds.includes(x.classId))).sort((a, b) => b.grade - a.grade || a.section.localeCompare(b.section));
-  const subjects = reference().subjects.filter((sub) => sections.some((sec) => canSeeSheet(sec.id, sub.id)));
+  const taught = (classId: string, subjectId: string) => setupsOf(examId, classId).some((x) => x.subjectId === subjectId && x.included);
+  const subjects = examSubjects(examId).filter((sub) => sections.some((sec) => canSeeSheet(sec.id, sub.id)));
   const sheets = s.sheets.filter((x) => x.examId === examId && canSeeSheet(x.sectionId, x.subjectId));
   const flags = s.flags.filter((f) => s.marks.some((m) => m.examId === examId) && f.sectionId && sheets.some((x) => x.sectionId === f.sectionId && x.subjectId === f.subjectId) && !f.resolved);
   const cells: Record<string, MatrixStatus> = {};
@@ -1465,6 +1502,7 @@ function marksOverview(examId: string): MarksOverview {
     sections: sections.map((x) => ({ id: x.id, short: x.short })),
     subjects,
     cells,
+    notTaught: sections.flatMap((sec) => subjects.filter((sub) => !taught(sec.classId, sub.id)).map((sub) => sheetKey(sec.id, sub.id))),
     flags: flags.map((f) => {
       const st = f.studentId ? studentOf(f.studentId) : null;
       const m = marksBy(f.studentId, f.subjectId);
@@ -1489,11 +1527,14 @@ function marksSheetView(examId: string, sectionId: string, subjectId: string): M
   const sec = staffInput().sections.find((x) => x.id === sectionId);
   if (!sec) throw new ServiceError("Class not found.");
   assertSheet(sectionId, subjectId);
-  const setup = setupsOf(examId, sec.classId).find((x) => x.subjectId === subjectId) ?? defaultSetup(examId, sec.classId, sec.grade, subjectId);
+  const classSetups = setupsOf(examId, sec.classId);
+  const setup = classSetups.find((x) => x.subjectId === subjectId) ?? defaultSetups(examId, [sec.classId]).find((x) => x.subjectId === subjectId) ?? defaultSetup(examId, sec.classId, sec.grade, subjectId);
+  const examIds = classSetups.filter((x) => x.included).map((x) => x.subjectId);
   const sheet = s.sheets.find((x) => x.examId === examId && x.sectionId === sectionId && x.subjectId === subjectId) ?? { examId, sectionId, subjectId, status: "not-started" as const, teacherId: null, submittedAt: null, note: null };
   const flags = s.flags.filter((f) => f.sectionId === sectionId && f.subjectId === subjectId && !f.resolved);
   const rows: MarksSheetRow[] = getRosterFacts()
     .rosterOf(sectionId)
+    .filter((st) => sits(st.id, sec.classId, subjectId, examIds))
     .map((st) => {
       const m = s.marks.find((x) => x.examId === examId && x.studentId === st.id && x.subjectId === subjectId);
       const entry = { theory: m?.theory ?? null, practical: m?.practical ?? null, absent: m?.absent ?? false };
@@ -1641,7 +1682,8 @@ function simulateMarksEntry(examId: string) {
     for (const setup of setupsOf(examId, sec.classId).filter((x) => x.included)) {
       const status = statuses[Math.floor(rand() * statuses.length)];
       s.sheets.push({ examId, sectionId: sec.id, subjectId: setup.subjectId, status, teacherId: staff.assignments.find((a) => a.sectionId === sec.id && a.subjectId === setup.subjectId)?.teacherId ?? null, submittedAt: status === "in-progress" ? null : stampNow(), note: null });
-      for (const st of roster.rosterOf(sec.id)) {
+      const examIds = setupsOf(examId, sec.classId).filter((x) => x.included).map((x) => x.subjectId);
+      for (const st of roster.rosterOf(sec.id).filter((x) => sits(x.id, sec.classId, setup.subjectId, examIds))) {
         const prev = previous.get(`${st.id}|${setup.subjectId}`) ?? 65;
         const pct = Math.min(99, Math.max(15, prev + (rand() - 0.45) * 16)) / 100;
         const absent = rand() < 0.004;
@@ -1781,7 +1823,7 @@ function resultsView(examId: string, sectionId?: string): ResultsView {
   // Against the exam before this one, else last session's finals.
   const before = prevStats ? prevStats.passRate : lastSessionPassRate(all);
   const letter = s.grading.schemes.find((x) => x.type === "letter-gpa");
-  const subjects = reference().subjects;
+  const subjects = examSubjects(examId);
   const sheets = s.sheets.filter((x) => x.examId === examId);
   return {
     exam,
@@ -2058,7 +2100,7 @@ export function getExamFacts() {
       const s = db();
       const last = s.exams.filter((e) => e.resultsPublishedAt && e.status !== "archived").sort((a, b) => (b.resultsPublishedAt ?? "").localeCompare(a.resultsPublishedAt ?? ""))[0];
       if (!last) return null;
-      const mine = staffInput().assignments.filter((a) => a.teacherId === teacherId && (EXAM_SUBJECTS as readonly string[]).includes(a.subjectId));
+      const mine = staffInput().assignments.filter((a) => a.teacherId === teacherId && reference().subjects.some((x) => x.id === a.subjectId));
       const subs = resultsFor(last.id).flatMap((r) => r.subjects.filter((x) => mine.some((a) => a.sectionId === r.sectionId && a.subjectId === x.subjectId)));
       return subs.length ? round1((subs.filter((x) => x.passed).length / subs.length) * 100) : null;
     },
@@ -2071,7 +2113,7 @@ export type ExamFacts = ReturnType<typeof getExamFacts>;
 export function getExamReportFacts() {
   const s = db();
   const staff = staffInput();
-  const subjects = reference().subjects;
+  const subjects = reference().subjects.filter((x) => db().setups.some((y) => y.subjectId === x.id));
   /** Terminal exams of this session, oldest first. */
   const exams = () =>
     s.exams
@@ -2102,6 +2144,14 @@ export function getExamReportFacts() {
 }
 
 export type ExamReportFacts = ReturnType<typeof getExamReportFacts>;
+
+/** The exams that include a class and subject, and whether their setup is fixed (Academics impact preview). */
+export function examUsesOf(classId: string, subjectId: string): { name: string; locked: boolean }[] {
+  const s = db();
+  return s.exams
+    .filter((e) => e.status !== "archived" && e.classIds.includes(classId) && s.setups.some((x) => x.examId === e.id && x.classId === classId && x.subjectId === subjectId && x.included))
+    .map((e) => ({ name: e.name, locked: !!e.resultsPublishedAt || !!e.marksLockedAt || s.sheets.some((x) => x.examId === e.id && x.sectionId.startsWith(`${classId}-`) && x.subjectId === subjectId) }));
+}
 
 /** Read-only exam facts the mock AI turns into insights. Not for UI use. */
 export function getExamAiFacts() {

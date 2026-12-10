@@ -3,6 +3,8 @@
  * stale-chunk detection, and the label <-> API value maps list filters rely on.
  */
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
+import { createElement, Suspense } from "react";
+import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { INVOICE_ORDERING, INVOICE_STATUS_VALUE, METHOD_LABEL, METHOD_VALUE, STUDENT_FEE_ORDERING } from "@/api/billing";
@@ -10,7 +12,7 @@ import { fetchPage, ordering } from "@/api/paged";
 import { STUDENT_ORDERING } from "@/api/students";
 import { isChunkLoadError } from "@/components/ErrorBoundary";
 import { api } from "@/lib/api";
-import { lazyModule, lazyNamed } from "@/lib/lazyRoute";
+import { lazyModule, lazyNamed, type Preloadable } from "@/lib/lazyRoute";
 
 afterEach(() => {
   api.defaults.adapter = undefined;
@@ -58,27 +60,22 @@ describe("label <-> API value maps", () => {
 });
 
 describe("lazy page chunks", () => {
-  it("loads a module once however many of its pages render", async () => {
+  it("loads a module once however many of its pages are asked for", async () => {
     const load = vi.fn(async () => ({ A: () => null, B: () => null }));
     const mod = lazyModule(load);
-    // React.lazy components start loading when first rendered; force it here.
-    const init = (c: unknown) => (c as { _init: (p: unknown) => unknown; _payload: unknown });
-    for (const c of [mod.A, mod.B, mod.A]) {
-      try { init(c)._init(init(c)._payload); } catch (pending) { await pending; }
-    }
+    const preload = (c: unknown) => (c as Preloadable).preload();
+    await Promise.all([mod.A, mod.B, mod.A].map(preload));
     expect(load).toHaveBeenCalledTimes(1);
-    expect(mod.A).toBe(mod.A); // the same lazy component every time (stable identity)
+    expect(mod.A).toBe(mod.A); // the same component every time (stable identity)
   });
 
-  it("resolves a named export", async () => {
-    const Page = () => null;
-    const lazyPage = lazyNamed(async () => ({ Page }), "Page") as unknown as { _init: (p: unknown) => unknown; _payload: unknown };
-    let result: unknown;
-    try { result = lazyPage._init(lazyPage._payload); } catch (pending) {
-      await pending;
-      result = lazyPage._init(lazyPage._payload);
-    }
-    expect(result).toBe(Page);
+  it("renders a preloaded named export at once, with no loading state", async () => {
+    const Page = () => createElement("p", null, "ready");
+    const LazyPage = lazyNamed(async () => ({ Page }), "Page");
+    await LazyPage.preload();
+    const html = renderToString(createElement(Suspense, { fallback: "loading" }, createElement(LazyPage)));
+    expect(html).toContain("<p>ready</p>");
+    expect(html).not.toContain("loading");
   });
 });
 

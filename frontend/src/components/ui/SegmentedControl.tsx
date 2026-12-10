@@ -1,11 +1,11 @@
 import { useId, useRef, type KeyboardEvent } from "react";
 import * as TabsPrimitive from "@radix-ui/react-tabs";
-import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 
+import { SlidingHighlight } from "@/components/ui/SlidingHighlight";
 import type { ChipTone } from "@/components/ui/StatusChip";
+import { useInstantPick } from "@/hooks/useInstantPick";
 import { formatCount } from "@/lib/format";
-import { indicatorSpring } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 export interface SegmentOption<T extends string> {
@@ -91,7 +91,7 @@ export interface SegmentedControlProps<T extends string> {
 /**
  * Pill segmented control: Week / Month / Year, status tabs with counts,
  * Male / Female / Other, Promote / Retain / Leave, grid / list toggles.
- * The active fill slides between items (shared layoutId); arrow keys move
+ * The active fill glides between items (SlidingHighlight); arrow keys move
  * between options in both semantics.
  */
 export function SegmentedControl<T extends string>({
@@ -107,7 +107,11 @@ export function SegmentedControl<T extends string>({
   disabled,
   className,
 }: SegmentedControlProps<T>) {
-  const layoutId = useId();
+  const group = useId();
+  // Tabs: the fill leaves for the clicked option at once and the view follows.
+  // A radio choice is a form value, so it changes straight away.
+  const [shown, pick] = useInstantPick(value);
+  const choose = (next: T) => (semantics === "radio" ? onChange(next) : pick(next, () => onChange(next)));
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const s = SIZE[size];
   const pills = variant === "pills";
@@ -115,6 +119,7 @@ export function SegmentedControl<T extends string>({
   const trackClass = cn(
     "items-center",
     stretch ? "flex w-full" : "inline-flex",
+    "isolate",
     pills ? cn("flex-wrap", s.gap) : cn("rounded-pill", s.track, variant === "muted" ? "bg-surface-muted" : "bg-surface shadow-card"),
     disabled && "pointer-events-none opacity-60",
     className,
@@ -124,16 +129,17 @@ export function SegmentedControl<T extends string>({
     const tone = opt.tone ?? "brand";
     return cn(
       "relative flex items-center justify-center whitespace-nowrap rounded-pill font-medium",
-      "transition-[color,background-color,border-color,transform] duration-fast ease-out active:scale-[0.97]",
+      "transition-[color,background-color,border-color,transform] duration-slow ease-out active:scale-[0.97]",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
       "disabled:pointer-events-none disabled:opacity-50",
       s.item,
-      stretch && "flex-1",
+      stretch && "min-w-0 flex-1",
       iconOnly && "aspect-square px-0",
-      pills
-        ? cn("border", active ? ACTIVE[tone] : "border-border bg-surface text-fg hover:bg-surface-muted")
-        : active
-          ? ACTIVE_TEXT[tone]
+      pills && "border",
+      active
+        ? cn(ACTIVE_TEXT[tone], pills && "border-transparent")
+        : pills
+          ? "border-border bg-surface text-fg hover:bg-surface-muted"
           : "text-fg hover:text-primary",
     );
   };
@@ -143,13 +149,8 @@ export function SegmentedControl<T extends string>({
     const tone = opt.tone ?? "brand";
     return (
       <>
-        {!pills && active && (
-          <motion.span
-            layoutId={layoutId}
-            aria-hidden
-            className={cn("absolute inset-0 rounded-pill shadow-sm", ACTIVE[tone].split(" ")[0])}
-            transition={indicatorSpring}
-          />
+        {active && (
+          <SlidingHighlight group={group} className={cn("-z-10 rounded-pill shadow-sm", pills ? cn("-inset-px border", ACTIVE[tone]) : ACTIVE[tone].split(" ")[0])} />
         )}
         {Icon && <Icon className={cn("relative", s.icon, !iconOnly && "hidden sm:block")} aria-hidden />}
         <span className={cn("relative", iconOnly && "sr-only")}>
@@ -168,13 +169,13 @@ export function SegmentedControl<T extends string>({
       e.preventDefault();
       const current = enabled.findIndex((o) => o.value === options[index].value);
       const next = enabled[(current + step + enabled.length) % enabled.length];
-      onChange(next.value);
+      choose(next.value);
       refs.current[options.indexOf(next)]?.focus();
     };
     return (
       <div role="radiogroup" aria-label={ariaLabel} className={trackClass}>
         {options.map((opt, i) => {
-          const active = opt.value === value;
+          const active = opt.value === shown;
           return (
             <button
               key={opt.value}
@@ -185,9 +186,9 @@ export function SegmentedControl<T extends string>({
               role="radio"
               aria-checked={active}
               aria-label={opt.srLabel ?? (iconOnly ? opt.label : undefined)}
-              tabIndex={active || (value === null && i === options.indexOf(enabled[0])) ? 0 : -1}
+              tabIndex={active || (shown === null && i === options.indexOf(enabled[0])) ? 0 : -1}
               disabled={opt.disabled || disabled}
-              onClick={() => onChange(opt.value)}
+              onClick={() => choose(opt.value)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={itemClass(opt, active)}
             >
@@ -200,10 +201,10 @@ export function SegmentedControl<T extends string>({
   }
 
   return (
-    <TabsPrimitive.Root value={value ?? ""} onValueChange={(v) => onChange(v as T)} activationMode="automatic">
+    <TabsPrimitive.Root value={shown ?? ""} onValueChange={(v) => choose(v as T)} activationMode="automatic">
       <TabsPrimitive.List aria-label={ariaLabel} className={trackClass}>
         {options.map((opt) => {
-          const active = opt.value === value;
+          const active = opt.value === shown;
           return (
             <TabsPrimitive.Trigger
               key={opt.value}

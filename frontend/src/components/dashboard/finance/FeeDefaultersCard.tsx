@@ -36,9 +36,7 @@ export function FeeDefaultersCard() {
                 className="py-1.5"
                 leading={<PersonAvatar name={d.name} size="md" />}
                 title={d.name}
-                subtitle={<span className="md:hidden">{d.className}</span>}
-                meta={d.className}
-                metaClassName="w-14 flex-none"
+                subtitle={d.className}
                 trailing={
                   <>
                     <span className="text-right text-sm font-semibold tabular text-danger">{formatMoney(d.amountDue)}</span>

@@ -5,14 +5,11 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronRight,
-  ClipboardList,
   Network,
   Send,
   TriangleAlert,
-  UserPlus,
   Users,
   UsersRound,
-  Zap,
   type LucideIcon,
 } from "lucide-react";
 import { Link } from "react-router-dom";
@@ -24,7 +21,6 @@ import { AIInsightCard } from "@/components/ai/AIInsightCard";
 import { AI_ICON } from "@/components/ai/aiIcons";
 import { PillBarChart } from "@/components/charts/ColumnChart";
 import { RingChart } from "@/components/charts/RingChart";
-import { Sparkline } from "@/components/charts/Sparkline";
 import { LiveBadge, PresenceStatus } from "@/components/live/Live";
 import { AsyncContent } from "@/components/ui/AsyncContent";
 import { AvatarGroup } from "@/components/ui/avatar-group";
@@ -32,7 +28,6 @@ import { PersonAvatar } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { ListItem, ListSkeleton } from "@/components/ui/ListItem";
-import { ModuleActionCard } from "@/components/ui/ModuleActionCard";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { ChartSkeleton, Skeleton } from "@/components/ui/skeleton";
 import { StaggerItem } from "@/components/ui/Stagger";
@@ -72,24 +67,28 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
           <StaggerItem>
             <KpiCard
               label="Present Today"
-              icon={CalendarCheck}
-              value={`${o.present.count} / ${o.present.total}`}
-              headerAside={<LiveBadge />}
-              aside={<RingChart value={o.present.pct} showValue size="lg" tone="success" thickness={7} className="h-20 w-20 text-lg" label={`${o.present.pct}% of staff present`} />}
-              footer={<Sparkline data={o.present.trend} area label="Present teachers, last school days" className="h-9 w-32" />}
+              value={o.present.count}
+              format={formatCount}
+              unit={`/ ${formatCount(o.present.total)}`}
+              aside={<RingChart value={o.present.pct} label={`${o.present.pct}% of staff present`} className="h-14 w-14" />}
+              footer={<LiveBadge label={`${o.present.pct}% checked in`} />}
+              arrow={{ label: "Open staff attendance", to: "/teachers/attendance" }}
             />
           </StaggerItem>
           <StaggerItem>
             <KpiCard
               label="On Leave"
-              icon={CalendarClock}
-              iconStyle="tile"
-              iconTone="warning"
               value={o.onLeave.count}
-              aside={
+              format={formatCount}
+              footer={
                 o.onLeave.people.length ? (
-                  <AvatarGroup items={o.onLeave.people.map((p) => ({ id: p.id, name: p.name, imageUrl: p.photoUrl ?? undefined }))} size="lg" maxVisible={3} />
-                ) : undefined
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-body text-fg-muted">Away today</span>
+                    <AvatarGroup items={o.onLeave.people.map((p) => ({ id: p.id, name: p.name, imageUrl: p.photoUrl ?? undefined }))} size="xs" maxVisible={3} />
+                  </div>
+                ) : (
+                  <span className="text-body text-fg-muted">Everyone is in today</span>
+                )
               }
               arrow={{ label: "Open leave and substitution", to: "/teachers/leave" }}
             />
@@ -97,8 +96,6 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
           <StaggerItem>
             <KpiCard
               label="Avg. Workload"
-              icon={BarChart3}
-              iconStyle="tile"
               value={o.avgWorkload.value}
               valueCaption="periods/week"
               sparkline={o.avgWorkload.trend}
@@ -284,27 +281,6 @@ export function PendingActionsCard({ query }: { query: OverviewQuery }) {
           </ul>
         )}
       </AsyncContent>
-    </Card>
-  );
-}
-
-const QUICK: { to: string; icon: LucideIcon; title: string }[] = [
-  { to: "/teachers/list", icon: Users, title: "All Teachers" },
-  { to: "/teachers/new", icon: UserPlus, title: "Add Teacher" },
-  { to: "/teachers/assignments", icon: ClipboardList, title: "Assign Classes" },
-  { to: "/teachers/attendance", icon: CalendarCheck, title: "Mark Attendance" },
-  { to: "/teachers/leave", icon: Send, title: "Leave Requests" },
-  { to: "/teachers/performance", icon: BarChart3, title: "Performance Reports" },
-];
-
-export function QuickActionsCard() {
-  return (
-    <Card title="Quick Actions" icon={Zap}>
-      <nav aria-label="Teacher quick actions" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6">
-        {QUICK.map((q) => (
-          <ModuleActionCard key={q.to} layout="tile" {...q} />
-        ))}
-      </nav>
     </Card>
   );
 }

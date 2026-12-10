@@ -34,14 +34,14 @@ export function ParentHomePage() {
                 <div className="flex items-center gap-3">
                   <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary/10 text-primary"><GraduationCap className="h-5 w-5" /></span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[15px] font-semibold">{k.full_name}</p>
-                    <p className="text-[12px] text-muted-foreground">{[k.class_level_name, k.section_name].filter(Boolean).join(" – ")} · {k.admission_number}</p>
+                    <p className="truncate text-[0.9375rem] font-semibold">{k.full_name}</p>
+                    <p className="text-[0.75rem] text-muted-foreground">{[k.class_level_name, k.section_name].filter(Boolean).join(" – ")} · {k.admission_number}</p>
                   </div>
                 </div>
                 <div className="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div><p className="text-lg font-bold">{k.attendance_pct == null ? "—" : `${k.attendance_pct}%`}</p><p className="text-[11px] text-muted-foreground">Attendance</p></div>
-                  <div><p className="text-lg font-bold">{k.latest_result_pct == null ? "—" : `${k.latest_result_pct}%`}</p><p className="text-[11px] text-muted-foreground">Latest result</p></div>
-                  <div><p className={k.outstanding_fees > 0 ? "text-lg font-bold text-rose-600" : "text-lg font-bold"}>{money(k.outstanding_fees)}</p><p className="text-[11px] text-muted-foreground">Fees due</p></div>
+                  <div><p className="text-lg font-bold">{k.attendance_pct == null ? "—" : `${k.attendance_pct}%`}</p><p className="text-[0.6875rem] text-muted-foreground">Attendance</p></div>
+                  <div><p className="text-lg font-bold">{k.latest_result_pct == null ? "—" : `${k.latest_result_pct}%`}</p><p className="text-[0.6875rem] text-muted-foreground">Latest result</p></div>
+                  <div><p className={k.outstanding_fees > 0 ? "text-lg font-bold text-rose-600" : "text-lg font-bold"}>{money(k.outstanding_fees)}</p><p className="text-[0.6875rem] text-muted-foreground">Fees due</p></div>
                 </div>
                 <Button size="sm" className="mt-4 w-full" onClick={() => navigate(`/parent/children/${k.id}`)}>Open</Button>
               </PremiumCard>

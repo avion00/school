@@ -47,12 +47,12 @@ export function FormSection({
         <div className="min-w-0 flex-1">
           <p className="font-display text-sm font-semibold leading-tight tracking-tight text-foreground">{title}</p>
           {subtitle && (
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{subtitle}</p>
+            <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">{subtitle}</p>
           )}
         </div>
 
         {errorCount > 0 && (
-          <span className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-[11px] font-bold text-destructive-foreground">
+          <span className="shrink-0 rounded-full bg-destructive px-2 py-0.5 text-[0.6875rem] font-bold text-destructive-foreground">
             {errorCount} error{errorCount > 1 ? "s" : ""}
           </span>
         )}

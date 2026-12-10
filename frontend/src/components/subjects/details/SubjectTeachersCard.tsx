@@ -11,10 +11,10 @@ export function SubjectTeachersCard({ teachers }: { teachers: SubjectTeacher[] }
     <DetailCard
       icon={Users}
       title="Assigned Teachers"
-      action={<span className="text-[11px] text-muted-foreground">{teachers.length} teachers</span>}
+      action={<span className="text-[0.6875rem] text-muted-foreground">{teachers.length} teachers</span>}
     >
       <div className="overflow-x-auto">
-        <table className="w-full text-[12.5px]">
+        <table className="w-full text-[0.78125rem]">
           <thead>
             <tr className="border-b border-border/60">
               {["Teacher","Employee ID","Department","Assigned Classes","Weekly Load","Contact"].map((h) => (
@@ -27,7 +27,7 @@ export function SubjectTeachersCard({ teachers }: { teachers: SubjectTeacher[] }
               <tr key={t.id} className="hover:bg-muted/30 transition-colors">
                 <td className="py-3 pr-4">
                   <div className="flex items-center gap-2.5">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[11px] font-bold text-secondary-foreground">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[0.6875rem] font-bold text-secondary-foreground">
                       {initials(t.name)}
                     </div>
                     <span className="font-medium text-foreground whitespace-nowrap">{t.name}</span>
@@ -53,7 +53,7 @@ export function SubjectTeachersCard({ teachers }: { teachers: SubjectTeacher[] }
         </table>
       </div>
       {teachers.length === 0 && (
-        <p className="py-8 text-center text-[13px] text-muted-foreground">No teachers assigned.</p>
+        <p className="py-8 text-center text-[0.8125rem] text-muted-foreground">No teachers assigned.</p>
       )}
     </DetailCard>
   );

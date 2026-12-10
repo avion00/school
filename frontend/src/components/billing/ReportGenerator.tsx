@@ -67,7 +67,7 @@ interface ReportResult {
   chart?: { name: string; value: number }[];
 }
 
-const dateInputClass = "h-9 rounded-lg border border-input bg-background px-2.5 text-[12px] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
+const dateInputClass = "h-9 rounded-lg border border-input bg-background px-2.5 text-[0.75rem] text-foreground focus:outline-none focus:ring-1 focus:ring-ring";
 
 function inRange(dateStr: string, from: string, to: string) {
   if (from && dateStr < from) return false;
@@ -286,9 +286,9 @@ export function ReportGenerator() {
               placeholder="No payroll runs" options={(runs.data ?? []).map((r) => ({ value: r.id, label: `${monthLabel(r.month)} · ${r.status}` }))} />
           )}
         </div>
-        <p className="text-[11.5px] text-muted-foreground">{activeType.description}</p>
+        <p className="text-[0.71875rem] text-muted-foreground">{activeType.description}</p>
         <div className="flex justify-end">
-          <Button size="sm" className="h-8 text-[12px]" disabled={loading} onClick={() => setGenerated(reportType)}>
+          <Button size="sm" className="h-8 text-[0.75rem]" disabled={loading} onClick={() => setGenerated(reportType)}>
             {loading ? "Loading data…" : "Generate Report"}
           </Button>
         </div>
@@ -313,10 +313,10 @@ export function ReportGenerator() {
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={chartData} margin={{ left: -12, right: 4, top: 4 }}>
                     <CartesianGrid vertical={false} stroke="hsl(var(--border))" strokeDasharray="3 3" />
-                    <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" />
-                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11 }} stroke="hsl(var(--muted-foreground))" width={56} tickFormatter={money.short} />
+                    <XAxis dataKey="name" tickLine={false} axisLine={false} tick={{ fontSize: "0.6875rem" }} stroke="hsl(var(--muted-foreground))" />
+                    <YAxis tickLine={false} axisLine={false} tick={{ fontSize: "0.6875rem" }} stroke="hsl(var(--muted-foreground))" width={56} tickFormatter={money.short} />
                     <RTooltip cursor={{ fill: "hsl(var(--muted))" }} formatter={(v: number) => money(v)} />
-                    <Bar dataKey="value" fill="#2a78d6" radius={[4, 4, 0, 0]} maxBarSize={26} />
+                    <Bar animationDuration={700} dataKey="value" fill="#2a78d6" radius={[4, 4, 0, 0]} maxBarSize={26} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -325,19 +325,19 @@ export function ReportGenerator() {
 
           <PremiumCard>
             <div className="flex items-center justify-between border-b border-border/50 p-3">
-              <p className="text-[12.5px] font-semibold text-foreground">{activeType.label}</p>
+              <p className="text-[0.78125rem] font-semibold text-foreground">{activeType.label}</p>
               <div className="flex gap-2 print:hidden">
-                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11.5px]" disabled={result.rows.length === 0}
+                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.71875rem]" disabled={result.rows.length === 0}
                   onClick={() => exportResult(`${activeType.id}-${todayIso()}`, result)}>
                   <Download className="h-3.5 w-3.5" /> Export CSV
                 </Button>
-                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11.5px]" onClick={() => window.print()}>
+                <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.71875rem]" onClick={() => window.print()}>
                   <Printer className="h-3.5 w-3.5" /> Print
                 </Button>
               </div>
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full text-[12px]">
+              <table className="w-full text-[0.75rem]">
                 <thead className="bg-muted/40">
                   <tr>
                     {result.columns.map((c) => <th key={c.key} className="px-4 py-2 text-left font-medium text-muted-foreground">{c.label}</th>)}

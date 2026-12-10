@@ -96,6 +96,8 @@ import type {
 } from "@/types/attendance";
 import type { ReportScheduleEntry } from "@/types/reports";
 import { smsSignature } from "@/services/branding";
+import { academicsVersion, operationalSections, shortOf } from "@/services/academicsStore";
+import { primaryGuardianFact } from "@/services/parentsStore";
 
 /* ── Store ────────────────────────────────────────────────────────────── */
 
@@ -125,12 +127,26 @@ interface Store {
   /** Bumped on every change; memoised aggregates key on it. */
   version: number;
   seq: number;
+  /** The academic master version the sections follow. */
+  academics: number;
 }
 
 let store: Store | null = null;
 
+/** Sections follow the academic master; a new section starts with an empty register. */
+function followAcademics(s: Store) {
+  const version = academicsVersion();
+  if (s.academics === version) return;
+  s.academics = version;
+  s.sections = operationalSections().map((x) => ({ classId: x.classId, sectionId: x.id, className: x.cls.name, section: x.name, label: shortOf(x), grade: x.cls.level, shift: x.shift }));
+  s.sectionById = new Map(s.sections.map((x) => [x.sectionId, x]));
+  for (const x of s.sections) s.rosters[x.sectionId] ??= [];
+  s.version++;
+}
+
 function db(): Store {
   if (store) {
+    followAcademics(store);
     if (commSeen !== commDb().version) syncFromComm(store);
     return store;
   }
@@ -158,7 +174,9 @@ function db(): Store {
     plans: new Set(),
     version: 1,
     seq: 1,
+    academics: -1,
   };
+  followAcademics(store);
   syncFromComm(store);
   return store;
 }
@@ -333,7 +351,7 @@ function ensureToday() {
       ...notifyParents(
         changed.slice(0, 6).flatMap((r) => {
           const st = s.students.get(r.studentId);
-          return st ? [{ student: ref(st), classLabel: s.sectionById.get(st.sectionId)?.label ?? "", parentPhone: st.guardianPhone }] : [];
+          return st ? [{ student: ref(st), classLabel: s.sectionById.get(st.sectionId)?.label ?? "", parentPhone: parentPhoneOf(st) }] : [];
         }),
         s.rules.notifications.channels,
         schoolNow(),
@@ -392,7 +410,8 @@ const sum = (list: StatusCounts[]): StatusCounts =>
 function stateOf(date: string, sectionId: string, counts: StatusCounts): RegisterState {
   const stored = db().states.get(`${date}|${sectionId}`);
   if (stored) return stored;
-  if (date < todayIso()) return "completed";
+  // Nothing to mark in a section without students yet.
+  if (date < todayIso() || !counts.enrolled) return "completed";
   return counts.unmarked === counts.enrolled ? "not-marked" : "in-progress";
 }
 
@@ -1142,6 +1161,33 @@ export function getAttendanceFacts() {
 export type AttendanceFacts = ReturnType<typeof getAttendanceFacts>;
 
 /** Read-only roster facts for other modules (Exams): sections, students, holidays, attendance %. */
+/**
+ * Moves students between sections. Their attendance history stays with them;
+ * today's record follows to the new register.
+ */
+export function moveRosterStudents(moves: { studentId: string; sectionId: string; roll: number }[]) {
+  const s = db();
+  for (const m of moves) {
+    const student = s.students.get(m.studentId);
+    if (!student) continue;
+    if (student.sectionId !== m.sectionId) {
+      s.rosters[student.sectionId] = (s.rosters[student.sectionId] ?? []).filter((x) => x.id !== m.studentId);
+      (s.rosters[m.sectionId] ??= []).push(student);
+      const today = s.days.get(s.today)?.get(m.studentId);
+      if (today) today.sectionId = m.sectionId;
+      student.sectionId = m.sectionId;
+    }
+    student.roll = m.roll;
+  }
+  for (const id of Object.keys(s.rosters)) s.rosters[id].sort((a, b) => a.roll - b.roll);
+  s.version++;
+}
+
+/** Absence alerts go to the student's main contact (parents store); the admission number if none is on record. */
+function parentPhoneOf(st: { id: string; guardianPhone: string }): string {
+  return primaryGuardianFact(st.id)?.phone || st.guardianPhone;
+}
+
 export function getRosterFacts() {
   const s = db();
   return {
@@ -1466,7 +1512,7 @@ export const attendanceService = scopedService({
       const created = notifyParents(
         studentIds.flatMap((id) => {
           const st = s.students.get(id);
-          return st ? [{ student: ref(st), classLabel: s.sectionById.get(st.sectionId)?.label ?? "", parentPhone: st.guardianPhone }] : [];
+          return st ? [{ student: ref(st), classLabel: s.sectionById.get(st.sectionId)?.label ?? "", parentPhone: parentPhoneOf(st) }] : [];
         }),
         s.rules.notifications.channels,
         new Date(),

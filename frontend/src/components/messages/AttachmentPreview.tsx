@@ -62,8 +62,8 @@ export function AttachmentPreview({
         <Icon className="h-4 w-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[12.5px] font-medium text-foreground">{attachment.name}</p>
-        <p className="text-[11px] text-muted-foreground">{attachment.size}</p>
+        <p className="truncate text-[0.78125rem] font-medium text-foreground">{attachment.name}</p>
+        <p className="text-[0.6875rem] text-muted-foreground">{attachment.size}</p>
       </div>
       {onRemove && (
         <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={onRemove} aria-label="Remove attachment">
@@ -85,10 +85,10 @@ export function AttachmentPreview({
       {attachment.kind === "image" && (
         <Dialog open={previewOpen} onOpenChange={setPreviewOpen}>
           <DialogContent className="max-w-3xl">
-            <DialogTitle className="truncate text-[13px]">{attachment.name}</DialogTitle>
+            <DialogTitle className="truncate text-[0.8125rem]">{attachment.name}</DialogTitle>
             {previewUrl
               ? <img src={previewUrl} alt={attachment.name} className="max-h-[75vh] w-full rounded-lg object-contain" />
-              : <p className="py-10 text-center text-[12px] text-muted-foreground">Loading…</p>}
+              : <p className="py-10 text-center text-[0.75rem] text-muted-foreground">Loading…</p>}
           </DialogContent>
         </Dialog>
       )}

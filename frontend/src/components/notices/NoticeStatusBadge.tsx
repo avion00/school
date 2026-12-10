@@ -12,7 +12,7 @@ export function NoticeStatusBadge({ status, className }: { status: NoticeStatus;
   const cfg = STATUS_CFG[status];
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ring-inset whitespace-nowrap",
+      "inline-flex items-center rounded-full px-2 py-0.5 text-[0.6875rem] font-semibold ring-1 ring-inset whitespace-nowrap",
       cfg.cls, className,
     )}>
       {cfg.label}

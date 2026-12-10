@@ -13,6 +13,8 @@ export default defineConfig({
   server: {
     port: 5173,
     host: "127.0.0.1",
+    // Transform the app when the server starts, so a page's first visit doesn't wait for it.
+    warmup: { clientFiles: ["./src/main.tsx", "./src/App.tsx", "./src/{components,routes,hooks,services,lib}/**/!(*.test).{ts,tsx}"] },
   },
   build: {
     rollupOptions: {

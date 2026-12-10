@@ -4,7 +4,6 @@ import { toast } from "sonner";
 
 import { Checkbox } from "@/components/ui/checkbox";
 import { DateInput } from "@/components/ui/DateInput";
-import { FileDropzone, FileRow } from "@/components/ui/FileDropzone";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PhoneInput } from "@/components/ui/PhoneInput";
@@ -14,7 +13,9 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { AcademicOptions } from "@/types/student";
+import { useOptionalGroups, useSections } from "@/hooks/academics";
 
+import { DocumentSlots } from "./DocumentSlots";
 import type { StudentFormValues } from "./studentFormSchema";
 
 type Form = UseFormReturn<StudentFormValues>;
@@ -30,9 +31,6 @@ const GENDERS = [
   { value: "Other" as const, label: "Other" },
 ];
 
-const DOCUMENT_SLOTS = ["Birth Certificate", "Transfer Certificate", "Previous Marksheet", "Passport Photo"];
-const DOC_ACCEPT = ".pdf,.jpg,.jpeg,.png";
-const DOC_MAX = 5 * 1024 * 1024;
 
 /** FormField bound to the form: error, required marker and the "Edited" dot (edit mode). */
 function useFieldProps(form: Form, mode: Mode) {
@@ -60,7 +58,7 @@ export function StudentInfoSection({ form, mode }: { form: Form; mode: Mode }) {
   }, [same, current, setValue, mode]);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[12rem_minmax(0,1fr)]">
+    <div className="grid gap-8 2xl:grid-cols-[12rem_minmax(0,1fr)]">
       <Controller
         control={control}
         name="photo"
@@ -70,7 +68,7 @@ export function StudentInfoSection({ form, mode }: { form: Form; mode: Mode }) {
             onChange={field.onChange}
             name={mode === "edit" ? `${first} ${last}`.trim() || undefined : undefined}
             onError={(m) => toast.error(m)}
-            className="lg:pt-6"
+            className="2xl:pt-6"
           />
         )}
       />
@@ -82,7 +80,7 @@ export function StudentInfoSection({ form, mode }: { form: Form; mode: Mode }) {
           <Input inputSize="lg" autoComplete="family-name" {...register("lastName")} />
         </FormField>
         <FormField label="Date of Birth" required {...f("dateOfBirth")}>
-          <DateInput max={new Date().toISOString().slice(0, 10)} {...register("dateOfBirth")} />
+          <DateInput max={new Date().toISOString().slice(0, 10)} openTo={`${new Date().getFullYear() - 10}-01-01`} {...register("dateOfBirth")} />
         </FormField>
         <FormField label="Gender" required {...f("gender")}>
           <Controller
@@ -211,6 +209,13 @@ export function AcademicSection({ form, mode, academics }: { form: Form; mode: M
   const { register, control, setValue } = form;
   const classId = useWatch({ control, name: "classId" });
   const sections = (academics?.sections ?? []).filter((s) => s.classId === classId);
+  const sectionId = useWatch({ control, name: "sectionId" });
+  // Seats left, from Academics: the emptiest section is suggested.
+  const live = useSections().data ?? [];
+  const free = new Map(live.filter((s) => s.classId === classId).map((s) => [s.id, s.capacity - s.students]));
+  const suggested = [...sections].filter((s) => (free.get(s.id) ?? 0) > 0).sort((a, b) => (free.get(b.id) ?? 0) - (free.get(a.id) ?? 0))[0];
+  const groups = useOptionalGroups(classId).data ?? [];
+  const seats = (id: string) => (free.has(id) ? ((free.get(id) ?? 0) > 0 ? ` · ${free.get(id)} seats free` : " · full") : "");
   return (
     <Grid>
       <FormField label="Academic Year" required {...f("academicYearId")}>
@@ -234,9 +239,22 @@ export function AcademicSection({ form, mode, academics }: { form: Form; mode: M
           />
         )} />
       </FormField>
-      <FormField label="Section" required {...f("sectionId")} hint={classId ? undefined : "Choose a class first"}>
+      <FormField
+        label="Section"
+        required
+        {...f("sectionId")}
+        hint={
+          !classId ? (
+            "Choose a class first"
+          ) : mode === "create" && suggested && suggested.id !== sectionId ? (
+            <button type="button" className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => setValue("sectionId", suggested.id, { shouldDirty: true, shouldValidate: true })}>
+              Use Section {suggested.name} (most free seats)
+            </button>
+          ) : undefined
+        }
+      >
         <Controller control={control} name="sectionId" render={({ field }) => (
-          <PremiumSelect value={field.value} onChange={field.onChange} options={sections.map((s) => ({ value: s.id, label: `Section ${s.name}` }))} placeholder="Select section" disabled={!classId} />
+          <PremiumSelect value={field.value} onChange={field.onChange} options={sections.map((s) => ({ value: s.id, label: `Section ${s.name}${seats(s.id)}` }))} placeholder="Select section" disabled={!classId} />
         )} />
       </FormField>
       <FormField label="Roll No." {...f("roll")} hint="Leave empty to assign later">
@@ -245,6 +263,11 @@ export function AcademicSection({ form, mode, academics }: { form: Form; mode: M
       <FormField label="Previous School" {...f("previousSchool")}>
         <Input inputSize="lg" {...register("previousSchool")} />
       </FormField>
+      {groups.length > 0 && (
+        <p className="col-span-full text-sm text-fg-muted">
+          {groups.map((g) => `${g.name}: students choose ${g.chooseCount} of ${g.subjects.map((s) => s.name).join(", ")}.`).join(" ")} Record the choice under Classes › Optional Subjects after admission.
+        </p>
+      )}
     </Grid>
   );
 }
@@ -252,34 +275,5 @@ export function AcademicSection({ form, mode, academics }: { form: Form; mode: M
 /* ── Documents ────────────────────────────────────────────────────────── */
 
 export function DocumentsSection({ form }: { form: Form }) {
-  return (
-    <Controller
-      control={form.control}
-      name="documents"
-      render={({ field }) => {
-        const docs = field.value;
-        const set = (kind: string, file: File | null) =>
-          field.onChange(file ? [...docs.filter((d) => d.kind !== kind), { kind, fileName: file.name, size: file.size, file }] : docs.filter((d) => d.kind !== kind));
-        return (
-          <div className="grid gap-5 md:grid-cols-2">
-            {DOCUMENT_SLOTS.map((kind) => {
-              const doc = docs.find((d) => d.kind === kind);
-              return (
-                <div key={kind} className="space-y-2">
-                  <p className="text-sm font-medium text-fg">{kind}</p>
-                  {doc ? (
-                    <div className="rounded-tile border border-border p-3">
-                      <FileRow name={doc.fileName} size={doc.size} status="Ready" onRemove={() => set(kind, null)} />
-                    </div>
-                  ) : (
-                    <FileDropzone compact accept={DOC_ACCEPT} maxBytes={DOC_MAX} hint="PDF, JPG or PNG · Max 5 MB" onFiles={([file]) => set(kind, file)} onError={(m) => toast.error(m)} />
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        );
-      }}
-    />
-  );
+  return <Controller control={form.control} name="documents" render={({ field }) => <DocumentSlots docs={field.value} onChange={field.onChange} />} />;
 }

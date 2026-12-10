@@ -36,6 +36,7 @@ export function SettingRow({
   edited,
   group,
   stacked,
+  inline,
   aside,
   children,
   className,
@@ -55,6 +56,8 @@ export function SettingRow({
   group?: boolean;
   /** Control under the text at every width (wide controls). */
   stacked?: boolean;
+  /** The control stays beside the text at every width (a switch). */
+  inline?: boolean;
   /** Next to the label (a chip, a lock icon). */
   aside?: ReactNode;
   children?: ReactNode;
@@ -83,8 +86,9 @@ export function SettingRow({
 
   return (
     <div data-setting={settingKey} className={cn("setting-row relative scroll-mt-24 py-4 first:pt-0 last:pb-0", className)}>
-      <div className={cn("grid gap-x-6 gap-y-2.5", !stacked && "md:grid-cols-[minmax(0,1fr)_minmax(0,20rem)] md:items-start")}>
-        <div className="min-w-0">
+      {/* Side by side while the row itself has room, not the window: a column beside a preview is narrow even on a wide screen. */}
+      <div className={cn(stacked ? "space-y-2.5" : "flex items-start gap-x-6 gap-y-2.5", !stacked && !inline && "flex-wrap")}>
+        <div className={cn("min-w-0", !stacked && (inline ? "flex-1" : "grow-[999] basis-[14rem]"))}>
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <label id={labelId} htmlFor={controlId} className="text-sm font-medium text-fg">
               {title}
@@ -110,7 +114,7 @@ export function SettingRow({
             </Button>
           )}
         </div>
-        <div className={cn("min-w-0", !stacked && "md:justify-self-end", !stacked && "w-full")} {...(group ? { role: "group", "aria-labelledby": labelId, "aria-describedby": describedBy } : {})}>
+        <div className={cn("min-w-0", !stacked && (inline ? "shrink-0" : "grow basis-[20rem]"))} {...(group ? { role: "group", "aria-labelledby": labelId, "aria-describedby": describedBy } : {})}>
           {control}
         </div>
       </div>

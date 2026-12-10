@@ -36,7 +36,7 @@ export function BillingInvoiceDetailsPage() {
   if (!query.data) {
     return (
       <PremiumCard className="flex flex-col items-center gap-3 py-16 text-center">
-        <p className="text-[13px] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Invoice not found"}</p>
+        <p className="text-[0.8125rem] font-medium text-foreground">{query.isError ? errorMessage(query.error) : "Invoice not found"}</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/billing/invoices")}>Back to Invoices</Button>
       </PremiumCard>
     );
@@ -79,23 +79,23 @@ export function BillingInvoiceDetailsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
-        <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[12.5px]" onClick={() => navigate("/billing/invoices")}>
+        <Button variant="ghost" size="sm" className="h-8 gap-1.5 text-[0.78125rem]" onClick={() => navigate("/billing/invoices")}>
           <ChevronLeft className="h-3.5 w-3.5" /> Back to Invoices
         </Button>
         {open && (
           <div className="flex flex-wrap gap-2">
             {hasPermission("fee.collect") && invoice.balance > 0 && (
-              <Button size="sm" className="h-8 gap-1.5 text-[12px]" onClick={() => setPayOpen(true)}>
+              <Button size="sm" className="h-8 gap-1.5 text-[0.75rem]" onClick={() => setPayOpen(true)}>
                 <Receipt className="h-3.5 w-3.5" /> Record Payment
               </Button>
             )}
             {hasPermission("fee.create") && invoice.balance > 0 && (
-              <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px]" onClick={doDiscount}>
+              <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem]" onClick={doDiscount}>
                 <BadgePercent className="h-3.5 w-3.5" /> Request Discount
               </Button>
             )}
             {hasPermission("fee.create") && invoice.paid === 0 && (
-              <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[12px] text-rose-600" onClick={doCancel}>
+              <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.75rem] text-rose-600" onClick={doCancel}>
                 <XCircle className="h-3.5 w-3.5" /> Cancel Invoice
               </Button>
             )}
@@ -112,16 +112,16 @@ export function BillingInvoiceDetailsPage() {
               {discounts.map((d) => (
                 <div key={d.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-foreground">{d.reason}</p>
-                    <p className="text-[11px] text-muted-foreground">Requested by {d.requestedBy || "—"} on {d.createdAt}{d.decidedBy ? ` · decided by ${d.decidedBy}` : ""}</p>
+                    <p className="text-[0.78125rem] font-medium text-foreground">{d.reason}</p>
+                    <p className="text-[0.6875rem] text-muted-foreground">Requested by {d.requestedBy || "—"} on {d.createdAt}{d.decidedBy ? ` · decided by ${d.decidedBy}` : ""}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-[12.5px] font-semibold tabular-nums">{money(d.amount)}</span>
+                    <span className="text-[0.78125rem] font-semibold tabular-nums">{money(d.amount)}</span>
                     <BillingStatusBadge status={d.status} />
                     {d.status === "Pending" && hasPermission("fee.discount.approve") && (<>
-                      <Button size="sm" variant="outline" className="h-7 text-[11.5px]"
+                      <Button size="sm" variant="outline" className="h-7 text-[0.71875rem]"
                         onClick={() => decide.mutate({ id: d.id, approve: true }, { onSuccess: () => toast.success("Discount approved."), onError: fail })}>Approve</Button>
-                      <Button size="sm" variant="outline" className="h-7 text-[11.5px] text-rose-600"
+                      <Button size="sm" variant="outline" className="h-7 text-[0.71875rem] text-rose-600"
                         onClick={() => decide.mutate({ id: d.id, approve: false, note: window.prompt("Reason for rejecting (optional)") ?? "" }, { onSuccess: () => toast.success("Discount rejected."), onError: fail })}>Reject</Button>
                     </>)}
                   </div>
@@ -135,24 +135,24 @@ export function BillingInvoiceDetailsPage() {
       <div className="print:hidden">
         <DetailCard icon={Receipt} title="Payment History">
           {paymentHistory.length === 0 ? (
-            <p className="text-[12px] text-muted-foreground">No payments recorded yet for this invoice.</p>
+            <p className="text-[0.75rem] text-muted-foreground">No payments recorded yet for this invoice.</p>
           ) : (
             <div className="divide-y divide-neutral-200/80 dark:divide-neutral-800">
               {paymentHistory.map((p) => (
                 <div key={p.id} className="flex items-center justify-between gap-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-[12.5px] font-medium text-foreground">{p.paymentId}</p>
-                    <p className="text-[11px] text-muted-foreground">{p.paymentDate}{p.receivedBy ? ` · Received by ${p.receivedBy}` : ""}</p>
+                    <p className="text-[0.78125rem] font-medium text-foreground">{p.paymentId}</p>
+                    <p className="text-[0.6875rem] text-muted-foreground">{p.paymentDate}{p.receivedBy ? ` · Received by ${p.receivedBy}` : ""}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">
                     <PaymentMethodBadge method={p.method} />
-                    <span className={`text-[12.5px] font-semibold tabular-nums ${p.status === "Reversed" ? "text-muted-foreground line-through" : "text-emerald-600 dark:text-emerald-400"}`}>{money(p.amount)}</span>
+                    <span className={`text-[0.78125rem] font-semibold tabular-nums ${p.status === "Reversed" ? "text-muted-foreground line-through" : "text-emerald-600 dark:text-emerald-400"}`}>{money(p.amount)}</span>
                     {p.status === "Reversed" && <BillingStatusBadge status="Reversed" />}
-                    <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11.5px]" onClick={() => navigate(`/billing/receipts/${p.id}`)}>
+                    <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.71875rem]" onClick={() => navigate(`/billing/receipts/${p.id}`)}>
                       <Receipt className="h-3.5 w-3.5" /> Receipt
                     </Button>
                     {p.status === "Completed" && hasPermission("fee.refund") && (
-                      <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[11.5px] text-rose-600" onClick={() => {
+                      <Button variant="outline" size="sm" className="h-7 gap-1.5 text-[0.71875rem] text-rose-600" onClick={() => {
                         const reason = window.prompt(`Reverse payment ${p.paymentId} (${money(p.amount)})? Give a reason.`);
                         if (!reason?.trim()) return;
                         reverse.mutate({ id: p.id, reason: reason.trim() }, { onSuccess: () => toast.success("Payment reversed."), onError: fail });

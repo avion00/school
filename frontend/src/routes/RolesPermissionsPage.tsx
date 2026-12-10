@@ -49,8 +49,8 @@ export function RolesPermissionsPage() {
       </div>
 
       <div>
-        <h2 className="mb-3 text-[14px] font-semibold text-foreground">Permission Matrix</h2>
-        <p className="mb-3 flex items-center gap-1 text-[12px] text-muted-foreground">
+        <h2 className="mb-3 text-[0.875rem] font-semibold text-foreground">Permission Matrix</h2>
+        <p className="mb-3 flex items-center gap-1 text-[0.75rem] text-muted-foreground">
           Toggle a permission for a role to grant or revoke it immediately. Roles marked <Lock className="h-3 w-3" /> are system roles and cannot be edited.
         </p>
         <PermissionMatrix roles={roles} permissions={permissions} />

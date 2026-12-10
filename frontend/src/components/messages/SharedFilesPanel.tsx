@@ -5,7 +5,7 @@ export function SharedFilesPanel({ messages, onDownload }: { messages: ChatMessa
   const files = messages.flatMap((m) => m.attachments.map((a) => ({ attachment: a, messageId: m.id })));
 
   if (files.length === 0) {
-    return <p className="py-4 text-center text-[12px] text-muted-foreground">No shared files yet.</p>;
+    return <p className="py-4 text-center text-[0.75rem] text-muted-foreground">No shared files yet.</p>;
   }
 
   return (

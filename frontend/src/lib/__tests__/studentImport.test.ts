@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  autoFixValues,
   autoMapHeaders,
   IMPORT_FIELDS,
   missingRequired,
@@ -79,5 +80,21 @@ describe("row validation", () => {
     const noClass = rowsFromTable([table[0], ["Sita Thapa", "F", "2012-01-01", "", "Ram Thapa", "9841000000"]], autoMapHeaders(table[0]));
     expect(validateRows(noClass, { classNames: CLASSES, hasTargetClass: true })[0].errors).toEqual([]);
     expect(validateRows(noClass, { classNames: CLASSES, hasTargetClass: false })[0].errors[0].field).toBe("className");
+  });
+});
+
+describe("auto-fix", () => {
+  const blank = Object.fromEntries(IMPORT_FIELDS.map((f) => [f.field, ""])) as Parameters<typeof autoFixValues>[0];
+  it("fixes case, spacing, gender, dates, phones, classes and blood groups", () => {
+    const fixed = autoFixValues(
+      { ...blank, name: "  maya   TAMRAKAR ", gender: "f", dateOfBirth: "14/03/2012", phone: "9841234567", className: "8", section: "a", email: "Maya@School.COM", bloodGroup: "b positive", guardianName: "HIRA TAMRAKAR" },
+      CLASSES,
+    );
+    expect(fixed).toMatchObject({ name: "Maya Tamrakar", gender: "Female", dateOfBirth: "2012-03-14", phone: "+977 9841234567", className: "Class 8", section: "A", email: "maya@school.com", bloodGroup: "B+", guardianName: "Hira Tamrakar" });
+  });
+
+  it("leaves values it cannot be sure about", () => {
+    const fixed = autoFixValues({ ...blank, name: "McDonald Rai", gender: "x", dateOfBirth: "31/02/2012", phone: "12345", className: "Class 14" }, CLASSES);
+    expect(fixed).toMatchObject({ name: "McDonald Rai", gender: "x", dateOfBirth: "31/02/2012", phone: "12345", className: "Class 14" });
   });
 });

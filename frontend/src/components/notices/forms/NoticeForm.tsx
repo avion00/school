@@ -60,11 +60,11 @@ function Field({ id, label, required, error, children }: {
 }) {
   return (
     <div className="flex flex-col gap-1.5" data-field={id}>
-      <label htmlFor={id} className="text-[12px] font-medium text-foreground">
+      <label htmlFor={id} className="text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       {children}
-      {error && <p className="text-[11px] text-rose-500">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-rose-500">{error}</p>}
     </div>
   );
 }
@@ -78,7 +78,7 @@ function Toggle({ label, value, onChange }: { label: string; value: boolean; onC
         <span className={cn("pointer-events-none inline-block h-4 w-4 rounded-full bg-white shadow ring-0 transition-transform",
           value ? "translate-x-4" : "translate-x-0")} />
       </button>
-      <span className="text-[12px] text-foreground">{label}</span>
+      <span className="text-[0.75rem] text-foreground">{label}</span>
     </div>
   );
 }
@@ -197,12 +197,12 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
           <h1 className="text-xl font-bold text-foreground">
             {mode === "create" ? "Create New Notice" : "Edit Notice"}
           </h1>
-          <p className="text-[12px] text-muted-foreground mt-0.5">
+          <p className="text-[0.75rem] text-muted-foreground mt-0.5">
             {mode === "create" ? "The notice number is assigned when you save." : `Editing ${existing?.noticeId} · ${existing?.status}`}
           </p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[12px]"
+          <Button variant="outline" size="sm" className="h-8 gap-1.5 text-[0.75rem]"
             onClick={() => navigate("/notices")}>
             <X className="h-3.5 w-3.5" />Back
           </Button>
@@ -215,7 +215,7 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Field id="title" label="Notice Title" required error={errors.title}>
             <Input id="title" value={form.title} onChange={(e) => set("title", e.target.value)}
-              placeholder="e.g. Final Exam Routine Published" className="h-9 text-[12px]" />
+              placeholder="e.g. Final Exam Routine Published" className="h-9 text-[0.75rem]" />
           </Field>
 
           <Field id="category" label="Category" required error={errors.category}>
@@ -240,7 +240,7 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
                   <button key={p} type="button"
                     data-sel={String(form.priority === p)}
                     onClick={() => set("priority", p)}
-                    className={cn("h-8 rounded-lg border px-3 text-[12px] font-medium transition-colors", colors[p],
+                    className={cn("h-8 rounded-lg border px-3 text-[0.75rem] font-medium transition-colors", colors[p],
                       form.priority !== p && "bg-background text-muted-foreground hover:bg-muted")}>
                     {p}
                   </button>
@@ -252,7 +252,7 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
           <div className="sm:col-span-2">
             <Field id="summary" label="Short Summary">
               <Input id="summary" value={form.summary} onChange={(e) => set("summary", e.target.value)}
-                placeholder="Brief one-line summary of the notice…" className="h-9 text-[12px]" />
+                placeholder="Brief one-line summary of the notice…" className="h-9 text-[0.75rem]" />
             </Field>
           </div>
         </div>
@@ -270,11 +270,11 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
               rows={8}
               placeholder="Write the full notice content here…"
               className={cn(
-                "w-full rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y leading-relaxed",
+                "w-full rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y leading-relaxed",
                 errors.body && "border-rose-400",
               )}
             />
-            {errors.body && <p className="text-[11px] text-rose-500">{errors.body}</p>}
+            {errors.body && <p className="text-[0.6875rem] text-rose-500">{errors.body}</p>}
           </Field>
 
           <Field id="importantInstructions" label="Important Instructions (optional)">
@@ -284,14 +284,14 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set("importantInstructions", e.target.value)}
               rows={3}
               placeholder="Any special instructions or warnings…"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y"
             />
           </Field>
 
           <Field id="externalLink" label="External Link (optional)" error={errors.externalLink}>
             <Input id="externalLink" value={form.externalLink}
               onChange={(e) => set("externalLink", e.target.value)}
-              placeholder="https://…" className="h-9 text-[12px]" />
+              placeholder="https://…" className="h-9 text-[0.75rem]" />
           </Field>
         </div>
       </FormSection>
@@ -316,15 +316,15 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Field id="publishDate" label="Schedule Date (for Schedule)" error={errors.publishDate}>
             <Input id="publishDate" type="date" value={form.publishDate}
-              onChange={(e) => set("publishDate", e.target.value)} className="h-9 text-[12px]" />
+              onChange={(e) => set("publishDate", e.target.value)} className="h-9 text-[0.75rem]" />
           </Field>
           <Field id="publishTime" label="Schedule Time">
             <Input id="publishTime" type="time" value={form.publishTime}
-              onChange={(e) => set("publishTime", e.target.value)} className="h-9 text-[12px]" />
+              onChange={(e) => set("publishTime", e.target.value)} className="h-9 text-[0.75rem]" />
           </Field>
           <Field id="expiryDate" label="Expiry Date" error={errors.expiryDate}>
             <Input id="expiryDate" type="date" value={form.expiryDate}
-              onChange={(e) => set("expiryDate", e.target.value)} className="h-9 text-[12px]" />
+              onChange={(e) => set("expiryDate", e.target.value)} className="h-9 text-[0.75rem]" />
           </Field>
         </div>
 
@@ -333,7 +333,7 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
           <Toggle label="Ask readers to acknowledge" value={form.requiresAcknowledgement} onChange={(v) => set("requiresAcknowledgement", v)} />
           <Toggle label="Send in-app notification when published" value={form.sendNotification} onChange={(v) => set("sendNotification", v)} />
           <Toggle label="Also email readers who have an email address" value={form.sendEmail} onChange={(v) => set("sendEmail", v)} />
-          <p className="text-[11px] text-muted-foreground">Notifications go out once, when the notice is published.</p>
+          <p className="text-[0.6875rem] text-muted-foreground">Notifications go out once, when the notice is published.</p>
         </div>
       </FormSection>
 
@@ -354,7 +354,7 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => set("internalNotes", e.target.value)}
               rows={3}
               placeholder="Notes for internal team only…"
-              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[12px] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y"
+              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-[0.75rem] text-foreground shadow-sm focus:outline-none focus:ring-1 focus:ring-ring resize-y"
             />
           </Field>
         </div>
@@ -362,29 +362,29 @@ export function NoticeForm({ mode }: { mode: "create" | "edit" }) {
 
       {/* Action bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border/40 pt-5">
-        <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[12px]"
+        <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[0.75rem]"
           onClick={() => navigate("/notices")}>
           <X className="h-3.5 w-3.5" />Back to Notices
         </Button>
 
         <div className="flex flex-wrap gap-2">
           {live ? (
-            <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={!!saving} onClick={() => handleSave("Draft")}>
+            <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={!!saving} onClick={() => handleSave("Draft")}>
               <Save className="h-3.5 w-3.5" />
               {saving ? "Saving…" : "Save Changes"}
             </Button>
           ) : (<>
-          <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[12px]"
+          <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[0.75rem]"
             disabled={!!saving} onClick={() => handleSave("Draft")}>
             <Save className="h-3.5 w-3.5" />
             {saving === "draft" ? "Saving…" : "Save Draft"}
           </Button>
-          <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[12px] border-violet-300 text-violet-700 hover:bg-violet-50"
+          <Button variant="outline" size="sm" className="h-9 gap-1.5 text-[0.75rem] border-violet-300 text-violet-700 hover:bg-violet-50"
             disabled={!!saving} onClick={() => handleSave("Scheduled")}>
             <Clock className="h-3.5 w-3.5" />
             {saving === "schedule" ? "Scheduling…" : "Schedule Notice"}
           </Button>
-          <Button size="sm" className="h-9 gap-1.5 text-[12px]"
+          <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]"
             disabled={!!saving} onClick={() => handleSave("Published")}>
             <Send className="h-3.5 w-3.5" />
             {saving === "publish" ? "Publishing…" : "Publish Now"}

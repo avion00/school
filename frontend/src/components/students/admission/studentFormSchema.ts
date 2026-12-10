@@ -54,7 +54,7 @@ export const studentFormSchema = z
     admissionDate: z.string().min(1, "Admission date is required"),
     previousSchool: z.string().trim(),
     // Step 4: Documents
-    documents: z.array(z.object({ kind: z.string(), fileName: z.string(), size: z.number(), file: z.instanceof(File).optional() })),
+    documents: z.array(z.object({ kind: z.string(), fileName: z.string(), size: z.number(), originalSize: z.number().optional(), file: z.instanceof(File).optional() })),
   })
   .refine((v) => v.fatherName || v.motherName || v.guardianName, {
     message: "Add at least one parent or guardian",

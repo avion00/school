@@ -6,7 +6,7 @@
 import { z } from "zod";
 
 import { idTag } from "@/lib/tenancy/ids";
-import { platformKey, readJson, removeKey, writeJson } from "@/lib/tenancy/storage";
+import { browserStorage, platformKey, readJson, removeKey, writeJson } from "@/lib/tenancy/storage";
 import { DEMO_PLANS, DEMO_SCHOOLS, registerEmptySchool } from "@/mocks/schools";
 import { SEED_IDENTITIES, SEED_PLATFORM_USERS, SEED_TEMPLATES_FOR_SCHOOLS, type SchoolTemplates } from "@/mocks/platform";
 import type { Identity, Membership, Plan, PlatformUser, School, SchoolId, SupportSession } from "@/types/tenancy";
@@ -53,6 +53,8 @@ export interface PlatformState {
   supportSessions: SupportSession[];
   notifications: PlatformNotification[];
   created: CreatedSchool[];
+  /** Schools deleted for good: demo schools stay gone after a reload. */
+  deleted?: SchoolId[];
   settings: PlatformSettings;
   seq: number;
 }
@@ -119,8 +121,8 @@ function load(): PlatformState {
   const state: PlatformState = {
     ...fresh,
     ...saved,
-    // Demo schools added since this copy was saved appear too.
-    schools: [...saved.schools, ...fresh.schools.filter((s) => !saved.schools.some((x) => x.id === s.id))],
+    // Demo schools added since this copy was saved appear too, unless deleted.
+    schools: [...saved.schools, ...fresh.schools.filter((s) => !saved.schools.some((x) => x.id === s.id) && !saved.deleted?.includes(s.id))],
     settings: validPlatformSettings(settings) ? settings : fresh.settings,
   };
   for (const record of state.created) {
@@ -176,6 +178,28 @@ export function addSchool(school: School, record: CreatedSchool) {
 export function notifyPlatform(input: Omit<PlatformNotification, "id" | "read">) {
   const id = nextPlatformId("pn");
   updatePlatform((s) => ({ notifications: [{ ...input, id, read: false }, ...s.notifications].slice(0, 100) }));
+}
+
+/**
+ * Removes a school and everything saved in its partition. Its people lose their
+ * memberships and any support session for it ends.
+ */
+export function removeSchool(id: SchoolId) {
+  requireSchool(id);
+  const storage = browserStorage();
+  if (storage) {
+    const prefix = `sms:${id}:`;
+    const keys = Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((k): k is string => !!k && k.startsWith(prefix));
+    keys.forEach((k) => removeKey(k));
+  }
+  updatePlatform((s) => ({
+    schools: s.schools.filter((x) => x.id !== id),
+    created: s.created.filter((x) => x.schoolId !== id),
+    memberships: s.memberships.filter((m) => m.schoolId !== id),
+    supportSessions: s.supportSessions.map((x) => (x.schoolId === id && (x.status === "active" || x.status === "pending") ? { ...x, status: "ended" as const, endedAt: Date.now() } : x)),
+    notifications: s.notifications.filter((n) => n.schoolId !== id),
+    deleted: [...new Set([...(s.deleted ?? []), id])],
+  }));
 }
 
 /** Tests: back to the demo's first day. */

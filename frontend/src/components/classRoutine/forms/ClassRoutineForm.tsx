@@ -29,11 +29,11 @@ const EMPTY: FormData = {
 function Field({ label, required, error, children }: { label: string; required?: boolean; error?: string; children: React.ReactNode }) {
   return (
     <div className="space-y-1.5">
-      <label className="block text-[12px] font-medium text-foreground">
+      <label className="block text-[0.75rem] font-medium text-foreground">
         {label}{required && <span className="ml-0.5 text-destructive">*</span>}
       </label>
       {children}
-      {error && <p className="text-[11px] text-destructive">{error}</p>}
+      {error && <p className="text-[0.6875rem] text-destructive">{error}</p>}
     </div>
   );
 }
@@ -43,7 +43,7 @@ function Sel({ value, onChange, options, placeholder, error }: {
 }) {
   return (
     <select value={value} onChange={(e) => onChange(e.target.value)}
-      className={`flex h-9 w-full rounded-md border bg-background px-3 text-[13px] shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-destructive" : "border-input"}`}>
+      className={`flex h-9 w-full rounded-md border bg-background px-3 text-[0.8125rem] shadow-sm focus:outline-none focus:ring-1 focus:ring-ring ${error ? "border-destructive" : "border-input"}`}>
       <option value="">{placeholder}</option>
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>
@@ -122,21 +122,21 @@ export function ClassRoutineForm({ mode }: { mode: "create" | "edit" }) {
     <div className="mx-auto max-w-4xl space-y-6 pb-12">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-[18px] font-bold text-foreground">{mode === "create" ? "Add Routine Entry" : "Edit Routine Entry"}</h1>
-          <p className="text-[12px] text-muted-foreground">Schedule a class period in the weekly timetable.</p>
+          <h1 className="text-[1.125rem] font-bold text-foreground">{mode === "create" ? "Add Routine Entry" : "Edit Routine Entry"}</h1>
+          <p className="text-[0.75rem] text-muted-foreground">Schedule a class period in the weekly timetable.</p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[11px]" onClick={() => navigate("/class-routine/print")}>
+          <Button size="sm" variant="outline" className="h-8 gap-1.5 text-[0.6875rem]" onClick={() => navigate("/class-routine/print")}>
             <Printer className="h-3.5 w-3.5" />Print
           </Button>
-          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-[11px]" onClick={() => navigate("/class-routine")}>
+          <Button size="sm" variant="ghost" className="h-8 gap-1.5 text-[0.6875rem]" onClick={() => navigate("/class-routine")}>
             <X className="h-3.5 w-3.5" />Cancel
           </Button>
         </div>
       </div>
 
       {(serverConflict || localClash) && (
-        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[12.5px] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
+        <div className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-[0.78125rem] text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-300">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{serverConflict ?? `This teacher already teaches ${localClash!.className}-${localClash!.section} in that period.`}</span>
         </div>
@@ -185,7 +185,7 @@ export function ClassRoutineForm({ mode }: { mode: "create" | "edit" }) {
             <div className="sm:col-span-2">
               <Field label="Notes">
                 <textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-[13px] shadow-sm" />
+                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-[0.8125rem] shadow-sm" />
               </Field>
             </div>
           </div>

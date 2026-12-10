@@ -57,7 +57,7 @@ export function MessageModerationTable({
         <TableBody>
           {reports.map((r) => (
             <TableRow key={r.id}>
-              <TableCell className="font-mono text-[11.5px] text-muted-foreground">{r.messageId}</TableCell>
+              <TableCell className="font-mono text-[0.71875rem] text-muted-foreground">{r.messageId}</TableCell>
               <TableCell>{conversationById(r.conversationId)?.title ?? r.conversationId}</TableCell>
               <TableCell className="font-medium text-foreground">{chatUserById(r.senderId)?.name ?? r.senderId}</TableCell>
               <TableCell className="max-w-xs truncate text-muted-foreground">{r.reason}</TableCell>

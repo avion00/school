@@ -5,20 +5,27 @@
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { switchTenant } from "@/lib/tenancy/context";
+import { NO_LINKS } from "@/lib/access/scope";
+import { switchTenant, withTenant } from "@/lib/tenancy/context";
 import { assertSameTenant, findForeign, guardResult, TenantLeakError } from "@/lib/tenancy/guard";
 import { HIMALAYAN_ID, SUNRISE_ID } from "@/lib/tenancy/ids";
 import { peekSequence } from "@/lib/tenancy/sequences";
+import { academicsHousesService, academicsSyllabusService } from "@/services/academicsLearningService";
+import { academicsService } from "@/services/academicsService";
 import { accessService } from "@/services/accessService";
+import { setDevUser } from "@/services/accessSession";
 import { attendanceService } from "@/services/attendanceService";
 import { auditService } from "@/services/auditService";
 import { backupService } from "@/services/backupService";
 import { calendarService } from "@/services/calendarService";
 import { examService } from "@/services/examService";
 import { financeService } from "@/services/financeService";
+import { db as financeDb } from "@/services/financeStore";
 import { holidayService } from "@/services/holidayService";
 import { messagingService } from "@/services/messagingService";
 import { notificationService } from "@/services/notificationService";
+import { parentsService, parentsStats } from "@/services/parentsService";
+import { parentToolsService } from "@/services/parentToolsService";
 import { runIsolationCheck } from "@/services/platform/isolationCheck";
 import { reportService } from "@/services/reportService";
 import { searchService } from "@/services/searchService";
@@ -29,6 +36,7 @@ import { teacherService } from "@/services/teacherService";
 import { templateService } from "@/services/templateService";
 import { getTenantClient } from "@/services/tenantClient";
 import { timetableService } from "@/services/timetableService";
+import { isoDay, parseIsoDay, shift } from "@/lib/dates";
 import type { StudentInput } from "@/types/student";
 
 const A = getTenantClient(SUNRISE_ID);
@@ -120,6 +128,33 @@ describe("attendance, timetable and exams", () => {
     const bell = (await run(A.use(timetableService).createBellSchedule("Isolation Bell")))!;
     expect((await run(B.use(timetableService).getBellSchedules())).some((s) => s.id === bell.id)).toBe(false);
 
+    // Daily adjustments and generated drafts stay in their school.
+    const tt = A.use(timetableService);
+    let date = tt.today();
+    const ref = (await run(tt.getReference()))!;
+    let section = "";
+    let slot = "";
+    for (let i = 0; i < 10 && !slot; i++) {
+      for (const s of ref.sections) {
+        const day = A.run(() => timetableService.lessonsOfDay(date, s.id));
+        if (day.length) {
+          section = s.id;
+          slot = day[0].slotId;
+          break;
+        }
+      }
+      if (!slot) date = isoDay(shift(parseIsoDay(date), { days: 1 }));
+    }
+    expect(slot).not.toBe("");
+    const adj = (await run(tt.createAdjustment({ date, slotId: slot, sectionId: section, type: "cancelled", reason: "Isolation" })))!;
+    expect((await run(tt.getAdjustments(date)))?.adjustments.some((a) => a.id === adj.id)).toBe(true);
+    expect((await run(B.use(timetableService).getAdjustments(date)))?.adjustments.some((a) => a.id === adj.id) ?? false).toBe(false);
+    const draftsBefore = B.run(() => timetableService.draftChangeCount());
+    const input = A.run(() => timetableService.getGenerationInput({ sectionIds: [section], keepLocked: true, scheduleId: "", days: [0, 1, 2, 3, 4, 5], preferences: { coreInMorning: true, noSameSubjectInARow: true, maxPerTeacherPerDay: 6, labsBackToBack: true, spreadAcrossWeek: true, teacherFreePeriodDaily: true, priority: 40 }, timeBudgetMs: 0, seed: 1 }));
+    await run(tt.applyGenerated(input.base, input.config));
+    expect(A.run(() => timetableService.draftChangeCount())).toBeGreaterThan(0);
+    expect(B.run(() => timetableService.draftChangeCount())).toBe(draftsBefore);
+
     const exams = A.use(examService);
     const draft = await run(exams.getDraft(null));
     draft.name = "Isolation Exam";
@@ -132,6 +167,36 @@ describe("attendance, timetable and exams", () => {
     await absent(B.use(examService).getExam(exam.id));
     await refused(B.use(examService).deleteExam(exam.id));
     expect(await run(exams.getExam(exam.id))).not.toBeNull();
+  });
+});
+
+describe("academics", () => {
+  it("keeps sections, subjects, chapters and house points inside their school", async () => {
+    const classes = A.use(academicsService);
+    const other = B.use(academicsService);
+
+    const sectionId = await run(classes.saveSection({ classId: "c8", name: "Z", capacity: 40, shift: "morning", streamId: null, roomId: null }));
+    expect((await run(classes.getSections())).some((s) => s.id === sectionId)).toBe(true);
+    expect((await run(other.getSections())).some((s) => s.id === sectionId)).toBe(false);
+    await absent(other.getSection(sectionId));
+    await refused(other.archiveSection(sectionId));
+
+    const subjectId = await run(classes.saveSubject({ code: "ISO", name: "Isolation Studies", shortName: "Iso", type: "compulsory", components: { theory: true, practical: false }, colorIndex: 1, departmentId: null }));
+    expect((await run(other.getSubjects())).some((s) => s.name === "Isolation Studies")).toBe(false);
+    await refused(other.archiveSubject(subjectId));
+    expect((await run(classes.getSubjects())).some((s) => s.id === subjectId)).toBe(true);
+
+    const houses = A.use(academicsHousesService);
+    const theirHouses = B.use(academicsHousesService);
+    const house = (await run(houses.getHouses()))!.houses[0];
+    await run(houses.awardPoints({ houseId: house.id, points: 5, reason: "Isolation award", eventId: null, date: "2025-11-20" }));
+    expect((await run(theirHouses.getHouses()))!.ledger.some((e) => e.reason === "Isolation award")).toBe(false);
+
+    await run(
+      A.use(academicsSyllabusService).saveChapter({ classId: "c8", subjectId, unit: "Isolation unit", title: "Isolation chapter", topics: [], periodsPlanned: 4, term: 0, targetMonth: "2025-06", weightagePercent: 10 }),
+    );
+    const theirs = await run(B.use(academicsSyllabusService).getSyllabus("c8", subjectId));
+    expect(JSON.stringify(theirs ?? {})).not.toContain("Isolation chapter");
   });
 });
 
@@ -232,6 +297,84 @@ describe("communication, reports, users, settings and utilities", () => {
     expect(JSON.stringify(A.run(() => searchService.query("Isolde")))).toContain("Isolde");
     expect(B.run(() => searchService.query("Isolde"))).toEqual([]);
     expect(JSON.stringify(B.run(() => searchService.query("Aarav Thapa")))).not.toContain("stu-0001");
+  });
+});
+
+describe("parents", () => {
+  const Q = { tab: "all", q: "Paremeswori", classId: "", sectionId: "", relation: "", app: "", language: "", tag: "", band: "", sort: "name", dir: "asc", page: 1, pageSize: 5 } as const;
+  it("seeds every school's parents from its own students", () => {
+    // The students test above admits one child with one new guardian.
+    const a = A.run(parentsStats);
+    expect(a.accounts).toBe(1402);
+    expect([1960, 1961]).toContain(a.guardians);
+    expect(a.families - a.guardians).toBe(1090 - 1960);
+    expect(B.run(parentsStats).guardians).toBeLessThan(1960);
+  });
+
+  it("keeps a new parent inside their school", async () => {
+    const made = await run(A.use(parentsService).create({
+      firstName: "Paremeswori", lastName: "Testmother", relationDefault: "mother", preferredLanguage: "ne", preferredChannel: "sms", tags: [],
+      phones: [{ number: "9841999123", type: "mobile", isPrimary: true, verified: true, smsOptOut: false }],
+      address: { province: "Bagmati", district: "Kathmandu", municipality: "Kathmandu", ward: "4", street: "" },
+    }));
+    expect(made.id).toBeTruthy();
+    expect((await run(A.use(parentsService).getGuardians({ ...Q }))).total).toBe(1);
+    expect((await run(B.use(parentsService).getGuardians({ ...Q }))).total).toBe(0);
+    await absent(B.use(parentsService).getGuardian(made.id));
+    await refused(B.use(parentsService).update(made.id, { lastName: "Stolen" }));
+    await refused(B.use(parentsService).archive([made.id]));
+  });
+});
+
+describe("parent tools", () => {
+  it("keeps appointments, visitors, volunteers and aid inside their school", async () => {
+    const a = A.use(parentToolsService);
+    const b = B.use(parentToolsService);
+    const visits = (await run(a.getVisits()))!;
+    expect(visits.kpis).toEqual({ today: 8, week: 27, requests: 4, noShows: 3 });
+    const host = visits.staff.find((s) => s.role === "office")!;
+    const slot = (await run(a.getSlots(host.staffId, "2025-11-27"))).find((s) => s.free)!;
+    const guardianId = visits.requests[0].guardianId;
+    const made = await run(a.book({ guardianId, studentIds: [], staffId: host.staffId, purpose: "Isolation check", mode: "in-person", start: slot.start, end: slot.end }));
+    expect((await run(b.getVisits()))!.appointments.some((x) => x.id === made.id)).toBe(false);
+    await refused(b.checkIn(made.id));
+    await refused(b.getAppointment(made.id));
+
+    const visitor = await run(a.newVisitor({ name: "Isolde Visitor", purpose: "Delivery", host: host.name }));
+    expect((await run(b.getVisitorLog()))!.rows.some((v) => v.id === visitor.id)).toBe(false);
+    await refused(b.checkOut(visitor.id));
+
+    const aid = (await run(a.getAid()))!;
+    expect(aid.kpis).toMatchObject({ total: 64, underReview: 9, approved: 38 });
+    expect(aid.kpis.budget).toMatchObject({ used: 840_000, budget: 1_200_000 });
+    await refused(b.getAidApplication(aid.rows[0].id));
+    expect((await run(a.getVolunteers()))!.kpis).toEqual({ volunteers: 146, hours: 1280, openShifts: 9, skills: 38 });
+  });
+
+  it("won't let the person who recommended aid also approve it", async () => {
+    const a = A.use(parentToolsService);
+    const row = (await run(a.getAid()))!.rows.find((r) => r.status === "under-review" && !r.awaitingApproval)!;
+    const decision = { percent: 40, amount: 0, validFrom: "2025-12-01", validTo: "2026-04-13", conditions: [] };
+    await run(a.recommend(row.id, decision, ""));
+    await expect(run(a.approveAid(row.id, decision))).rejects.toThrow(/second person/);
+  });
+
+  it("applies the concession in Fees when a second person approves", async () => {
+    const a = A.use(parentToolsService);
+    const row = (await run(a.getAid()))!.rows.find((r) => r.awaitingApproval)!;
+    const decision = { percent: 30, amount: 0, validFrom: "2025-12-01", validTo: "2026-04-13", conditions: [] };
+    setDevUser({ id: "u-principal-2", name: "Sunita Adhikari", status: "active", roles: [{ roleId: "principal", source: "manual" }], twoStepEnabled: true, links: NO_LINKS });
+    try {
+      const done = await run(a.approveAid(row.id, decision));
+      expect(["approved", "partially-approved"]).toContain(done.status);
+      expect(done.concessionId).toBeTruthy();
+      const concessions = withTenant(SUNRISE_ID, () => financeDb().concessions);
+      const made = concessions.filter((c) => done.concessionId!.split(",").includes(c.id));
+      expect(made.length).toBeGreaterThan(0);
+      expect(made.every((c) => c.status === "active" && c.percent === 30 && done.studentIds.includes(c.studentId))).toBe(true);
+    } finally {
+      setDevUser(null);
+    }
   });
 });
 

@@ -17,7 +17,7 @@ import type { SettingChange, SettingLevel, SettingsSectionId } from "@/types/set
 import { emitNotification } from "@/services/notify";
 import { isOnline, OfflineError } from "@/services/connectivity";
 
-export const SETTINGS_DELAY = [200, 500] as const;
+export const SETTINGS_DELAY = [0, 0] as const;
 
 export class SettingsError extends Error {
   constructor(

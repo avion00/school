@@ -36,6 +36,7 @@ export function MiniSparkline({
             fill={`url(#${gradientId})`}
             dot={false}
             isAnimationActive
+            animationDuration={700}
           />
         </AreaChart>
       </ResponsiveContainer>

@@ -37,9 +37,9 @@ function InfoCard({ icon: Icon, label, value, sub, highlight }: {
         <Icon className="h-4 w-4 text-muted-foreground" />
       </div>
       <div>
-        <p className="text-[10px] font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
-        <p className={cn("text-[13px] font-semibold text-foreground mt-0.5", highlight && "text-rose-700")}>{value}</p>
-        {sub && <p className="text-[11px] text-muted-foreground mt-0.5">{sub}</p>}
+        <p className="text-[0.625rem] font-medium text-muted-foreground uppercase tracking-wide">{label}</p>
+        <p className={cn("text-[0.8125rem] font-semibold text-foreground mt-0.5", highlight && "text-rose-700")}>{value}</p>
+        {sub && <p className="text-[0.6875rem] text-muted-foreground mt-0.5">{sub}</p>}
       </div>
     </PremiumCard>
   );
@@ -61,7 +61,7 @@ export function ExamScheduleDetailsPage() {
   if (!exam) {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
-        <p className="text-[14px] text-muted-foreground">Exam schedule not found.</p>
+        <p className="text-[0.875rem] text-muted-foreground">Exam schedule not found.</p>
         <Button variant="outline" size="sm" onClick={() => navigate("/exams/schedule")}>
           <ArrowLeft className="h-3.5 w-3.5 mr-1.5" />Back to Schedule
         </Button>
@@ -87,17 +87,17 @@ export function ExamScheduleDetailsPage() {
         {/* Back + actions */}
         <div className="flex items-center justify-between mb-6">
           <button onClick={() => navigate("/exams/schedule")}
-            className="flex items-center gap-1.5 text-[12px] text-white/80 hover:text-white transition-colors">
+            className="flex items-center gap-1.5 text-[0.75rem] text-white/80 hover:text-white transition-colors">
             <ArrowLeft className="h-3.5 w-3.5" />Back to Schedule
           </button>
           <div className="flex gap-2">
             {isConflict && (
-              <div className="flex items-center gap-1.5 rounded-full bg-rose-500/30 border border-rose-300/30 px-3 py-1 text-[11px] font-medium text-rose-100">
+              <div className="flex items-center gap-1.5 rounded-full bg-rose-500/30 border border-rose-300/30 px-3 py-1 text-[0.6875rem] font-medium text-rose-100">
                 <AlertTriangle className="h-3.5 w-3.5" />Conflict
               </div>
             )}
             {canEdit && (
-            <Button size="sm" className="h-8 gap-1.5 text-[12px] bg-white/20 hover:bg-white/30 border border-white/20"
+            <Button size="sm" className="h-8 gap-1.5 text-[0.75rem] bg-white/20 hover:bg-white/30 border border-white/20"
               onClick={() => navigate(`/exams/schedule/${exam.id}/edit`)}>
               <Pencil className="h-3.5 w-3.5" />Edit
             </Button>
@@ -113,17 +113,17 @@ export function ExamScheduleDetailsPage() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <ExamStatusBadge status={exam.status} className="bg-white/20 text-white ring-white/30" />
-              <span className="text-white/70 text-[11px]">{exam.examId}{exam.isLocked ? " · Marks locked" : ""}</span>
+              <span className="text-white/70 text-[0.6875rem]">{exam.examId}{exam.isLocked ? " · Marks locked" : ""}</span>
             </div>
             <h1 className="text-2xl font-bold">{exam.subject}</h1>
-            <p className="text-white/80 text-[13px] mt-0.5">
+            <p className="text-white/80 text-[0.8125rem] mt-0.5">
               {[exam.examName, exam.term, exam.academicYear].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
 
         {/* Stats strip */}
-        <div className="mt-6 flex flex-wrap gap-6 text-[12px] text-white/80">
+        <div className="mt-6 flex flex-wrap gap-6 text-[0.75rem] text-white/80">
           <div><span className="text-white/60">Date</span> <strong className="text-white ml-1">{exam.date ? `${exam.date} (${dayName(exam.date)})` : "Not set"}</strong></div>
           <div><span className="text-white/60">Time</span> <strong className="text-white ml-1">{exam.startTime ? formatTimeRange(exam.startTime, exam.endTime) : "Not set"}</strong></div>
           <div><span className="text-white/60">Duration</span> <strong className="text-white ml-1">{duration} min</strong></div>
@@ -140,7 +140,7 @@ export function ExamScheduleDetailsPage() {
       {isConflict && (
         <div className="flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 dark:border-rose-800 dark:bg-rose-950/20">
           <AlertTriangle className="h-4 w-4 text-rose-500 shrink-0 mt-0.5" />
-          <div className="text-[12px]">
+          <div className="text-[0.75rem]">
             <p className="font-semibold text-rose-700 dark:text-rose-300">Schedule Conflict Detected</p>
             {clashes.map((c) => (
               <p key={c.otherPaperId + c.reason} className="text-rose-600 dark:text-rose-400 mt-0.5">
@@ -166,13 +166,13 @@ export function ExamScheduleDetailsPage() {
       {/* Instructions */}
       {exam.instructions && (
         <DetailCard icon={FileText} title="Student Instructions">
-          <p className="text-[12px] text-muted-foreground leading-relaxed">{exam.instructions}</p>
+          <p className="text-[0.75rem] text-muted-foreground leading-relaxed">{exam.instructions}</p>
         </DetailCard>
       )}
 
       {exam.notes && hasPermission("exam.create") && (
         <DetailCard icon={FileText} title="Internal Notes">
-          <p className="text-[12px] text-muted-foreground leading-relaxed">{exam.notes}</p>
+          <p className="text-[0.75rem] text-muted-foreground leading-relaxed">{exam.notes}</p>
         </DetailCard>
       )}
 
@@ -189,10 +189,10 @@ export function ExamScheduleDetailsPage() {
                 )}>
                 <ExamStatusBadge status={e.status} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-[12px] font-medium text-foreground">{e.subject}</p>
-                  <p className="text-[11px] text-muted-foreground">{[e.className, e.startTime && formatTime(e.startTime), e.room].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[0.75rem] font-medium text-foreground">{e.subject}</p>
+                  <p className="text-[0.6875rem] text-muted-foreground">{[e.className, e.startTime && formatTime(e.startTime), e.room].filter(Boolean).join(" · ")}</p>
                 </div>
-                <span className="text-[11px] text-muted-foreground">{e.invigilator}</span>
+                <span className="text-[0.6875rem] text-muted-foreground">{e.invigilator}</span>
               </div>
             ))}
           </div>

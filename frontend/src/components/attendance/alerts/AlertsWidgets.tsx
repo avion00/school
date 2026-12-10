@@ -72,6 +72,7 @@ import { cn } from "@/lib/utils";
 import type { AIInsight } from "@/types/ai";
 import type { AtRiskStudent, AttendanceRules, Channel, CustomRule, DeliveryStatus, FollowUp, FollowUpReason, FollowUpStatus, NotificationTemplate } from "@/types/attendance";
 import { formatNumber } from "@/lib/format";
+import { classOptions, operationalSections } from "@/services/academicsStore";
 
 const KPI_GRID = "grid gap-grid sm:grid-cols-2 xl:grid-cols-4";
 
@@ -705,8 +706,6 @@ export function TemplatesDrawer({ open, onOpenChange }: { open: boolean; onOpenC
 
 /* ── Send message ─────────────────────────────────────────────────────── */
 
-const CLASS_OPTIONS = [{ value: "all", label: "Whole school" }, ...Array.from({ length: 10 }, (_, i) => ({ value: `c${i + 1}`, label: `Class ${i + 1}` }))];
-
 export function SendMessageDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const templates = useTemplates();
   const send = useSendMessage();
@@ -724,7 +723,7 @@ export function SendMessageDialog({ open, onOpenChange }: { open: boolean; onOpe
   const submit = () => {
     setTouched(true);
     if (!body.trim()) return;
-    const sectionIds = scope === "all" ? [] : ["A", "B", "C"].map((s) => `${scope}-${s}`);
+    const sectionIds = scope === "all" ? [] : operationalSections().filter((s) => s.classId === scope).map((s) => s.id);
     send.mutate(
       { audience, sectionIds, body },
       {
@@ -758,7 +757,7 @@ export function SendMessageDialog({ open, onOpenChange }: { open: boolean; onOpe
             />
           </FormField>
           <FormField label="Classes">
-            <PremiumSelect value={scope} onChange={setScope} options={CLASS_OPTIONS} aria-label="Classes" />
+            <PremiumSelect value={scope} onChange={setScope} options={[{ value: "all", label: "Whole school" }, ...classOptions()]} aria-label="Classes" />
           </FormField>
           <FormField label="Start from a template">
             <PremiumSelect

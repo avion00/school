@@ -112,7 +112,7 @@ export function SmartFilter({
           </motion.button>
         )}
       {miss && (
-        <p id="smart-filter-miss" role="status" className="absolute left-0 top-full mt-1 whitespace-nowrap text-xs text-fg-muted">
+        <p id="smart-filter-miss" role="status" className="absolute right-0 top-full mt-1 whitespace-nowrap text-right text-xs text-fg-muted">
           Try “overloaded science teachers” or “free in period 3”.
         </p>
       )}

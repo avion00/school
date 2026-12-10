@@ -12,6 +12,8 @@ import { createBrowserRouter, RouterProvider } from "react-router-dom";
 
 import App from "./App";
 import { ErrorBoundary } from "./components/ErrorBoundary";
+import { TopProgress } from "./components/layout/TopProgress";
+import { listenForIntent } from "./lib/routePreload";
 import { Toaster } from "./components/ui/sonner";
 import { TooltipProvider } from "./components/ui/tooltip";
 import { AuthProvider } from "./lib/auth";
@@ -30,6 +32,9 @@ if (MOCK_AUTH) startTenancy();
 // Apply the saved theme before React paints anything, so there is no flash.
 applyTheme(themeFromSettings());
 
+// Fetch a page's code as soon as the pointer reaches its link.
+listenForIntent();
+
 // Dev-only theme + mock-data playground (statically dropped from production builds).
 const ThemeDevPanel = import.meta.env.DEV
   ? lazy(() => import("./components/dev/ThemeDevPanel").then((m) => ({ default: m.ThemeDevPanel })))
@@ -40,6 +45,8 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       retry: false,
+      // Going back to a page within half an hour shows its data at once and refreshes behind it.
+      gcTime: 30 * 60_000,
       queryKeyHashFn: tenantQueryHash,
     },
   },
@@ -95,7 +102,8 @@ createRoot(document.getElementById("root")!).render(
           <SettingsEffects />
           <TooltipProvider delayDuration={200}>
             <RouterProvider router={router} future={{ v7_startTransition: true }} />
-            <Toaster richColors position="top-right" />
+            <TopProgress />
+            <Toaster />
             {ThemeDevPanel && (
               <Suspense fallback={null}>
                 <ThemeDevPanel />

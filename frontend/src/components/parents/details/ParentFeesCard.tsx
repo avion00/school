@@ -28,17 +28,17 @@ export function ParentFeesCard({
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 p-4 text-center">
           <p className="text-xl font-bold text-emerald-600 dark:text-emerald-400">{fmt(summary.totalPaid)}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">Total Paid</p>
+          <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">Total Paid</p>
         </div>
         <div className="rounded-xl bg-rose-50 dark:bg-rose-950/30 p-4 text-center">
           <p className="text-xl font-bold text-rose-600 dark:text-rose-400">{fmt(summary.totalDue)}</p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">Total Due</p>
+          <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">Total Due</p>
         </div>
         <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 p-4 text-center">
-          <p className="text-[14px] font-bold text-amber-600 dark:text-amber-400">
+          <p className="text-[0.875rem] font-bold text-amber-600 dark:text-amber-400">
             {formatDate(summary.nextDueDate)}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted-foreground">Next Due Date</p>
+          <p className="mt-0.5 text-[0.6875rem] text-muted-foreground">Next Due Date</p>
         </div>
       </div>
 
@@ -46,7 +46,7 @@ export function ParentFeesCard({
 
       {/* Fee records table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-[12.5px]">
+        <table className="w-full text-[0.78125rem]">
           <thead>
             <tr className="border-b border-border/60">
               {["ID", "Child", "Fee Type", "Amount", "Status", "Date"].map((h) => (
@@ -62,7 +62,7 @@ export function ParentFeesCard({
                 <td className="py-2.5 text-muted-foreground">{r.feeType}</td>
                 <td className="py-2.5 font-semibold">{fmt(r.amount)}</td>
                 <td className="py-2.5">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset ${STATUS_CFG[r.status]}`}>
+                  <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ring-1 ring-inset ${STATUS_CFG[r.status]}`}>
                     {r.status}
                   </span>
                 </td>

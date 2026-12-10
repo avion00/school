@@ -60,6 +60,9 @@ export interface StudentRow {
 }
 
 export interface StudentProfile extends StudentRow {
+  /** From Academics, filled in when one profile is read. */
+  house?: { id: string; name: string } | null;
+  optionalSubjects?: { id: string; name: string }[];
   /** The owning school (see types/tenancy). */
   schoolId?: string;
   bloodGroup: string;
@@ -211,6 +214,10 @@ export interface StudentFilters {
   sectionId?: string;
   gender?: Exclude<StudentGender, "">;
   status?: StudentStatus;
+  /** From Academics: stream of the section, house, optional subject chosen. */
+  streamId?: string;
+  houseId?: string;
+  subjectId?: string;
 }
 
 export interface StudentListQuery extends StudentFilters {
@@ -250,6 +257,8 @@ export interface StudentOverview {
   newAdmissions: number;
   newAdmissionsChangePct: number | null;
   newAdmissionsTrend: number[];
+  /** The newest admissions, newest first: their faces on the New Admissions card. */
+  newStudents: { id: string; name: string; photoUrl: string | null }[];
   attendanceRate: number | null;
   attendanceChangePct: number | null;
   topStudent: { id: string; name: string; className: string; scorePct: number; photoUrl: string | null } | null;

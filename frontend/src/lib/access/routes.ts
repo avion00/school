@@ -42,12 +42,20 @@ const ROUTES: [RegExp, Requirement | null][] = [
   [/^\/teachers\/(assignments|[^/]+\/edit)$/, n("teachers.edit")],
   [/^\/teachers(\/|$)/, n("teachers.view", "school")],
 
-  [/^\/parents\/new$/, n("students.create")],
-  [/^\/parents\/[^/]+\/edit$/, n("students.edit")],
-  [/^\/parents(\/|$)/, n("students.view", "school")],
+  [/^\/parents\/visits$/, n("parents.visits.manage")],
+  [/^\/parents\/volunteers$/, n("parents.volunteers.manage", "school")],
+  [/^\/parents\/aid(\/[^/]+)?$/, n("parents.aid.review", "school")],
+  [/^\/parents\/new$/, n("parents.create")],
+  [/^\/parents\/[^/]+\/edit$/, n("parents.edit")],
+  // Class teachers: the directory, profiles and meetings for their own class.
+  [/^\/parents\/meetings$/, n("parents.meetings.manage", "class")],
+  [/^\/parents\/links$/, n("parents.view", "school")],
+  [/^\/parents\/.+$/, n("parents.view", "class")],
+  [/^\/parents$/, n("parents.view", "school")],
 
-  [/^\/(classes|subjects)\/(new|[^/]+\/edit|class-form\/print|subject-form\/print)$/, n("settings.edit")],
-  [/^\/(classes|subjects)(\/|$)/, n("timetable.view", "class")],
+  [/^\/academics\/(subjects|houses)(\/|$)/, n("academics.view", "school")],
+  [/^\/academics(\/|$)/, n("academics.view", "class")],
+  [/^\/(classes|subjects)(\/|$)/, n("academics.view", "class")],
 
   [/^\/timetable\/generate$/, n("timetable.create")],
   [/^\/timetable\/(rules|bell-schedule|adjustments)$/, n("timetable.edit")],

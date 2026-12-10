@@ -184,7 +184,7 @@ export function ConversationLayout({
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-2 text-muted-foreground">
             <MessageCircle className="h-10 w-10 text-muted-foreground/40" />
-            <p className="text-[13px]">Select a conversation to start chatting</p>
+            <p className="text-[0.8125rem]">Select a conversation to start chatting</p>
           </div>
         )}
       </section>
@@ -200,7 +200,7 @@ export function ConversationLayout({
               )}
             >
               <div className="flex shrink-0 items-center justify-between border-b border-border/60 px-4 py-3.5">
-                <DialogPrimitive.Title className="text-[14px] font-semibold text-foreground">Conversation details</DialogPrimitive.Title>
+                <DialogPrimitive.Title className="text-[0.875rem] font-semibold text-foreground">Conversation details</DialogPrimitive.Title>
                 <DialogPrimitive.Close className="rounded-lg p-1 text-muted-foreground hover:bg-muted">
                   <X className="h-4 w-4" />
                 </DialogPrimitive.Close>

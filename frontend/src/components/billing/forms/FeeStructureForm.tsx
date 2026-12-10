@@ -109,8 +109,8 @@ export function FeeStructureForm({
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border/40 pt-4">
-        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[12px]" onClick={onCancel}>Cancel</Button>}
-        <Button size="sm" className="h-9 gap-1.5 text-[12px]" disabled={save.isPending} onClick={handleSubmit}>
+        {onCancel && <Button variant="outline" size="sm" className="h-9 text-[0.75rem]" onClick={onCancel}>Cancel</Button>}
+        <Button size="sm" className="h-9 gap-1.5 text-[0.75rem]" disabled={save.isPending} onClick={handleSubmit}>
           <Send className="h-3.5 w-3.5" /> {save.isPending ? "Saving…" : submitLabel}
         </Button>
       </div>

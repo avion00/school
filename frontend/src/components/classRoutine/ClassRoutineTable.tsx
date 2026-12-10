@@ -67,12 +67,12 @@ export function ClassRoutineTable({ routines, onView, onEdit }: Props) {
     {
       key: "routineId", header: "Routine ID", width: "w-[130px]", sortable: true, render: (r) => (
         <div className="flex items-center gap-1">
-          <span className="font-mono text-[11px] text-muted-foreground">{r.routineId}</span>
+          <span className="font-mono text-[0.6875rem] text-muted-foreground">{r.routineId}</span>
           {CONFLICT_IDS.has(r.id) && <AlertTriangle className="h-3 w-3 shrink-0 text-rose-500" />}
         </div>
       ),
     },
-    { key: "day", header: "Day", width: "w-[100px]", sortable: true, render: (r) => <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${DAY_BADGE[r.day] ?? ""}`}>{r.day}</span> },
+    { key: "day", header: "Day", width: "w-[100px]", sortable: true, render: (r) => <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ${DAY_BADGE[r.day] ?? ""}`}>{r.day}</span> },
     { key: "className", header: "Class", width: "w-[100px]", sortable: true, render: (r) => <span className="whitespace-nowrap text-sm font-medium text-foreground">{r.className}</span> },
     { key: "section", header: "Section", width: "w-[90px]", sortable: true, render: (r) => <span className="text-sm text-muted-foreground">Sec {r.section}</span> },
     { key: "subject", header: "Subject", width: "w-[160px]", sortable: true, render: (r) => <span className="whitespace-nowrap text-sm font-medium text-foreground">{r.subject}</span> },
@@ -84,7 +84,7 @@ export function ClassRoutineTable({ routines, onView, onEdit }: Props) {
     { key: "periodNo", header: "Period", width: "w-[80px]", align: "center", sortable: true, render: (r) => <span className="text-center text-sm font-semibold text-foreground">P{r.periodNo}</span> },
     {
       key: "shift", header: "Shift", width: "w-[90px]", sortable: true, render: (r) => (
-        <span className={`text-[10px] font-medium ${r.shift === "Morning" ? "text-amber-600 dark:text-amber-400" : r.shift === "Day" ? "text-blue-600 dark:text-blue-400" : "text-violet-600 dark:text-violet-400"}`}>
+        <span className={`text-[0.625rem] font-medium ${r.shift === "Morning" ? "text-amber-600 dark:text-amber-400" : r.shift === "Day" ? "text-blue-600 dark:text-blue-400" : "text-violet-600 dark:text-violet-400"}`}>
           {r.shift}
         </span>
       ),

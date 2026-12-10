@@ -29,7 +29,7 @@ export function PortalHeader({ title, description, actions }: { title: string; d
     <Reveal className="flex flex-wrap items-end justify-between gap-3">
       <div>
         <h1 className="text-2xl font-bold text-foreground">{title}</h1>
-        {description && <p className="mt-0.5 text-[13px] text-muted-foreground">{description}</p>}
+        {description && <p className="mt-0.5 text-[0.8125rem] text-muted-foreground">{description}</p>}
       </div>
       {actions}
     </Reveal>
@@ -56,7 +56,7 @@ function download(f: StoredFile) {
 export function FileChip({ file }: { file: StoredFile }) {
   return (
     <button type="button" onClick={() => download(file)}
-      className="inline-flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-[11.5px] text-muted-foreground hover:text-foreground">
+      className="inline-flex items-center gap-1 rounded-md border border-border/60 px-2 py-1 text-[0.71875rem] text-muted-foreground hover:text-foreground">
       <Paperclip className="h-3 w-3" /> {file.original_name}
     </button>
   );
@@ -74,17 +74,17 @@ export function TodayPeriods({ periods, showSection = false }: { periods: Period
       {periods.map((p) => (
         <div key={p.id} className={cn("flex items-center gap-3 rounded-xl border p-3",
           p.state === "now" ? "border-primary bg-primary/5" : "border-border/60", p.is_break && "bg-muted/40")}>
-          <div className="w-28 shrink-0 text-[12px] font-medium tabular-nums text-muted-foreground">{formatTimeRange(p.start_time, p.end_time, { pad: false })}</div>
+          <div className="w-28 shrink-0 text-[0.75rem] font-medium tabular-nums text-muted-foreground">{formatTimeRange(p.start_time, p.end_time, { pad: false })}</div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold text-foreground">{p.is_break ? p.label || "Break" : p.subject}</p>
+            <p className="truncate text-[0.8125rem] font-semibold text-foreground">{p.is_break ? p.label || "Break" : p.subject}</p>
             {!p.is_break && (
-              <p className="truncate text-[11.5px] text-muted-foreground">
+              <p className="truncate text-[0.71875rem] text-muted-foreground">
                 {[showSection ? p.section : p.teacher, p.room].filter(Boolean).join(" · ") || p.label}
               </p>
             )}
           </div>
-          {p.state === "now" && <span className="rounded-full bg-primary px-2 py-0.5 text-[10.5px] font-semibold text-primary-foreground">Now</span>}
-          {p.state === "next" && <span className="rounded-full bg-muted px-2 py-0.5 text-[10.5px] font-medium">Next</span>}
+          {p.state === "now" && <span className="rounded-full bg-primary px-2 py-0.5 text-[0.65625rem] font-semibold text-primary-foreground">Now</span>}
+          {p.state === "next" && <span className="rounded-full bg-muted px-2 py-0.5 text-[0.65625rem] font-medium">Next</span>}
         </div>
       ))}
     </div>
@@ -98,13 +98,13 @@ export function WeekGrid({ week, showSection = false }: { week: WeekTimetable; s
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {days.map((d) => (
         <PremiumCard key={d} className="p-4">
-          <p className="mb-2 text-[13px] font-semibold capitalize text-foreground">{d}</p>
+          <p className="mb-2 text-[0.8125rem] font-semibold capitalize text-foreground">{d}</p>
           <div className="space-y-1.5">
             {week[d].map((p) => (
-              <div key={p.id} className={cn("flex items-center gap-2 text-[12px]", p.is_break && "text-muted-foreground")}>
+              <div key={p.id} className={cn("flex items-center gap-2 text-[0.75rem]", p.is_break && "text-muted-foreground")}>
                 <span className="w-32 shrink-0 tabular-nums text-muted-foreground">{formatTimeRange(p.start_time, p.end_time, { pad: false })}</span>
                 <span className="min-w-0 flex-1 truncate font-medium">{p.is_break ? p.label || "Break" : p.subject}</span>
-                {!p.is_break && <span className="shrink-0 truncate text-[11px] text-muted-foreground">{showSection ? p.section : p.teacher ?? ""}</span>}
+                {!p.is_break && <span className="shrink-0 truncate text-[0.6875rem] text-muted-foreground">{showSection ? p.section : p.teacher ?? ""}</span>}
               </div>
             ))}
           </div>
@@ -130,21 +130,21 @@ export function AttendanceView({ summary, rows }: { summary?: AttendanceTotals; 
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-        <PremiumCard className="p-4 text-center"><p className={cn("text-2xl font-bold", tone(rate))}>{pct(rate)}</p><p className="text-[11px] text-muted-foreground">Attendance</p></PremiumCard>
+        <PremiumCard className="p-4 text-center"><p className={cn("text-2xl font-bold", tone(rate))}>{pct(rate)}</p><p className="text-[0.6875rem] text-muted-foreground">Attendance</p></PremiumCard>
         {(["present", "absent", "late", "leave"] as const).map((k) => (
-          <PremiumCard key={k} className="p-4 text-center"><p className="text-2xl font-bold">{by[k] ?? 0}</p><p className="text-[11px] capitalize text-muted-foreground">{k}</p></PremiumCard>
+          <PremiumCard key={k} className="p-4 text-center"><p className="text-2xl font-bold">{by[k] ?? 0}</p><p className="text-[0.6875rem] capitalize text-muted-foreground">{k}</p></PremiumCard>
         ))}
       </div>
       {rows.length === 0 && <PremiumEmptyState title="No attendance recorded yet" description="" />}
       {[...months].map(([m, list]) => (
         <PremiumCard key={m} className="p-4">
-          <p className="mb-2 text-[13px] font-semibold">{formatDate(`${m}-01T00:00`, { style: "monthYearLong" })}</p>
+          <p className="mb-2 text-[0.8125rem] font-semibold">{formatDate(`${m}-01T00:00`, { style: "monthYearLong" })}</p>
           <div className="flex flex-wrap gap-1.5">
             {list.map((r) => (
               <div key={r.id} title={`${r.date}: ${r.status.replace("_", " ")}${r.remark ? ` — ${r.remark}` : ""}`}
                 className="flex w-10 flex-col items-center gap-0.5">
                 <span className={cn("h-3 w-3 rounded-full", COLORS[r.status] ?? "bg-muted")} />
-                <span className="text-[10px] text-muted-foreground">{r.date.slice(8)}</span>
+                <span className="text-[0.625rem] text-muted-foreground">{r.date.slice(8)}</span>
               </div>
             ))}
           </div>
@@ -163,14 +163,14 @@ export function ResultsView({ results }: { results: ExamResultRow[] }) {
       {results.map((r) => (
         <PremiumCard key={r.exam_id} className="overflow-hidden">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-1 border-b border-border/50 p-4">
-            <p className="text-[14px] font-semibold">{r.exam}</p>
-            <span className="text-[12px] text-muted-foreground">{pct(r.percentage)} · Grade {r.grade ?? "—"} · GPA {r.gpa ?? "—"}</span>
-            {r.rank !== null && <span className="text-[12px] text-muted-foreground">Rank {r.rank}{r.section_rank !== null ? ` (section ${r.section_rank})` : ""}</span>}
-            <span className={cn("ml-auto rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize",
+            <p className="text-[0.875rem] font-semibold">{r.exam}</p>
+            <span className="text-[0.75rem] text-muted-foreground">{pct(r.percentage)} · Grade {r.grade ?? "—"} · GPA {r.gpa ?? "—"}</span>
+            {r.rank !== null && <span className="text-[0.75rem] text-muted-foreground">Rank {r.rank}{r.section_rank !== null ? ` (section ${r.section_rank})` : ""}</span>}
+            <span className={cn("ml-auto rounded-full px-2.5 py-0.5 text-[0.6875rem] font-semibold capitalize",
               r.result === "pass" ? "bg-emerald-100 text-emerald-700" : r.result === "fail" ? "bg-rose-100 text-rose-700" : "bg-muted text-muted-foreground")}>{r.result}</span>
           </div>
-          <table className="w-full text-[12.5px]">
-            <thead className="bg-muted/40 text-[11px] text-muted-foreground">
+          <table className="w-full text-[0.78125rem]">
+            <thead className="bg-muted/40 text-[0.6875rem] text-muted-foreground">
               <tr><th className="px-4 py-2 text-left">Subject</th><th className="px-4 py-2 text-right">Marks</th><th className="px-4 py-2 text-right">%</th><th className="px-4 py-2 text-right">Grade</th></tr>
             </thead>
             <tbody>
@@ -197,27 +197,27 @@ export function FeesView({ data }: { data: { summary: FeeTotals; invoices: Invoi
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-3 gap-3">
-        <PremiumCard className="p-4"><p className="text-[11px] text-muted-foreground">Billed</p><p className="text-xl font-bold">{money(data.summary.billed)}</p></PremiumCard>
-        <PremiumCard className="p-4"><p className="text-[11px] text-muted-foreground">Paid</p><p className="text-xl font-bold text-emerald-600">{money(data.summary.paid)}</p></PremiumCard>
-        <PremiumCard className="p-4"><p className="text-[11px] text-muted-foreground">Outstanding</p><p className={cn("text-xl font-bold", data.summary.outstanding > 0 ? "text-rose-600" : "")}>{money(data.summary.outstanding)}</p></PremiumCard>
+        <PremiumCard className="p-4"><p className="text-[0.6875rem] text-muted-foreground">Billed</p><p className="text-xl font-bold">{money(data.summary.billed)}</p></PremiumCard>
+        <PremiumCard className="p-4"><p className="text-[0.6875rem] text-muted-foreground">Paid</p><p className="text-xl font-bold text-emerald-600">{money(data.summary.paid)}</p></PremiumCard>
+        <PremiumCard className="p-4"><p className="text-[0.6875rem] text-muted-foreground">Outstanding</p><p className={cn("text-xl font-bold", data.summary.outstanding > 0 ? "text-rose-600" : "")}>{money(data.summary.outstanding)}</p></PremiumCard>
       </div>
       {data.invoices.length === 0 && <PremiumEmptyState title="No invoices yet" description="" />}
       <div className="space-y-2">
         {data.invoices.map((inv) => (
           <PremiumCard key={inv.id} className="flex flex-wrap items-center gap-3 p-4">
             <div className="min-w-0 flex-1">
-              <p className="text-[13px] font-semibold">{inv.billing_period || inv.number}</p>
-              <p className="text-[11.5px] text-muted-foreground">{inv.number} · issued {inv.issue_date}{inv.due_date ? ` · due ${inv.due_date}` : ""}</p>
+              <p className="text-[0.8125rem] font-semibold">{inv.billing_period || inv.number}</p>
+              <p className="text-[0.71875rem] text-muted-foreground">{inv.number} · issued {inv.issue_date}{inv.due_date ? ` · due ${inv.due_date}` : ""}</p>
             </div>
-            <div className="text-right text-[12px]">
+            <div className="text-right text-[0.75rem]">
               <p className="font-semibold">{money(Number(inv.net_amount))}</p>
               <p className={cn(Number(inv.balance) > 0 ? "text-rose-600" : "text-emerald-600")}>{Number(inv.balance) > 0 ? `${money(Number(inv.balance))} due` : "Paid"}</p>
             </div>
-            <span className="rounded-full bg-muted px-2.5 py-0.5 text-[11px] font-medium capitalize">{inv.status.replace("_", " ")}</span>
+            <span className="rounded-full bg-muted px-2.5 py-0.5 text-[0.6875rem] font-medium capitalize">{inv.status.replace("_", " ")}</span>
           </PremiumCard>
         ))}
       </div>
-      <p className="text-[11.5px] text-muted-foreground">Pay at the school accounts office; receipts are issued for every payment.</p>
+      <p className="text-[0.71875rem] text-muted-foreground">Pay at the school accounts office; receipts are issued for every payment.</p>
     </div>
   );
 }
@@ -237,9 +237,9 @@ function SubmitBox({ a }: { a: PortalAssignment }) {
   return (
     <div className="mt-3 space-y-2 border-t border-border/40 pt-3">
       <textarea value={text} onChange={(e) => setText(e.target.value)} rows={3} placeholder="Your answer…"
-        className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[12.5px] focus:outline-none focus:ring-1 focus:ring-ring" />
+        className="w-full resize-y rounded-lg border border-input bg-background px-3 py-2 text-[0.78125rem] focus:outline-none focus:ring-1 focus:ring-ring" />
       <div className="flex flex-wrap items-center gap-2">
-        <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-input px-2 py-1 text-[11.5px] text-muted-foreground hover:text-foreground">
+        <label className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-dashed border-input px-2 py-1 text-[0.71875rem] text-muted-foreground hover:text-foreground">
           <Paperclip className="h-3 w-3" /> {uploading ? "Uploading…" : "Attach file"}
           <input type="file" className="hidden" onChange={(e) => {
             const f = e.target.files?.[0]; e.target.value = "";
@@ -248,8 +248,8 @@ function SubmitBox({ a }: { a: PortalAssignment }) {
             uploadFile(f).then((sf) => setFiles((x) => [...x, sf])).catch((err) => toast.error(errorMessage(err))).finally(() => setUploading(false));
           }} />
         </label>
-        {files.map((f) => <span key={f.id} className="text-[11.5px] text-muted-foreground">{f.original_name}</span>)}
-        <Button size="sm" className="ml-auto h-8 gap-1.5 text-[12px]" disabled={submit.isPending || uploading || (!text.trim() && files.length === 0)}
+        {files.map((f) => <span key={f.id} className="text-[0.71875rem] text-muted-foreground">{f.original_name}</span>)}
+        <Button size="sm" className="ml-auto h-8 gap-1.5 text-[0.75rem]" disabled={submit.isPending || uploading || (!text.trim() && files.length === 0)}
           onClick={() => submit.mutate({ id: a.id, text, attachmentIds: files.map((f) => f.id) }, {
             onSuccess: () => { toast.success("Submitted."); setFiles([]); }, onError: (e) => toast.error(errorMessage(e)),
           })}>
@@ -274,22 +274,22 @@ export function AssignmentsView({ rows, canSubmit = false }: { rows: PortalAssig
             <button type="button" className="flex w-full flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === a.id ? null : a.id)}>
               <BookOpen className="h-4 w-4 shrink-0 text-primary" />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold">{a.title}</p>
-                <p className="text-[11.5px] text-muted-foreground">{a.subject_name} · {a.teacher_name}{a.due_at ? ` · due ${formatDateTime(a.due_at)}` : ""}</p>
+                <p className="truncate text-[0.8125rem] font-semibold">{a.title}</p>
+                <p className="text-[0.71875rem] text-muted-foreground">{a.subject_name} · {a.teacher_name}{a.due_at ? ` · due ${formatDateTime(a.due_at)}` : ""}</p>
               </div>
-              {sub?.marks != null && <span className="text-[12px] font-semibold">{sub.marks}{a.max_marks ? ` / ${a.max_marks}` : ""}</span>}
-              <span className={cn("rounded-full px-2.5 py-0.5 text-[11px] font-medium capitalize", STATUS_TONE[a.my_status] ?? "bg-muted")}>{a.my_status}</span>
+              {sub?.marks != null && <span className="text-[0.75rem] font-semibold">{sub.marks}{a.max_marks ? ` / ${a.max_marks}` : ""}</span>}
+              <span className={cn("rounded-full px-2.5 py-0.5 text-[0.6875rem] font-medium capitalize", STATUS_TONE[a.my_status] ?? "bg-muted")}>{a.my_status}</span>
             </button>
             {open === a.id && (
-              <div className="mt-3 space-y-2 text-[12.5px]">
+              <div className="mt-3 space-y-2 text-[0.78125rem]">
                 {a.instructions && <p className="whitespace-pre-line text-foreground">{a.instructions}</p>}
                 {a.attachments.length > 0 && <div className="flex flex-wrap gap-1.5">{a.attachments.map((f) => <FileChip key={f.id} file={f} />)}</div>}
                 {sub && (
                   <div className="rounded-lg bg-muted/40 p-3">
-                    <p className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5" /> Submitted {formatDateTime(sub.submitted_at)}{sub.is_late ? " (late)" : ""}</p>
+                    <p className="flex items-center gap-1.5 text-[0.71875rem] text-muted-foreground"><CheckCircle2 className="h-3.5 w-3.5" /> Submitted {formatDateTime(sub.submitted_at)}{sub.is_late ? " (late)" : ""}</p>
                     {sub.text_answer && <p className="mt-1 whitespace-pre-line">{sub.text_answer}</p>}
                     {sub.attachments.length > 0 && <div className="mt-1 flex flex-wrap gap-1.5">{sub.attachments.map((f) => <FileChip key={f.id} file={f} />)}</div>}
-                    {sub.feedback && <p className="mt-2 text-[12px]"><span className="font-semibold">Feedback:</span> {sub.feedback}</p>}
+                    {sub.feedback && <p className="mt-2 text-[0.75rem]"><span className="font-semibold">Feedback:</span> {sub.feedback}</p>}
                   </div>
                 )}
                 {canSend && <SubmitBox a={a} />}
@@ -310,12 +310,12 @@ export function MaterialsView({ rows }: { rows: PortalMaterial[] }) {
         <PremiumCard key={m.id} className="flex items-start gap-3 p-4">
           <FileText className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[13px] font-semibold">{m.title}</p>
-            <p className="text-[11.5px] text-muted-foreground">{m.subject_name}{m.teacher_name ? ` · ${m.teacher_name}` : ""} · {formatDate(m.created_at)}</p>
-            {m.description && <p className="mt-1 line-clamp-2 text-[12px] text-muted-foreground">{m.description}</p>}
+            <p className="truncate text-[0.8125rem] font-semibold">{m.title}</p>
+            <p className="text-[0.71875rem] text-muted-foreground">{m.subject_name}{m.teacher_name ? ` · ${m.teacher_name}` : ""} · {formatDate(m.created_at)}</p>
+            {m.description && <p className="mt-1 line-clamp-2 text-[0.75rem] text-muted-foreground">{m.description}</p>}
             <div className="mt-2 flex gap-2">
-              {m.file && <Button size="sm" variant="outline" className="h-7 gap-1 text-[11.5px]" onClick={() => download(m.file!)}><Download className="h-3.5 w-3.5" /> Download</Button>}
-              {m.url && <a href={m.url} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[11.5px]"><Link2 className="h-3.5 w-3.5" /> Open link</a>}
+              {m.file && <Button size="sm" variant="outline" className="h-7 gap-1 text-[0.71875rem]" onClick={() => download(m.file!)}><Download className="h-3.5 w-3.5" /> Download</Button>}
+              {m.url && <a href={m.url} target="_blank" rel="noreferrer" className="inline-flex h-7 items-center gap-1 rounded-md border px-2 text-[0.71875rem]"><Link2 className="h-3.5 w-3.5" /> Open link</a>}
             </div>
           </div>
         </PremiumCard>
@@ -339,14 +339,14 @@ export function NoticesReader() {
               <button type="button" className="flex w-full flex-wrap items-center gap-3 text-left" onClick={() => setOpen(open === n.id ? null : n.id)}>
                 {!n.readAt && <span className="h-2 w-2 shrink-0 rounded-full bg-primary" />}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold">{n.pinned ? "📌 " : ""}{n.title}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{n.category} · {n.publishDate}{n.publishedBy ? ` · ${n.publishedBy}` : ""}</p>
+                  <p className="truncate text-[0.8125rem] font-semibold">{n.pinned ? "📌 " : ""}{n.title}</p>
+                  <p className="text-[0.71875rem] text-muted-foreground">{n.category} · {n.publishDate}{n.publishedBy ? ` · ${n.publishedBy}` : ""}</p>
                 </div>
                 {n.priority === "Urgent" || n.priority === "High"
-                  ? <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-medium text-rose-700">{n.priority}</span> : null}
+                  ? <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[0.6875rem] font-medium text-rose-700">{n.priority}</span> : null}
               </button>
               {open === n.id && (
-                <div className="mt-3 space-y-2 text-[12.5px]">
+                <div className="mt-3 space-y-2 text-[0.78125rem]">
                   {n.summary && <p className="font-medium">{n.summary}</p>}
                   <p className="whitespace-pre-line">{n.body}</p>
                   {n.importantInstructions && <p className="rounded-lg bg-amber-50 p-2 text-amber-800 dark:bg-amber-950/30 dark:text-amber-300">{n.importantInstructions}</p>}
@@ -357,8 +357,8 @@ export function NoticesReader() {
                     </div>
                   )}
                   {n.requiresAcknowledgement && (n.acknowledgedAt
-                    ? <p className="flex items-center gap-1.5 text-[11.5px] text-emerald-600"><CheckCircle2 className="h-3.5 w-3.5" /> Acknowledged</p>
-                    : <Button size="sm" className="h-8 text-[12px]" disabled={ack.isPending}
+                    ? <p className="flex items-center gap-1.5 text-[0.71875rem] text-emerald-600"><CheckCircle2 className="h-3.5 w-3.5" /> Acknowledged</p>
+                    : <Button size="sm" className="h-8 text-[0.75rem]" disabled={ack.isPending}
                         onClick={() => ack.mutate(n.id, { onSuccess: () => toast.success("Acknowledged."), onError: (e) => toast.error(errorMessage(e)) })}>
                         I have read this
                       </Button>)}
@@ -368,7 +368,7 @@ export function NoticesReader() {
           ))}
           {query.hasNextPage && (
             <div className="flex justify-center pt-1">
-              <Button size="sm" variant="outline" className="h-8 text-[12px]" disabled={query.isFetchingNextPage}
+              <Button size="sm" variant="outline" className="h-8 text-[0.75rem]" disabled={query.isFetchingNextPage}
                 onClick={() => query.fetchNextPage()}>
                 {query.isFetchingNextPage ? "Loading…" : `Load more (${notices.length} of ${query.total})`}
               </Button>

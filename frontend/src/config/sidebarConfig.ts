@@ -1,6 +1,7 @@
 import {
   Bell,
   BellRing,
+  BookOpen,
   Award,
   BarChart2,
   CalendarCheck,
@@ -11,10 +12,13 @@ import {
   CircleUser,
   ClipboardList,
   CreditCard,
+  FileSpreadsheet,
   FileText,
+  Flag,
   FolderOpen,
   GraduationCap,
   HandCoins,
+  HeartHandshake,
   Layers,
   LayoutDashboard,
   Library,
@@ -32,7 +36,9 @@ import {
   ShieldCheck,
   Table2,
   TrendingDown,
+  TrendingUp,
   UserCheck,
+  UserPlus,
   UserRound,
   UserCog,
   Users,
@@ -64,9 +70,9 @@ export interface NavGroup {
 }
 
 /**
- * All role-based sidebar configs in one place. The admin nav follows the
- * design's two groups (Menu / General); every admin route stays reachable,
- * deeper pages sit under expandable items. One admin tree serves every staff
+ * All role-based sidebar configs in one place. The admin nav has four short
+ * groups; every admin route stays reachable, deeper pages sit under
+ * expandable items. One admin tree serves every staff
  * role: PortalLayout hides what the current user can't open, using the same
  * table as the route guard (lib/access/routes).
  */
@@ -76,7 +82,23 @@ export const schoolAdminSidebar: NavGroup[] = [
     label: "Menu",
     items: [
       { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-      { to: "/students", label: "Students", icon: GraduationCap, fallback: "/students/list" },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      {
+        to: "/students", label: "Students", icon: GraduationCap,
+        children: [
+          { to: "/students",           label: "Overview",     icon: LayoutDashboard },
+          // Profile and edit pages belong to the list.
+          { to: "/students/list",      label: "All Students", icon: Users, activeOn: /^\/students\/(?!list$|new$|import$|promotion$|id-cards$|admission-form)[^/]+(\/edit)?$/ },
+          { to: "/students/new",       label: "Add Student",  icon: UserPlus },
+          { to: "/students/import",    label: "Bulk Import",  icon: FileSpreadsheet },
+          { to: "/students/promotion", label: "Promotion",    icon: TrendingUp },
+          { to: "/students/id-cards",  label: "ID Cards",     icon: CreditCard },
+        ],
+      },
       {
         to: "/teachers", label: "Teachers", icon: Users,
         children: [
@@ -89,22 +111,39 @@ export const schoolAdminSidebar: NavGroup[] = [
           { to: "/teachers/performance", label: "Performance",  icon: Award },
         ],
       },
-      { to: "/parents", label: "Parents", icon: UserRound },
       {
-        to: "/classes", label: "Classes", icon: Layers,
+        to: "/parents", label: "Parents", icon: UserRound,
         children: [
-          { to: "/classes",       label: "All Classes",   icon: Layers },
-          { to: "/subjects",      label: "Subjects",      icon: FileText },
+          { to: "/parents",            label: "Overview",          icon: LayoutDashboard },
+          // Profile, edit and add pages belong to the list.
+          { to: "/parents/list",       label: "All Parents",       icon: Users, activeOn: /^\/parents\/(?!list$|links|meetings|visits|volunteers|aid)[^/]+(\/edit)?$/ },
+          { to: "/parents/meetings",   label: "Meetings",          icon: CalendarDays },
+          { to: "/parents/visits",     label: "Visits & Appointments", icon: CalendarClock },
+          { to: "/parents/volunteers", label: "Volunteers & Skills",   icon: HeartHandshake },
+          { to: "/parents/aid",        label: "Financial Aid",         icon: HandCoins },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Academics",
+    items: [
+      {
+        to: "/academics/classes", label: "Classes", icon: Layers,
+        children: [
+          { to: "/academics/classes",  label: "All Classes",           icon: Layers },
+          { to: "/academics/subjects", label: "Subjects", icon: FileText },
+          { to: "/academics/syllabus", label: "Syllabus",              icon: BookOpen },
+          { to: "/academics/houses",   label: "Houses",                icon: Flag },
         ],
       },
       {
         to: "/timetable", label: "Timetable", icon: CalendarDays,
         children: [
-          { to: "/timetable",               label: "Overview",          icon: LayoutDashboard },
+          { to: "/timetable",               label: "Overview",          icon: LayoutDashboard, activeOn: /^\/timetable\/generate$/ },
           { to: "/timetable/class",         label: "Class Timetable",   icon: Layers },
           { to: "/timetable/teachers",      label: "Teacher Timetable", icon: Users },
           { to: "/timetable/master",        label: "Master View",       icon: Table2 },
-          { to: "/timetable/generate",      label: "Generate",          icon: Wand2 },
           { to: "/timetable/bell-schedule", label: "Bell Schedule",     icon: BellRing },
           { to: "/timetable/adjustments",   label: "Adjustments",       icon: Repeat2 },
           { to: "/timetable/rules",         label: "Rules",             icon: SlidersHorizontal },
@@ -142,7 +181,7 @@ export const schoolAdminSidebar: NavGroup[] = [
     ],
   },
   {
-    label: "General",
+    label: "Management",
     items: [
       {
         to: "/finance", label: "Fees & Finance", icon: Wallet,
@@ -193,6 +232,11 @@ export const schoolAdminSidebar: NavGroup[] = [
           { to: "/users/security", label: "Security & Activity", icon: Lock },
         ],
       },
+    ],
+  },
+  {
+    label: "Support",
+    items: [
       { to: "/help", label: "Help", icon: CircleHelp },
       // One entry: the module has its own grouped navigation.
       { to: "/settings", label: "Settings", icon: Settings },
@@ -268,6 +312,8 @@ export const teacherSidebar: NavGroup[] = [
       { to: "/teacher/timetable",    label: "Timetable",    icon: CalendarDays },
       { to: "/teacher/lesson-plans", label: "Lesson Plans", icon: NotebookPen },
       { to: "/teacher/materials",    label: "Materials",    icon: FolderOpen },
+      { to: "/academics/classes",    label: "Classes & Sections", icon: Layers },
+      { to: "/academics/syllabus",   label: "Syllabus",     icon: BookOpen },
     ],
   },
   {

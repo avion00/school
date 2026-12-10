@@ -32,12 +32,12 @@ export function ParentNoticeBoard({ notices }: { notices: ParentNotice[] }) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-[13px] font-semibold text-foreground">{notice.title}</p>
-                    <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${cfg.cls}`}>
+                    <p className="text-[0.8125rem] font-semibold text-foreground">{notice.title}</p>
+                    <span className={`rounded-full px-2 py-0.5 text-[0.625rem] font-semibold ${cfg.cls}`}>
                       {notice.category}
                     </span>
                   </div>
-                  <div className="mt-0.5 flex gap-2 text-[11px] text-muted-foreground">
+                  <div className="mt-0.5 flex gap-2 text-[0.6875rem] text-muted-foreground">
                     <span>{notice.author}</span>
                     <span>·</span>
                     <span>{notice.timeAgo}</span>
@@ -45,9 +45,9 @@ export function ParentNoticeBoard({ notices }: { notices: ParentNotice[] }) {
                 </div>
               </div>
               {/* Body */}
-              <p className="mt-3 text-[12.5px] leading-relaxed text-muted-foreground">{notice.text}</p>
+              <p className="mt-3 text-[0.78125rem] leading-relaxed text-muted-foreground">{notice.text}</p>
               {/* Date */}
-              <p className="mt-2 text-[11px] text-muted-foreground/60">
+              <p className="mt-2 text-[0.6875rem] text-muted-foreground/60">
                 {formatDate(notice.date, { style: "long" })}
               </p>
             </div>

@@ -13,7 +13,7 @@ export function ExamStatusBadge({ status, className }: { status: ExamStatus; cla
   const { label, cls } = STATUS_CFG[status] ?? STATUS_CFG.draft;
   return (
     <span className={cn(
-      "inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1",
+      "inline-flex items-center rounded-full px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide ring-1",
       cls, className,
     )}>
       {label}

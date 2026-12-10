@@ -17,7 +17,8 @@ export const USE_MOCKS = import.meta.env.VITE_USE_MOCKS !== "false";
  */
 export const MOCK_AUTH = USE_MOCKS && import.meta.env.VITE_MOCK_AUTH !== "false";
 
-const DELAY = { normal: [600, 1200], slow: [2500, 4000] } as const;
+/** Demo data answers at once; pick "slow" in the dev panel to see loading states. */
+const DELAY = { normal: [0, 0], slow: [2500, 4000] } as const;
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -27,11 +28,11 @@ function randomDelay([min, max]: readonly [number, number]) {
 
 export class ServiceError extends Error {}
 
-/** A shorter delay for modules that should feel quick (skeletons still show). */
-export const QUICK_DELAY = [300, 700] as const;
+/** The delay services pass explicitly; kept so one module can be slowed while testing. */
+export const QUICK_DELAY = [0, 0] as const;
 
 /**
- * Resolves `build()` after a realistic delay, honoring the dev mock scenario.
+ * Resolves `build()` asynchronously, honoring the dev mock scenario.
  * The school is the one current when the call is made: `build` runs in it even
  * if the app has moved on, and its result is checked for other schools' records.
  */
