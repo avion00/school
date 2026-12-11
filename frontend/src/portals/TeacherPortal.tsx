@@ -14,6 +14,8 @@ import { PremiumSkeleton } from "@/components/ui/PremiumSkeleton";
 import { FileChip, Loaded, NoticesReader, PortalHeader, TodayPeriods, WeekGrid } from "@/components/portal/PortalViews";
 import { PortalAccount } from "@/components/portal/PortalAccount";
 import { PortalHelp } from "@/components/portal/PortalHelp";
+import { HelpCenter } from "@/components/support/HelpCenter";
+import { USE_MOCKS as HELP_MOCKS } from "@/services/source";
 import { useMoney } from "@/api/billing";
 import { uploadFile, type StoredFile } from "@/api/files";
 import { errorMessage } from "@/api/http";
@@ -412,7 +414,7 @@ export function TeacherLessonPlansPage() {
 }
 
 export const TeacherNoticesPage = () => (<div className="space-y-5"><PortalHeader title="Notices" /><NoticesReader /></div>);
-export const TeacherHelpPage = PortalHelp;
+export const TeacherHelpPage = () => (HELP_MOCKS ? <HelpCenter role="teacher" /> : <PortalHelp />);
 
 function PayAndAttendance() {
   const slips = useMyPayslips();

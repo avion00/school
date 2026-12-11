@@ -53,6 +53,9 @@ interface Draft {
   fields: FieldRules;
 }
 
+/** Below 1280px the header buttons shrink to round icon buttons. */
+const SQUEEZE = "max-xl:w-11 max-xl:gap-0 max-xl:px-0";
+
 const FIELD_WORDS = { amounts: "see fee amounts", status: "see fee status only", hidden: "not see fees" } as const;
 
 /** The data-access changes in plain words. */
@@ -163,30 +166,31 @@ export function RolesPage() {
     <div className="space-y-6">
       <PageHeader
         size="display"
+        descriptionBelow
         breadcrumbs={[{ label: "Users & Access", to: "/users" }, { label: "Roles & Permissions" }]}
         title="Roles & Permissions"
         description="Decide who can see and do what — changes apply to everyone in the role."
         actions={
           <>
-            <Button variant="outline" size="lg" shape="pill" onClick={() => setComparing(true)}>
-              <GitCompareArrows aria-hidden /> Compare Roles
+            <Button variant="outline" size="lg" shape="pill" className={SQUEEZE} title="Compare Roles" onClick={() => setComparing(true)}>
+              <GitCompareArrows aria-hidden /> <span className="max-xl:sr-only">Compare Roles</span>
             </Button>
             {canEdit && (
-              <Button variant="outline" size="lg" shape="pill" onClick={() => void viewRole()} loading={opening || viewer.isPending}>
-                <Eye aria-hidden /> View as Role
+              <Button variant="outline" size="lg" shape="pill" className={SQUEEZE} title="View as Role" onClick={() => void viewRole()} loading={opening || viewer.isPending}>
+                <Eye aria-hidden /> <span className="max-xl:sr-only">View as Role</span>
               </Button>
             )}
             {canCreate && (
-              <Button size="lg" shape="pill" onClick={() => setCreating(role.id)}>
-                <Plus aria-hidden /> New Role
+              <Button size="lg" shape="pill" className={SQUEEZE} title="New Role" onClick={() => setCreating(role.id)}>
+                <Plus aria-hidden /> <span className="max-xl:sr-only">New Role</span>
               </Button>
             )}
           </>
         }
       />
 
-      <div className="grid items-start gap-grid lg:grid-cols-[minmax(0,1fr)_minmax(0,3fr)]">
-        <RoleList roles={roles} active={role.id} onSelect={open} onNew={canCreate ? () => setCreating(role.id) : undefined} />
+      <div className="grid items-start gap-grid lg:grid-cols-[17rem_minmax(0,1fr)] 2xl:grid-cols-[19rem_minmax(0,1fr)]">
+        <RoleList roles={roles} active={role.id} onSelect={open} />
 
         <div className="min-w-0 space-y-grid">
           <Card>

@@ -12,7 +12,7 @@ import { findSubstitutes } from "@/lib/scheduler/substitutes";
 import { validateMove, validateSwap } from "@/lib/scheduler/conflicts";
 import { indexLessons, teachersOf, type SchedAssignment } from "@/lib/scheduler/context";
 import { isoDay, shift } from "@/lib/dates";
-import { DEFAULT_SCHEDULES } from "@/lib/timetable/bellDefaults";
+import { DEFAULT_SCHEDULES, WINTER_SCHEDULE, winterRange } from "@/lib/timetable/bellDefaults";
 import { academicSeed } from "@/mocks/academics";
 import { buildContext, mergeParallel, type ContextSection, type ContextSubject, type ContextTeacher } from "@/lib/timetable/buildContext";
 import { DEFAULT_PREFERENCES, DEFAULT_TIMETABLE_RULES } from "@/lib/timetable/rulesDefaults";
@@ -126,7 +126,7 @@ function buildSpecialDays(today: Date): SpecialDay[] {
 export function createTimetableSeed(input: TimetableSeedInput): TimetableSeed {
   const { now } = input;
   const today = isoDay(now);
-  const schedules = DEFAULT_SCHEDULES.map((s) => structuredClone(s));
+  const schedules = [...DEFAULT_SCHEDULES.map((s) => structuredClone(s)), { ...structuredClone(WINTER_SCHEDULE), dateRange: winterRange(now) }];
   const rules = structuredClone(DEFAULT_TIMETABLE_RULES);
   const rooms = buildRooms(input.sections);
   const school = seedProfile();

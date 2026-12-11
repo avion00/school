@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Clock3, Download, Eye, KeyRound, LogOut, MoreVertical, Plus, Send, Unlock, Upload, UserCheck, UserCog, Users, UsersRound, UserX } from "lucide-react";
+import { Download, Eye, KeyRound, LogOut, MoreVertical, Plus, Send, ShieldCheck, Unlock, Upload, UserCheck, UserCog, UserX } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 
@@ -19,10 +19,11 @@ import { FilterBar, SearchField } from "@/components/ui/FilterBar";
 import { IconButton } from "@/components/ui/icon-button";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { ScrollRow } from "@/components/support/ScrollRow";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
 import { lastSeen, USER_STATUS } from "@/components/users/meta";
 import { useAccountActions } from "@/components/users/useAccountActions";
-import { RoleChips, TwoStepMark, UserCell, UserStatusChip } from "@/components/users/UserBits";
+import { RoleChips, UserCell, UserStatusChip } from "@/components/users/UserBits";
 import { useAccessWrite, useUsers, useUserStats } from "@/hooks/access/useAccessData";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { useUrlState } from "@/hooks/useUrlState";
@@ -34,11 +35,10 @@ import type { AccountStatus, UserRow, UserTab } from "@/types/access";
 const DEFAULTS = { tab: "all", role: "", status: "", class: "", q: "" };
 const TABS: { value: UserTab; label: string }[] = [
   { value: "all", label: "All" },
-  { value: "teachers", label: "Teachers" },
-  { value: "staff", label: "Staff" },
   { value: "students", label: "Students" },
   { value: "parents", label: "Parents" },
-  { value: "admins", label: "Admins" },
+  { value: "teachers", label: "Teachers" },
+  { value: "staff", label: "Staff & admins" },
 ];
 const GRID = "grid gap-grid sm:grid-cols-2 xl:grid-cols-4";
 
@@ -51,24 +51,24 @@ function UserKpis() {
     <>
       <AsyncContent
         query={query}
-        skeleton={<div className={GRID}>{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} tile />)}</div>}
+        skeleton={<div className={GRID}>{Array.from({ length: 4 }, (_, i) => <KpiCardSkeleton key={i} />)}</div>}
         frame={(n) => <Card className="p-card">{n}</Card>}
         empty={{ title: "No accounts yet" }}
       >
         {(s) => (
           <div className={GRID}>
             <StaggerItem>
-              <KpiCard highlighted label="Total Accounts" icon={UsersRound} iconStyle="tile" value={s.total} format={formatCount} trend={{ value: formatCount(s.newThisMonth), direction: "up", suffix: "this month" }} />
+              <KpiCard highlighted label="Total Accounts" value={s.total} format={formatCount} trend={{ value: formatCount(s.newThisMonth), direction: "up", suffix: "this month" }} />
             </StaggerItem>
             <StaggerItem>
               <KpiCard
-                label="Active Today" icon={UserCheck} iconStyle="tile" value={s.activeToday} format={formatCount}
+                label="Active Today" value={s.activeToday} format={formatCount}
                 aside={<RingChart value={s.total ? (s.activeToday / s.total) * 100 : 0} label={`${s.activeToday} of ${s.total} accounts signed in today`} size="sm" />}
               />
             </StaggerItem>
             <StaggerItem>
               <KpiCard
-                label="Not Activated Yet" icon={Clock3} iconStyle="tile" iconTone="info" value={s.notActivated} format={formatCount} wrapLabel
+                label="Not Activated Yet" value={s.notActivated} format={formatCount} wrapLabel
                 footer={
                   <Can permission="users.edit">
                     <Button variant="soft" size="xs" shape="pill" disabled={!s.notActivated} onClick={() => setConfirmRemind(true)}>
@@ -80,7 +80,7 @@ function UserKpis() {
             </StaggerItem>
             <StaggerItem>
               <KpiCard
-                label="Inactive 90+ days" icon={UserX} iconStyle="tile" iconTone="warning" value={s.inactive} format={formatCount} wrapLabel
+                label="Inactive 90+ Days" tone={s.inactive ? "warning" : "default"} value={s.inactive} format={formatCount} wrapLabel
                 footer={
                   <Button variant="soft" size="xs" shape="pill" onClick={() => navigate("/users?status=inactive")}>
                     Review
@@ -146,12 +146,26 @@ export function UsersListPage() {
   const filtered = Boolean(state.role || state.status || state.class || state.q);
 
   const columns: DataTableColumn<UserRow>[] = [
-    { key: "name", header: "User", card: "title", width: "w-[20rem]", sortValue: (r) => r.name, render: (r) => <UserCell user={r} /> },
-    { key: "role", header: "Role", width: "w-48", render: (r) => <RoleChips roles={r.roles} /> },
-    { key: "linked", header: "Linked To", card: "full", render: (r) => <span className="block max-w-[18rem] truncate" title={r.linkedLabel}>{r.linkedLabel}</span> },
-    { key: "last", header: "Last Login", width: "w-32", sortValue: (r) => r.lastLoginAt ?? "", render: (r) => <span className="whitespace-nowrap text-fg-muted">{lastSeen(r.lastLoginAt)}</span> },
-    { key: "twoStep", header: "2-Step", width: "w-16", align: "center", hideOnMobile: true, render: (r) => <TwoStepMark on={r.twoStepEnabled} /> },
-    { key: "status", header: "Status", width: "w-36", render: (r) => <UserStatusChip status={r.status} /> },
+    { key: "name", header: "User", card: "title", sortValue: (r) => r.name, render: (r) => <div className="max-w-[15rem] xl:max-w-[18rem]"><UserCell user={r} /></div> },
+    { key: "role", header: "Role", width: "w-52", render: (r) => <RoleChips roles={r.roles} /> },
+    { key: "linked", header: "Linked To", card: "full", showFrom: 1120, render: (r) => <span className="block max-w-[16rem] truncate text-fg-muted" title={r.linkedLabel}>{r.linkedLabel}</span> },
+    { key: "last", header: "Last Login", width: "w-32", showFrom: 860, sortValue: (r) => r.lastLoginAt ?? "", render: (r) => <span className="whitespace-nowrap text-fg-muted">{lastSeen(r.lastLoginAt)}</span> },
+    {
+      key: "status",
+      header: "Status",
+      width: "w-40",
+      render: (r) => (
+        <span className="inline-flex items-center gap-2">
+          <UserStatusChip status={r.status} />
+          {r.twoStepEnabled && (
+            <span title="2-step sign-in is on" className="inline-flex text-success">
+              <ShieldCheck className="h-4 w-4" aria-hidden />
+              <span className="sr-only">2-step on</span>
+            </span>
+          )}
+        </span>
+      ),
+    },
   ];
 
   const exportList = () =>
@@ -236,31 +250,44 @@ export function UsersListPage() {
         <StaggerItem>
           <Card>
             <div className="space-y-4 p-card">
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <CardHeading title="All Accounts" icon={Users} iconStyle="tile" />
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+                <CardHeading title="All Accounts" subtitle={counts ? `${formatCount(counts.all)} sign-in accounts` : undefined} />
+                <SearchField value={state.q} onChange={(q) => update({ q })} placeholder="Search name, phone, email or username…" label="Search users" className="w-full sm:w-80" />
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                {selected.length ? (
+                  <BulkActionBar
+                    count={selected.length}
+                    onClear={() => setSelected([])}
+                    actions={[
+                      { label: "Reset password", icon: KeyRound, permission: "users.edit", onClick: () => actions.askReset(picked()) },
+                      { label: "Send login details", icon: Send, permission: "users.edit", onClick: () => actions.sendLogins(picked()) },
+                      { label: "Change role", icon: UserCog, permission: "users.edit", onClick: () => actions.askRole(picked()) },
+                      { label: "Deactivate", icon: UserX, tone: "danger", permission: "users.edit", onClick: () => actions.askDeactivate(picked()) },
+                    ]}
+                  />
+                ) : (
+                  <ScrollRow className="min-w-0 flex-1">
+                    <SegmentedControl
+                      options={TABS.map((t) => ({ ...t, count: counts?.[t.value] }))}
+                      value={tab === "admins" ? "staff" : tab}
+                      onChange={(t) => update({ tab: t })}
+                      size="sm"
+                      variant="pills"
+                      countStyle="badge"
+                      ariaLabel="Kind of account"
+                      className="w-max flex-nowrap"
+                    />
+                  </ScrollRow>
+                )}
                 <FilterBar
+                  className="shrink-0"
                   filters={[
                     { key: "role", label: "Role", value: state.role, options: roles.map((r) => ({ value: r.id, label: r.name })), onChange: (role) => update({ role }) },
                     { key: "status", label: "Status", allLabel: "All statuses", value: filters.status, options: Object.entries(USER_STATUS).map(([value, s]) => ({ value, label: s.label })), onChange: (status) => update({ status }) },
                     { key: "class", label: "Class", allLabel: "All classes", value: state.class, options: query.data?.classes ?? [], onChange: (v) => update({ class: v }) },
                   ]}
                   onClearAll={() => reset(["role", "status", "class"])}
-                />
-              </div>
-              <SearchField value={state.q} onChange={(q) => update({ q })} placeholder="Search by name, phone, email or username…" label="Search users" className="max-w-md" />
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="scrollbar-none max-w-full overflow-x-auto">
-                  <SegmentedControl options={TABS.map((t) => ({ ...t, count: counts?.[t.value] }))} value={tab} onChange={(t) => update({ tab: t })} size="md" ariaLabel="Kind of account" />
-                </div>
-                <BulkActionBar
-                  count={selected.length}
-                  onClear={() => setSelected([])}
-                  actions={[
-                    { label: "Reset password", icon: KeyRound, permission: "users.edit", onClick: () => actions.askReset(picked()) },
-                    { label: "Send login details", icon: Send, permission: "users.edit", onClick: () => actions.sendLogins(picked()) },
-                    { label: "Change role", icon: UserCog, permission: "users.edit", onClick: () => actions.askRole(picked()) },
-                    { label: "Deactivate", icon: UserX, tone: "danger", permission: "users.edit", onClick: () => actions.askDeactivate(picked()) },
-                  ]}
                 />
               </div>
 
@@ -279,9 +306,9 @@ export function UsersListPage() {
                 rowActions={rowActions}
                 cardsOnPhone
                 pageSize={phone ? 20 : undefined}
-                windowed={{ rowHeight: 64, resetKey: JSON.stringify([tab, filters]) }}
+                windowed={{ rowHeight: 56, resetKey: JSON.stringify([tab, filters]) }}
                 maxHeight="max-h-[40rem]"
-                minWidth="min-w-[62rem]"
+                density="compact"
                 empty={{ title: filtered ? "No accounts match these filters" : "No accounts yet", icon: UserX }}
               />
               {!query.isPending && rows.length > 0 && (

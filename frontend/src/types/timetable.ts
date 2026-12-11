@@ -12,7 +12,8 @@ export type SchoolDay = 0 | 1 | 2 | 3 | 4 | 5;
 
 /* ── Bell schedule ────────────────────────────────────────────────────── */
 
-export type SlotType = "class" | "break" | "lunch" | "assembly";
+/** "zero" = an optional early period before assembly (no timetable lessons). */
+export type SlotType = "class" | "break" | "lunch" | "assembly" | "zero";
 
 export interface Slot {
   /** Class slots use stable ids p1…p8 so lessons survive time edits; others are free-form. */
@@ -25,7 +26,7 @@ export interface Slot {
   order: number;
 }
 
-export type ScheduleType = "regular" | "short" | "exam" | "event" | "custom";
+export type ScheduleType = "regular" | "short" | "exam" | "event" | "seasonal" | "custom";
 
 export interface BellSchedule {
   /** The owning school (see types/tenancy). */
@@ -35,11 +36,23 @@ export interface BellSchedule {
   type: ScheduleType;
   slots: Slot[];
   appliesToDays: SchoolDay[];
+  /** Seasonal schedules (winter timing): the dates they cover. */
+  dateRange?: { from: string; to: string };
+  shift?: "morning" | "day";
+  /** Archived schedules stay for history but no date uses them. */
+  status?: "active" | "archived";
+  /** A saved change waiting for its start date (changes never apply mid-day). */
+  pending?: { slots: Slot[]; appliesToDays: SchoolDay[]; dateRange?: { from: string; to: string }; effectiveFrom: string };
+  /** When the current rows took effect. */
+  effectiveFrom?: string;
 }
 
 export interface SpecialDay {
   date: string;
+  /** A schedule id, or "closed" (no school). */
   scheduleId: string;
+  /** Where it came from; exam and event days are created automatically. */
+  source?: "manual" | "exam" | "event" | "holiday";
   reason: string;
   /** Event days: class slots replaced by the event for these grades (empty = everyone). */
   eventGrades?: number[];
@@ -336,6 +349,8 @@ export interface ClassTimetable {
   changes: DraftChange[];
   subjectCounts: { subject: SubjectInfo; placed: number; required: number }[];
   autoFilled: number;
+  /** A bell schedule change touched this class's periods; cleared when its timetable is published. */
+  needsReview?: boolean;
 }
 
 export interface TeacherWeek {
@@ -473,7 +488,8 @@ export interface AdjustmentsDay {
   date: string;
   schedule: BellSchedule;
   adjustments: AdjustmentView[];
-  onLeave: { teacher: TeacherInfo; leaveType: string; covered: number; total: number }[];
+  /** Teachers away: approved leave (leaveType) or away without leave (note, e.g. "At a CDC training"). */
+  onLeave: { teacher: TeacherInfo; leaveType: string; note?: string; covered: number; total: number }[];
   events: SpecialDay[];
   notificationsSent: number;
   /** One class's lessons for the day timeline (the first adjusted class, else 8A). */

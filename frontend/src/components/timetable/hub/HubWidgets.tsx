@@ -274,7 +274,7 @@ const QUICK: { to: string; icon: LucideIcon; title: string }[] = [
   { to: "/timetable/teachers", icon: Users, title: "Teacher Timetable" },
   { to: "/timetable/master", icon: Table2, title: "Master View" },
   { to: "/timetable/bell-schedule", icon: BellRing, title: "Bell Schedule" },
-  { to: "/timetable/rules", icon: SlidersHorizontal, title: "Rules" },
+  { to: "/settings/timetable", icon: SlidersHorizontal, title: "Rules" },
 ];
 
 export function QuickActionsCard() {

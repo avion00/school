@@ -5,14 +5,14 @@
  * same store Teachers › Leave & Substitution reads.
  */
 import { useMemo, useState } from "react";
-import { CalendarDays, Check, Clock, UserRound } from "lucide-react";
+import { Check, Clock, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
-import { FilterBar, SearchField } from "@/components/ui/FilterBar";
+import { SearchField } from "@/components/ui/FilterBar";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PersonAvatar } from "@/components/ui/avatar";
@@ -20,14 +20,15 @@ import { PremiumSelect } from "@/components/ui/PremiumSelect";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { Switch } from "@/components/ui/switch";
-import { DAY_LONG, DAY_SHORT, slotTime } from "@/components/timetable/meta";
+import { DAY_LONG, slotTime } from "@/components/timetable/meta";
 import { useAdjustments, useAssignAdjustment, useTeachersFreeBusy } from "@/hooks/timetable/useTimetable";
+import { useFormat } from "@/hooks/useFormat";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { formatTime } from "@/lib/attendance";
 import { subjectSurface } from "@/lib/timetable/subjectColors";
-import { SCHOOL_DAYS } from "@/lib/timetable/week";
+import { schoolDayOfIso } from "@/lib/timetable/week";
 import { cn } from "@/lib/utils";
-import type { FreeBusyRow, SchoolDay, Slot, TeacherInfo } from "@/types/timetable";
+import type { FreeBusyRow, Slot, TeacherInfo } from "@/types/timetable";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't do that. Please try again.");
 
@@ -158,25 +159,19 @@ function Cell({ cell, onFree, label }: { cell: FreeBusyRow["cells"][number]; onF
 
 export function AllTeachersView({
   date,
-  weekDates,
   today,
   currentSlotId,
-  onDayChange,
   onOpenTeacher,
 }: {
   date: string;
-  weekDates: string[];
   today: string;
   currentSlotId: string | null;
-  onDayChange: (date: string) => void;
   onOpenTeacher: (teacherId: string) => void;
 }) {
+  const format = useFormat();
   const query = useTeachersFreeBusy(date);
   const phone = useMediaQuery("(max-width: 767px)");
   const [q, setQ] = useState("");
-  const [dept, setDept] = useState("");
-  const [subject, setSubject] = useState("");
-  const [freeIn, setFreeIn] = useState("");
   const [phoneSlot, setPhoneSlot] = useState("");
   const [target, setTarget] = useState<Target | null>(null);
   const data = query.data;
@@ -186,61 +181,23 @@ export function AllTeachersView({
     const text = q.trim().toLowerCase();
     return (data?.rows ?? []).filter(
       (r) =>
-        (!text || r.teacher.name.toLowerCase().includes(text) || r.subjects.some((s) => s.toLowerCase().includes(text))) &&
-        (!dept || r.teacher.department === dept) &&
-        (!subject || r.subjects.includes(subject)) &&
-        (!freeIn || r.cells.find((c) => c.slotId === freeIn)?.state === "free"),
+        !text || r.teacher.name.toLowerCase().includes(text) || r.subjects.some((s) => s.toLowerCase().includes(text)) || r.teacher.department.toLowerCase().includes(text),
     );
-  }, [data, q, dept, subject, freeIn]);
-
-  const departments = [...new Set((data?.rows ?? []).map((r) => r.teacher.department))].sort();
-  const subjects = [...new Set((data?.rows ?? []).flatMap((r) => r.subjects))].sort();
+  }, [data, q]);
   const pLabel = (slotId: string) => `P${slots.findIndex((s) => s.id === slotId) + 1}`;
   const isToday = date === today;
   const live = isToday ? currentSlotId : null;
   const pickFree = (row: FreeBusyRow, slot: Slot) => setTarget({ teacher: row.teacher, slot, period: slots.findIndex((s) => s.id === slot.id) + 1 });
 
-  const dayPills = (
-    <div className="flex flex-wrap gap-1.5" role="group" aria-label="Day">
-      {SCHOOL_DAYS.map((d: SchoolDay) => {
-        const on = weekDates[d] === date;
-        return (
-          <button
-            key={d}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onDayChange(weekDates[d])}
-            className={cn(
-              "inline-flex h-9 items-center gap-1.5 rounded-pill px-3.5 text-sm font-medium transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
-              on ? "bg-primary text-primary-foreground" : "bg-surface text-fg shadow-card hover:bg-surface-muted",
-            )}
-          >
-            {DAY_SHORT[d]}
-            {weekDates[d] === today && <span className={cn("h-1.5 w-1.5 rounded-pill", on ? "bg-primary-foreground" : "bg-primary")} aria-label="today" />}
-          </button>
-        );
-      })}
-    </div>
-  );
+  const schoolDay = schoolDayOfIso(date);
+  const dayName = schoolDay === null ? "Saturday" : DAY_LONG[schoolDay];
 
   return (
     <div className="space-y-grid">
-      <Card className="space-y-4 p-card">
-        {dayPills}
-        <FilterBar
-          leading={<SearchField value={q} onChange={setQ} placeholder="Search teachers or subjects…" label="Search teachers" className="w-full sm:w-64" />}
-          filters={[
-            { key: "dept", label: "Department", value: dept, onChange: setDept, options: departments.map((d) => ({ value: d, label: d })) },
-            { key: "subject", label: "Subject", value: subject, onChange: setSubject, options: subjects.map((s) => ({ value: s, label: s })) },
-            { key: "free", label: "Free in period", allLabel: "Any period", value: freeIn, onChange: setFreeIn, options: slots.map((s, i) => ({ value: s.id, label: `Free in P${i + 1} · ${formatTime(s.start)}` })) },
-          ]}
-          onClearAll={() => (setQ(""), setDept(""), setSubject(""), setFreeIn(""))}
-        />
-      </Card>
-
       <Card
-        title={`${DAY_LONG[SCHOOL_DAYS.find((d) => weekDates[d] === date) ?? 0]}${isToday ? " · Today" : ""}`}
-        subtitle={freeIn ? `${rows.length} teachers free in ${pLabel(freeIn)}` : `${rows.length} teachers · click a free period to assign cover`}
+        title={`${dayName}, ${format.date(date, { style: "dayMonth" })}${isToday ? " · Today" : ""}`}
+        subtitle={`${rows.length} ${rows.length === 1 ? "teacher" : "teachers"} · click a free period to assign cover`}
+        actions={<SearchField value={q} onChange={setQ} placeholder="Search teacher or subject…" label="Search teachers" className="w-full sm:w-72" />}
         bodyClassName="p-0"
       >
         {query.isError ? (
@@ -250,7 +207,7 @@ export function AllTeachersView({
             <Skeleton className="h-96 w-full rounded-tile" />
           </div>
         ) : !rows.length ? (
-          <EmptyState icon={UserRound} title="No teachers match" description="Clear a filter to see more." />
+          <EmptyState icon={UserRound} title="No teachers match" description="Try a different name or subject." />
         ) : phone ? (
           <div className="space-y-3 p-4">
             <PremiumSelect aria-label="Period" value={phoneSlot || slots[0]?.id || ""} onChange={setPhoneSlot} options={slots.map((s, i) => ({ value: s.id, label: `P${i + 1} · ${slotTime(s)}` }))} />
@@ -290,7 +247,7 @@ export function AllTeachersView({
                     Teacher
                   </th>
                   {slots.map((s, i) => (
-                    <th key={s.id} scope="col" className={cn("sticky top-0 z-20 border-b border-border px-1 py-2 text-center", s.id === live ? "bg-primary-soft" : "bg-surface", s.id === freeIn && "bg-success-soft")}>
+                    <th key={s.id} scope="col" className={cn("sticky top-0 z-20 border-b border-border px-1 py-2 text-center", s.id === live ? "bg-primary-soft" : "bg-surface")}>
                       <span className={cn("block text-xs font-semibold", s.id === live ? "text-primary" : "text-fg")}>
                         P{i + 1}
                         {s.id === live && <span className="ml-1 text-2xs font-medium">· Now</span>}
@@ -325,7 +282,7 @@ export function AllTeachersView({
                       r.cells.map((c) => {
                         const slot = slots.find((s) => s.id === c.slotId);
                         return (
-                          <td key={c.slotId} className={cn("h-12 border-b border-border p-1.5", c.slotId === live && "bg-primary-soft/40", c.slotId === freeIn && "bg-success-soft/40")}>
+                          <td key={c.slotId} className={cn("h-12 border-b border-border p-1.5", c.slotId === live && "bg-primary-soft/40")}>
                             {slot && <Cell cell={c} label={`${r.teacher.name}, ${pLabel(c.slotId)}`} onFree={() => pickFree(r, slot)} />}
                           </td>
                         );
@@ -361,10 +318,6 @@ export function AllTeachersView({
                 Current period
               </li>
             )}
-            <li className="ml-auto flex items-center gap-1.5">
-              <CalendarDays className="h-3 w-3" aria-hidden />
-              {date}
-            </li>
           </ul>
         )}
       </Card>

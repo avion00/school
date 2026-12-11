@@ -219,6 +219,7 @@ export const academicsSyllabusService = scopedService({
             return {
               id: c.id,
               name: c.name,
+              level: c.level,
               streams: d.streams.filter((s) => s.classId === c.id).map((s) => ({ id: s.id, name: s.name })),
               subjects: [...new Set(entries.map((e) => e.subjectId))].flatMap((id) => {
                 const s = d.subjects.find((x) => x.id === id);
@@ -320,6 +321,37 @@ export const academicsSyllabusService = scopedService({
       renumberChapters(classId, subjectId, ids);
       touchAcademics();
       audit("syllabus", "updated", "Chapter order", syllabusRecord(classId, subjectId));
+    }),
+
+  /** A unit's name, for every chapter in it. */
+  renameUnit: (classId: string, subjectId: string, unitKey: string, name: string) =>
+    write(() => {
+      assertCan("academics.syllabus.edit");
+      const unit = name.trim();
+      if (unit.length < 2) throw new ServiceError("Give the unit a name.");
+      const list = chaptersOf(classId, subjectId).filter((c) => c.unitKey === unitKey);
+      if (!list.length) throw new ServiceError("Unit not found.");
+      const before = list[0].unit;
+      list.forEach((c) => (c.unit = unit));
+      touchAcademics();
+      audit("syllabus", "updated", `Unit "${unit}"`, syllabusRecord(classId, subjectId), [{ field: "unit", label: "unit", before, after: unit }]);
+    }),
+
+  /** Shares 100% between the chapters by their planned periods. */
+  balanceWeightage: (classId: string, subjectId: string) =>
+    write(() => {
+      assertCan("academics.syllabus.edit");
+      const list = chaptersOf(classId, subjectId);
+      if (!list.length) throw new ServiceError("Add chapters first.");
+      const total = list.reduce((n, c) => n + Math.max(1, c.periodsPlanned), 0);
+      let left = 100;
+      list.forEach((c, i) => {
+        const share = i === list.length - 1 ? left : Math.round((Math.max(1, c.periodsPlanned) / total) * 100);
+        c.weightagePercent = Math.max(0, Math.min(left, share));
+        left -= c.weightagePercent;
+      });
+      touchAcademics();
+      audit("syllabus", "updated", "Chapter weightage", syllabusRecord(classId, subjectId));
     }),
 
   previewImportChapters: (classId: string, subjectId: string, rows: ChapterImportRow[]) => read(() => parseChapters(classId, subjectId, rows), { chapters: [], problems: [] }),

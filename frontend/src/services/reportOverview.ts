@@ -223,7 +223,7 @@ function staffKpi(): OverviewKpi {
     of: summary.total,
     format: "number",
     explain: "Teachers who have checked in on the latest school day, out of all active teachers.",
-    to: "/teachers/attendance",
+    to: "/attendance/teachers",
   };
 }
 

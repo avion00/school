@@ -187,7 +187,7 @@ function attendanceInsights(): AIInsight[] {
     id: "friday",
     icon: "chart",
     text: f.fridayDrop > 0 ? `Friday attendance drops **${f.fridayDrop}%**` : "Attendance is steady across the week",
-    action: { label: "View", kind: "navigate", payload: { to: "/teachers/attendance#heatmap" } },
+    action: { label: "View", kind: "navigate", payload: { to: "/attendance/teachers#heatmap" } },
   });
   if (f.topDepartment) {
     items.push({ id: "dept", icon: "trophy", text: `All ${departmentName(f.topDepartment.d.id)} teachers **${Math.round(f.topDepartment.rate * 100)}%** this week` });

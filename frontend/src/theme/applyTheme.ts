@@ -47,11 +47,24 @@ function easeColors(root: HTMLElement) {
   transitionTimer = window.setTimeout(() => root.classList.remove("theme-transition"), 260);
 }
 
-/** Writes every theme CSS variable onto <html>. Safe to call before React renders. */
-export function applyTheme(settings: ThemeSettings): ResolvedMode {
+/** Everything switches in one frame: no element eases on its own schedule. */
+function switchAtOnce(root: HTMLElement) {
+  root.classList.remove("theme-transition");
+  root.classList.add("theme-switching");
+  window.clearTimeout(transitionTimer);
+  transitionTimer = window.setTimeout(() => root.classList.remove("theme-switching"), 120);
+}
+
+/**
+ * Writes every theme CSS variable onto <html>. Safe to call before React renders.
+ * `instant`: no colour easing (light ↔ dark swaps, which animate as a whole page).
+ */
+export function applyTheme(settings: ThemeSettings, options: { instant?: boolean } = {}): ResolvedMode {
   const root = document.documentElement;
   const resolved = resolveMode(settings.mode);
-  easeColors(root);
+  // Right after an instant swap React re-applies the same theme: leave it instant.
+  if (options.instant) switchAtOnce(root);
+  else if (!root.classList.contains("theme-switching")) easeColors(root);
   applied = true;
 
   root.classList.remove("light", "dark");

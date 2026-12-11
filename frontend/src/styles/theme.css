@@ -516,6 +516,27 @@
   --radius: 0.25rem;
 }
 
+/* Light ↔ dark: the page changes in one frame (no staggered easing)… */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* …and the new theme grows out of a circle from where you clicked (see theme/modeSwitch.ts). */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 2;
+}
+
 /* Colours ease to a new theme (added by applyTheme for a moment). */
 .theme-transition,
 .theme-transition * {

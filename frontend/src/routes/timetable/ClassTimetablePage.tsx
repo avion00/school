@@ -26,7 +26,7 @@ import { useCan, usePermissions } from "@/components/access/useAccess";
 import { PillBarChart } from "@/components/charts/ColumnChart";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { RegenerateNotice } from "@/components/timetable/RegenerateNotice";
-import { PrintTable } from "@/components/print/PrintTable";
+import { TimetablePrintSheet, type PrintCell } from "@/components/timetable/TimetablePrintSheet";
 import { BellScheduleEditor } from "@/components/timetable/BellScheduleEditor";
 import { ChangeList } from "@/components/timetable/ChangeList";
 import { LessonBlock, SubjectDot } from "@/components/timetable/LessonBlock";
@@ -364,6 +364,11 @@ function Body({ data, mode, columns }: ViewProps & { columns: Slot[] }) {
             <StatusChip tone={data.isDraft ? "warning" : "success"} dot>
               {data.isDraft ? `Draft · v${data.version.number}` : `Published · v${data.published.number}`}
             </StatusChip>
+            {data.needsReview && (
+              <StatusChip tone="warning" title="The bell schedule changed. Check this class's periods, then publish.">
+                Needs review
+              </StatusChip>
+            )}
           </span>
         }
         description={
@@ -640,14 +645,23 @@ function Body({ data, mode, columns }: ViewProps & { columns: Slot[] }) {
       />
 
       {printing && (
-        <PrintTable
-          title={`${data.section.className} ${data.section.section} — weekly timetable`}
-          subtitle={`v${data.version.number} · ${data.schedule.name}`}
-          headers={["Day", ...classSlots.map((s) => `${slotShort(s, classSlots)} ${formatTime(s.start)}`)]}
-          rows={SCHOOL_DAYS.map((d) => [DAY_LONG[d], ...classSlots.map((s) => {
-            const l = byCell.get(`${d}|${s.id}`);
-            return l ? `${l.subject.name} (${shortTeacher(l.teacher?.name)})` : isOpen(String(d), s.id) ? "Free" : "—";
-          })])}
+        <TimetablePrintSheet
+          title={`${data.section.className} ${data.section.section}`}
+          subtitle={`${data.schedule.name}${data.classTeacher ? ` · Class teacher ${data.classTeacher.name}` : ""}`}
+          stats={[
+            { label: "Periods / week", value: data.lessons.length },
+            { label: "Subjects", value: data.subjectCounts.length },
+            { label: "Teachers", value: new Set(data.lessons.map((l) => l.teacher?.id).filter(Boolean)).size },
+          ]}
+          slots={data.schedule.slots}
+          rows={SCHOOL_DAYS.map((d) => {
+            const cells: Record<string, PrintCell> = {};
+            for (const s of classSlots) if (isOpen(String(d), s.id)) cells[s.id] = { kind: "free" };
+            for (const l of data.lessons.filter((x) => x.day === d)) cells[l.slotId] = { kind: "lesson", title: l.subject.name, detail: shortTeacher(l.teacher?.name), meta: l.room?.name, colorIndex: l.subject.colorIndex };
+            return { label: DAY_LONG[d], cells };
+          })}
+          subjects={data.subjectCounts.map((c) => c.subject)}
+          note={`Timetable v${data.version.number}${data.isDraft ? " (draft)" : ""}`}
         />
       )}
     </div>

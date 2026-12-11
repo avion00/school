@@ -2,7 +2,6 @@ import {
   BookOpen,
   Building2,
   Bus,
-  CalendarDays,
   Loader2,
 } from "lucide-react";
 import { Navigate, Route, Routes } from "react-router-dom";
@@ -18,6 +17,7 @@ import { useAuth } from "@/lib/auth";
 import { lazyModule, lazyNamed } from "@/lib/lazyRoute";
 import { registerRoutes } from "@/lib/routePreload";
 import { ComingSoonPage } from "@/routes/ComingSoonPage";
+import { AttendanceRulesRedirect } from "@/routes/attendance/AttendanceRulesRedirect";
 import { ExamRedirect } from "@/routes/exams/ExamRedirect";
 import { LoginPage } from "@/routes/LoginPage";
 import { SignInPage } from "@/routes/auth/SignInPage";
@@ -40,6 +40,8 @@ const PlatformStudentsPage = lazyNamed(() => import("@/routes/platform/PlatformP
 const PlatformTeachersPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformTeachersPage");
 const PlatformParentsPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformParentsPage");
 const PlatformUsersPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformUsersPage");
+const PlatformSupportPage = lazyNamed(() => import("@/routes/platform/PlatformSupportPages"), "PlatformSupportPage");
+const PlatformSupportTicketPage = lazyNamed(() => import("@/routes/platform/PlatformSupportPages"), "PlatformSupportTicketPage");
 const SP = lazyModule(() => import("@/portals/StudentPortal"));
 const TP = lazyModule(() => import("@/portals/TeacherPortal"));
 const PP = lazyModule(() => import("@/portals/ParentPortal"));
@@ -76,9 +78,11 @@ const InboxPage = lazyNamed(() => import("@/routes/communication/InboxPage"), "I
 const CampaignsPage = lazyNamed(() => import("@/routes/communication/CampaignsPage"), "CampaignsPage");
 const AutomationsPage = lazyNamed(() => import("@/routes/communication/AutomationsPage"), "AutomationsPage");
 const SurveysPage = lazyNamed(() => import("@/routes/communication/SurveysPage"), "SurveysPage");
-const HelpDeskPage = lazyNamed(() => import("@/routes/HelpDeskPage"), "HelpDeskPage");
+const ServerHelpDeskPage = lazyNamed(() => import("@/routes/HelpDeskPage"), "HelpDeskPage");
 const HelpTicketCreatePage = lazyNamed(() => import("@/routes/HelpTicketCreatePage"), "HelpTicketCreatePage");
 const HelpTicketDetailsPage = lazyNamed(() => import("@/routes/HelpTicketDetailsPage"), "HelpTicketDetailsPage");
+const HelpPage = lazyNamed(() => import("@/routes/help/HelpPage"), "HelpPage");
+const HelpTicketPage = lazyNamed(() => import("@/routes/help/HelpTicketPage"), "HelpTicketPage");
 // Demo data has the notification centre; a server keeps its own inbox page.
 const NotificationsPage = USE_MOCKS
   ? lazyNamed(() => import("@/routes/NotificationsPage"), "NotificationsPage")
@@ -115,6 +119,7 @@ const ClassTimetableRedirect = lazyNamed(() => import("@/routes/timetable/ClassT
 const GenerateTimetablePage = lazyNamed(() => import("@/routes/timetable/GenerateTimetablePage"), "GenerateTimetablePage");
 const AdjustmentsPage = lazyNamed(() => import("@/routes/timetable/AdjustmentsPage"), "AdjustmentsPage");
 const TeacherTimetablePage = lazyNamed(() => import("@/routes/timetable/TeacherTimetablePage"), "TeacherTimetablePage");
+const BellSchedulePage = lazyNamed(() => import("@/routes/timetable/BellSchedulePage"), "BellSchedulePage");
 const MasterTimetablePage = lazyNamed(() => import("@/routes/timetable/MasterTimetablePage"), "MasterTimetablePage");
 // Teacher portal: the backend exam screens (scoped to the teacher's sections by the server).
 const ExamSchedulePage = lazyNamed(() => import("@/routes/ExamSchedulePage"), "ExamSchedulePage");
@@ -142,7 +147,6 @@ const StudentAttendancePage = lazyNamed(() => import("@/routes/attendance/Studen
 const LiveMonitorPage = lazyNamed(() => import("@/routes/attendance/LiveMonitorPage"), "LiveMonitorPage");
 const AlertsPage = lazyNamed(() => import("@/routes/attendance/AlertsPage"), "AlertsPage");
 const StudentLeavePage = lazyNamed(() => import("@/routes/attendance/StudentLeavePage"), "StudentLeavePage");
-const AttendanceRulesPage = lazyNamed(() => import("@/routes/attendance/AttendanceRulesPage"), "AttendanceRulesPage");
 const ClassRegisterPage = lazyNamed(() => import("@/routes/attendance/ClassRegisterPage"), "ClassRegisterPage");
 const MessagesChatsPage = lazyNamed(() => import("@/routes/MessagesChatsPage"), "MessagesChatsPage");
 const GroupsPage = lazyNamed(() => import("@/routes/GroupsPage"), "GroupsPage");
@@ -193,7 +197,6 @@ const MOVED_SETTINGS: [string, string][] = [
   ["users", "/users"],
   ["roles-permissions", "/users/roles"],
   ["access-control", "/users"],
-  ["attendance", "/attendance/rules"],
   ["exam-grading", "/exams/grading"],
   ["fees", "/finance/settings"],
 ];
@@ -204,6 +207,7 @@ function settingsRoutes(staff: boolean) {
     <>
       <Route path="/settings" element={<SettingsSectionPage />} />
       <Route path="/settings/:section" element={<SettingsSectionPage />} />
+      <Route path="/settings/:section/:sub" element={<SettingsSectionPage />} />
       {staff && MOVED_SETTINGS.map(([from, to]) => <Route key={from} path={`/settings/${from}`} element={<Navigate to={to} replace />} />)}
     </>
   );
@@ -262,6 +266,8 @@ export default function App() {
             <Route path="/platform/parents" element={<PlatformParentsPage />} />
             <Route path="/platform/users" element={<PlatformUsersPage />} />
             <Route path="/platform/account" element={<PlatformAccountPage />} />
+            <Route path="/platform/support" element={<PlatformSupportPage />} />
+            <Route path="/platform/support/:schoolId/:id" element={<PlatformSupportTicketPage />} />
             <Route path="/platform/:page" element={<PlatformSoonPage />} />
           </Route>
         </Route>
@@ -378,7 +384,7 @@ export default function App() {
             <Route path="/teachers"                          element={<TeachersHubPage />} />
             <Route path="/teachers/list"                     element={<TeacherListPage />} />
             <Route path="/teachers/assignments"              element={<TeacherAssignmentsPage />} />
-            <Route path="/teachers/attendance"               element={<TeacherAttendanceOverviewPage />} />
+            <Route path="/teachers/attendance"               element={<Navigate to="/attendance/teachers" replace />} />
             <Route path="/teachers/leave"                    element={<TeacherLeavePage />} />
             <Route path="/teachers/performance"              element={<TeacherPerformancePage />} />
             <Route path="/teachers/new"                      element={<TeacherCreatePage />} />
@@ -420,15 +426,9 @@ export default function App() {
             <Route path="/timetable/adjustments"     element={<AdjustmentsPage />} />
             <Route path="/timetable/teachers"        element={<TeacherTimetablePage />} />
             <Route path="/timetable/master"          element={<MasterTimetablePage />} />
+            <Route path="/timetable/bell-schedule"   element={<BellSchedulePage />} />
             <Route path="/timetable/class/:classId/:sectionId?" element={<RequireClass permission="timetable.view"><ClassTimetablePage /></RequireClass>} />
-            {(
-              [
-                ["/timetable/bell-schedule", "Bell Schedule", "Period times, breaks and special days."],
-                ["/timetable/rules", "Rules & Constraints", "Teacher limits, availability, subject rules and rooms."],
-              ] as const
-            ).map(([path, title, description]) => (
-              <Route key={path} path={path} element={<ComingSoonPage icon={CalendarDays} title={title} description={description} />} />
-            ))}
+            <Route path="/timetable/rules"           element={<Navigate to="/settings/timetable/teachers-classes" replace />} />
             <Route path="/exam"                      element={<Navigate to="/exams" replace />} />
             <Route path="/exams"                     element={<ExamHubPage />} />
             <Route path="/exams/list"                element={<ExamsListPage />} />
@@ -471,7 +471,7 @@ export default function App() {
             <Route path="/attendance/live"                           element={<LiveMonitorPage />} />
             <Route path="/attendance/alerts"                         element={<AlertsPage />} />
             <Route path="/attendance/leave"                          element={<StudentLeavePage />} />
-            <Route path="/attendance/rules"                          element={<AttendanceRulesPage />} />
+            <Route path="/attendance/rules"                          element={<AttendanceRulesRedirect />} />
             <Route path="/attendance/reports"                        element={<AttendanceReportsPage />} />
             {/* Old attendance screens → their new homes. */}
             <Route path="/attendance/daily"    element={<Navigate to="/attendance/students" replace />} />
@@ -559,9 +559,9 @@ export default function App() {
               <Route path="/settings/backup"              element={<ServerSettingsPage />} />
               </>
             )}
-            <Route path="/help"              element={<HelpDeskPage />} />
-            <Route path="/help/tickets/new"  element={<HelpTicketCreatePage />} />
-            <Route path="/help/tickets/:id"  element={<HelpTicketDetailsPage />} />
+            <Route path="/help"              element={USE_MOCKS ? <HelpPage /> : <ServerHelpDeskPage />} />
+            <Route path="/help/tickets/new"  element={USE_MOCKS ? <Navigate to="/help?log=1" replace /> : <HelpTicketCreatePage />} />
+            <Route path="/help/tickets/:id"  element={USE_MOCKS ? <HelpTicketPage /> : <HelpTicketDetailsPage />} />
             <Route path="/search"        element={<SearchPage />} />
             <Route path="/account"              element={<Navigate to="/settings/my-profile" replace />} />
             <Route path="/account/profile"      element={<Navigate to="/settings/my-profile" replace />} />

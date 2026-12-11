@@ -19,6 +19,8 @@ export const SECTION_LOADERS: Record<SettingsSectionId, Loader> = {
   messaging: () => import("./sections/MessagingSection").then((m) => m.MessagingSection),
   integrations: () => import("./sections/IntegrationsSection").then((m) => m.IntegrationsSection),
   modules: () => import("./sections/ModulesSection").then((m) => m.ModulesSection),
+  attendance: () => import("./sections/AttendanceSection").then((m) => m.AttendanceSection),
+  timetable: () => import("./sections/TimetableSection").then((m) => m.TimetableSection),
   data: () => import("./sections/DataSection").then((m) => m.DataSection),
   history: () => import("./sections/HistorySection").then((m) => m.HistorySection),
   system: () => import("./sections/SystemSection").then((m) => m.SystemSection),

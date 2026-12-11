@@ -221,10 +221,16 @@ export const useRestoreVersion = () => useTimetableWrite((id: string) => timetab
 
 /* ── Bell schedules, adjustments, rules ───────────────────────────────── */
 
-export const useSaveBellSchedule = () => useTimetableWrite((s: BellSchedule) => timetableService.saveBellSchedule(s));
-export const useCreateBellSchedule = () => useTimetableWrite(({ name, type }: { name: string; type?: BellSchedule["type"] }) => timetableService.createBellSchedule(name, type));
+export const useSaveBellSchedule = () =>
+  useTimetableWrite((input: BellSchedule | { schedule: BellSchedule; effectiveFrom?: string; flag?: boolean }) =>
+    "schedule" in input ? timetableService.saveBellSchedule(input.schedule, { effectiveFrom: input.effectiveFrom, flag: input.flag }) : timetableService.saveBellSchedule(input),
+  );
+export const useCreateBellSchedule = () =>
+  useTimetableWrite(({ name, type, from }: { name: string; type?: BellSchedule["type"]; from?: { kind: "template" | "duplicate" | "empty"; sourceId?: string } }) => timetableService.createBellSchedule(name, type, from));
 export const useDuplicateBellSchedule = () => useTimetableWrite((id: string) => timetableService.duplicateBellSchedule(id));
 export const useDeleteBellSchedule = () => useTimetableWrite((id: string) => timetableService.deleteBellSchedule(id));
+export const useArchiveBellSchedule = () => useTimetableWrite((id: string) => timetableService.archiveBellSchedule(id));
+export const useRestoreBellSchedule = () => useTimetableWrite((id: string) => timetableService.restoreBellSchedule(id));
 export const useSetSpecialDay = () =>
   useTimetableWrite(({ date, day }: { date: string; day: Omit<SpecialDay, "date"> | null }) => timetableService.setSpecialDay(date, day));
 
@@ -235,12 +241,16 @@ export const useSendTeacherTimetable = () => useTimetableWrite((teacherId: strin
 export const useApproveAdjustment = () => useTimetableWrite((id: string) => timetableService.approveAdjustment(id));
 export const useRejectAdjustment = () => useTimetableWrite((id: string) => timetableService.rejectAdjustment(id));
 export const useNotifyAdjustments = () => useTimetableWrite((date: string) => timetableService.notifyAdjustments(date));
+export const useRemoveAdjustment = () => useTimetableWrite((id: string) => timetableService.removeAdjustment(id));
+export const useApproveAllAdjustments = () => useTimetableWrite((date: string) => timetableService.approveAllAdjustments(date));
+export const useRemindAdjustment = () => useTimetableWrite((id: string) => timetableService.remindAdjustment(id));
 
 export const useSaveRules = () => useTimetableWrite((rules: TimetableRules) => timetableService.saveRules(rules));
 export const useResetRules = () => useTimetableWrite(() => timetableService.resetRules());
 export const useSaveAvailability = () =>
   useTimetableWrite(({ teacherId, cells }: { teacherId: string; cells: TeacherAvailability[] }) => timetableService.saveAvailability(teacherId, cells));
 export const useSaveRoom = () => useTimetableWrite((room: Room) => timetableService.saveRoom(room));
+export const useDeleteRoom = () => useTimetableWrite((id: string) => timetableService.deleteRoom(id));
 export const useApplyGenerated = () =>
   useTimetableWrite(({ lessons, config }: { lessons: Lesson[]; config: GenerationConfig }) => timetableService.applyGenerated(lessons, config));
 

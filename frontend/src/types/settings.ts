@@ -17,6 +17,8 @@ export type SettingsSectionId =
   | "messaging"
   | "integrations"
   | "modules"
+  | "attendance"
+  | "timetable"
   | "data"
   | "history"
   | "system";

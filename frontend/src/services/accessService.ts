@@ -151,9 +151,11 @@ function listUsers(q: UserListQuery): UserList {
   const counts = { ...NO_COUNTS, all: rows.length };
   const tabOf: Record<AccountType, UserTab> = { teacher: "teachers", staff: "staff", student: "students", parent: "parents", admin: "admins" };
   for (const r of rows) counts[tabOf[r.type]]++;
+  // "Staff" also lists the office's admin accounts (Admins stays a tab of its own for links).
+  counts.staff += counts.admins;
   const type = TAB_TYPE[q.tab];
   const order: AccountType[] = ["admin", "teacher", "staff", "student", "parent"];
-  const shown = (type ? rows.filter((r) => r.type === type) : rows).sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
+  const shown = (type ? rows.filter((r) => r.type === type || (q.tab === "staff" && r.type === "admin")) : rows).sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   return { rows: shown, counts, classes: classOptions() };
 }
 

@@ -67,8 +67,8 @@ export function PremiumSelect({
   placeholder?: string;
   className?: string;
   disabled?: boolean;
-  /** "pill" = compact rounded filter pill (FilterBar). */
-  size?: "default" | "pill";
+  /** "pill" = compact rounded filter pill (FilterBar); "compact" = short inline control (editable rows). */
+  size?: "default" | "pill" | "compact";
   /** "soft" = filled, no border (toolbar controls inside a card header). */
   tone?: "outline" | "soft";
   id?: string;
@@ -212,7 +212,7 @@ export function PremiumSelect({
         aria-invalid={isInvalid || undefined}
         className={cn(
           "flex w-full items-center justify-between gap-2 font-medium",
-          size === "pill" ? "h-10 rounded-pill px-4 text-body" : "h-11 rounded-control px-3.5 text-body",
+          size === "pill" ? "h-10 rounded-pill px-4 text-body" : size === "compact" ? "h-9 rounded-control px-2.5 text-sm tabular" : "h-11 rounded-control px-3.5 text-body",
           "border text-fg transition-[border-color,box-shadow,background-color] duration-fast ease-out",
           tone === "soft" ? "border-transparent bg-surface-muted hover:bg-primary-soft" : "border-border bg-surface shadow-sm hover:bg-surface-muted",
           "focus:outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-primary/15",

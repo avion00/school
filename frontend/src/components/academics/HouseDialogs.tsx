@@ -207,8 +207,8 @@ export function AssignDialog({ open, houses, unassigned, onClose }: { open: bool
   );
 }
 
-export function AwardDialog({ open, houses, events, today, onClose }: { open: boolean; houses: HouseView[]; events: HouseBoard["events"]; today: string; onClose: () => void }) {
-  const blank = (): PointsInput => ({ houseId: "", points: 0, reason: "", eventId: null, date: today });
+export function AwardDialog({ open, houses, events, today, houseId, onClose }: { open: boolean; houses: HouseView[]; events: HouseBoard["events"]; today: string; /** Chosen up front when opened from a house. */ houseId?: string; onClose: () => void }) {
+  const blank = (): PointsInput => ({ houseId: houseId ?? "", points: 0, reason: "", eventId: null, date: today });
   const [form, setForm] = useState<PointsInput>(blank);
   useEffect(() => {
     if (open) setForm(blank());

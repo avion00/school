@@ -16,6 +16,7 @@ export function TimeSelect({
   invalid,
   "aria-label": ariaLabel,
   className,
+  compact,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -26,6 +27,8 @@ export function TimeSelect({
   invalid?: boolean;
   "aria-label"?: string;
   className?: string;
+  /** Short, borderless, no clock icon (inline rows). */
+  compact?: boolean;
 }) {
   // The labels follow the 12 / 24-hour setting.
   const formats = useFormatVersion();
@@ -37,5 +40,5 @@ export function TimeSelect({
     return out.sort((a, b) => a.value.localeCompare(b.value));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `formats` stands for the active time format
   }, [from, to, step, value, formats]);
-  return <PremiumSelect id={id} value={value} onChange={onChange} options={options} icon={Clock} invalid={invalid} aria-label={ariaLabel} className={className} />;
+  return <PremiumSelect id={id} value={value} onChange={onChange} options={options} icon={compact ? undefined : Clock} size={compact ? "compact" : "default"} tone={compact ? "soft" : "outline"} invalid={invalid} aria-label={ariaLabel} className={className} />;
 }

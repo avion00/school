@@ -1,19 +1,19 @@
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Flag, Plus, Wand2 } from "lucide-react";
+import { Flag, ListOrdered, Plus, Shield, Wand2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
-import { HouseCard, HouseLeaderboard, type HouseBoard, type HouseView } from "@/components/academics/HouseCards";
+import { HouseCard, HouseLeaderboard, RecentPoints, type HouseBoard, type HouseView } from "@/components/academics/HouseCards";
 import { AssignDialog, AutoAssignDialog, AwardDialog, HouseDrawer } from "@/components/academics/HouseDialogs";
 import { ReadOnlyNotice, YearSelect } from "@/components/academics/shared";
 import { useAcademicYear, useMay } from "@/components/academics/state";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Callout } from "@/components/ui/Callout";
 import { Card } from "@/components/ui/card";
 import { DataTable, type DataTableColumn } from "@/components/ui/DataTable";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { FilterBar, type FilterDef } from "@/components/ui/FilterBar";
+import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Stagger, StaggerItem } from "@/components/ui/Stagger";
@@ -45,26 +45,59 @@ function PointsTab({ data, house, term, event, onFilter }: { data: HouseBoard; h
     { key: "house", header: "House", card: "title", sortValue: (e) => e.house, render: (e) => <span className="font-medium text-fg">{e.house}</span> },
     { key: "points", header: "Points", align: "right", sortValue: (e) => e.points, render: (e) => <span className={e.points < 0 ? "font-semibold tabular text-danger" : "font-semibold tabular text-success"}>{e.points > 0 ? "+" : "−"}{format.number(Math.abs(e.points))}</span> },
     { key: "reason", header: "Reason", card: "full", render: (e) => e.reason },
-    { key: "event", header: "Event", render: (e) => e.eventTitle ?? "—", hideOnMobile: true },
-    { key: "by", header: "Awarded by", render: (e) => e.awardedBy, hideOnMobile: true },
+    { key: "event", header: "Event", render: (e) => e.eventTitle ?? "—", hideOnMobile: true, showFrom: 820 },
+    { key: "by", header: "Awarded by", render: (e) => e.awardedBy, hideOnMobile: true, showFrom: 960 },
   ];
 
   return (
     <div className="space-y-4">
-      <FilterBar filters={filters} onClearAll={() => onFilter({ house: "", term: "", event: "" })} />
-      <Card title="Standings" subtitle={range || event ? "For the term and event chosen" : "This year so far"}>
-        <HouseLeaderboard houses={data.houses.map((h) => ({ id: h.id, name: h.name, colorToken: h.colorToken, points: totals.find((t) => t.houseId === h.id)?.points ?? 0 }))} onOpen={(id) => onFilter({ house: id === house ? "" : id })} />
-      </Card>
-      <Card title="Points ledger" subtitle="Entries are never changed; corrections are added as new entries.">
-        <DataTable caption="House points ledger" columns={columns} rows={rows} rowKey={(e) => e.id} cardsOnPhone empty={{ title: "No points yet", description: "Award points to start the ledger." }} />
-      </Card>
+      <div className="grid items-start gap-4 xl:grid-cols-[20rem_minmax(0,1fr)]">
+        <Card title="Standings" subtitle={range || event ? "For the term and event chosen" : "This year so far"} className="xl:sticky xl:top-4">
+          <HouseLeaderboard houses={data.houses.map((h) => ({ id: h.id, name: h.name, colorToken: h.colorToken, points: totals.find((t) => t.houseId === h.id)?.points ?? 0 }))} onOpen={(id) => onFilter({ house: id === house ? "" : id })} />
+        </Card>
+        <Card title="Points Ledger" subtitle="Entries are never changed; corrections are added as new entries." bodyClassName="space-y-4">
+          <FilterBar filters={filters} onClearAll={() => onFilter({ house: "", term: "", event: "" })} />
+          <DataTable caption="House points ledger" columns={columns} rows={rows} rowKey={(e) => e.id} cardsOnPhone empty={{ title: "No points yet", description: "Award points to start the ledger." }} />
+        </Card>
+      </div>
     </div>
+  );
+}
+
+function Kpis({ data, showMembers, canManage, onAssign, onPoints }: { data: HouseBoard; showMembers: boolean; canManage: boolean; onAssign: () => void; onPoints: () => void }) {
+  const format = useFormat();
+  const sorted = [...data.houses].sort((a, b) => b.points - a.points);
+  const [first, second] = sorted;
+  const members = data.houses.reduce((n, h) => n + h.members, 0);
+  const total = members + data.unassigned.length;
+  const awarded = data.ledger.filter((e) => e.points > 0).reduce((n, e) => n + e.points, 0);
+  const last = data.ledger[0];
+  return (
+    <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <StaggerItem>
+        <KpiCard highlighted label="Leading House" value={first?.name ?? "—"} footer={first ? (!second ? `${format.number(first.points)} points` : first.points === second.points ? `${format.number(first.points)} points · level with ${second.name}` : `${format.number(first.points)} points · ${format.number(first.points - second.points)} ahead of ${second.name}`) : undefined} />
+      </StaggerItem>
+      <StaggerItem>
+        <KpiCard label="Students in Houses" value={showMembers ? members : "—"} footer={showMembers ? `of ${format.number(total)} students` : "Past year"} />
+      </StaggerItem>
+      <StaggerItem>
+        <KpiCard
+          label="Without a House"
+          value={showMembers ? data.unassigned.length : "—"}
+          tone={data.unassigned.length ? "warning" : undefined}
+          footer={data.unassigned.length ? "Put them in a house" : "Everyone has a house"}
+          arrow={canManage && data.unassigned.length ? { label: "Assign students to houses", onClick: onAssign } : undefined}
+        />
+      </StaggerItem>
+      <StaggerItem>
+        <KpiCard label="Points Awarded" value={awarded} footer={last ? `Last: ${last.points > 0 ? "+" : "−"}${format.number(Math.abs(last.points))} to ${last.house}, ${format.date(last.date, { style: "dayMonth" })}` : "None yet"} arrow={{ label: "Open the points ledger", onClick: onPoints }} />
+      </StaggerItem>
+    </Stagger>
   );
 }
 
 /** Academics › Houses. The tab is in ?tab=. */
 export function HousesPage() {
-  const format = useFormat();
   const navigate = useNavigate();
   const year = useAcademicYear();
   const may = useMay(year.readOnly);
@@ -73,30 +106,39 @@ export function HousesPage() {
   const query = useHouses(year.yearId);
   const [editing, setEditing] = useState<{ house: HouseView | null } | null>(null);
   const [dialog, setDialog] = useState<"auto" | "assign" | "award" | null>(null);
+  const [awardTo, setAwardTo] = useState<string | undefined>();
+  const award = (houseId?: string) => {
+    setAwardTo(houseId);
+    setDialog("award");
+  };
 
   if (query.isError) return <ErrorState onRetry={() => void query.refetch()} />;
   const data = query.data;
   const any = !!data?.houses.length;
   const tab = state.tab === "points" ? "points" : "houses";
+  // Cards stay in the school's own order; each shows its place in the standings.
+  const ranked = (data?.houses ?? []).map((house, _, all) => ({ house, rank: 1 + all.filter((o) => o.points > house.points).length }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
+        size="display"
+        breadcrumbs={[{ label: "Academics" }, { label: "Houses" }]}
         title="Houses"
-        description={`School houses, their members and points${year.name ? `, ${year.name}` : ""}.`}
+        description={`School houses, their members and points${year.name ? ` in ${year.name}` : ""}.`}
         actions={
           <>
             <YearSelect year={year} />
             {canManage && any && (
               <>
-                <Button variant="outline" onClick={() => setDialog("auto")}>
-                  <Wand2 aria-hidden /> Auto-assign students
+                <Button variant="outline" size="lg" shape="pill" onClick={() => setDialog("auto")}>
+                  <Wand2 aria-hidden /> Auto-assign
                 </Button>
-                <Button variant="outline" onClick={() => setEditing({ house: null })} disabled={(data?.houses.length ?? 0) >= 5}>
-                  <Plus aria-hidden /> House
+                <Button variant="outline" size="lg" shape="pill" onClick={() => setEditing({ house: null })} disabled={(data?.houses.length ?? 0) >= 5} title={(data?.houses.length ?? 0) >= 5 ? "A school can have up to 5 houses" : undefined}>
+                  <Plus aria-hidden /> New House
                 </Button>
-                <Button onClick={() => setDialog("award")}>
-                  <Plus aria-hidden /> Award points
+                <Button size="lg" shape="pill" onClick={() => award()}>
+                  <Plus aria-hidden /> Award Points
                 </Button>
               </>
             )}
@@ -106,10 +148,13 @@ export function HousesPage() {
       <ReadOnlyNotice year={year} />
 
       {!data ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true">
-          {Array.from({ length: 4 }, (_, i) => (
-            <Skeleton key={i} className="h-72 w-full rounded-card" />
-          ))}
+        <div className="space-y-6" aria-busy="true">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <KpiCardSkeleton key={i} />
+            ))}
+          </div>
+          <Skeleton className="h-96 w-full rounded-card" />
         </div>
       ) : !any ? (
         <Card className="p-card">
@@ -122,41 +167,44 @@ export function HousesPage() {
         </Card>
       ) : (
         <>
+          <Kpis data={data} showMembers={!year.readOnly} canManage={canManage} onAssign={() => setDialog("assign")} onPoints={() => update({ tab: "points" })} />
           <SegmentedControl
             options={[
-              { value: "houses", label: "Houses" },
-              { value: "points", label: "Points" },
+              { value: "houses", label: "Houses", icon: Shield },
+              { value: "points", label: "Points", icon: ListOrdered },
             ]}
             value={tab}
             onChange={(v) => update({ tab: v })}
-            variant="pills"
-            size="lg"
+            size="md"
+            variant="surface"
             ariaLabel="House views"
           />
           <AnimatePresence mode="wait" initial={false}>
             <motion.div key={tab} variants={panelSwap} initial="hidden" animate="show" exit="exit">
               {tab === "houses" ? (
                 <div className="space-y-4">
-                  {data.unassigned.length > 0 && (
-                    <Callout
-                      tone="warning"
-                      title={`${format.number(data.unassigned.length)} ${data.unassigned.length === 1 ? "student has" : "students have"} no house`}
-                      actions={
-                        canManage ? (
-                          <Button size="sm" variant="outline" onClick={() => setDialog("assign")}>
-                            Assign
-                          </Button>
-                        ) : undefined
-                      }
-                    />
-                  )}
                   <Stagger className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                    {data.houses.map((h) => (
+                    {ranked.map(({ house: h, rank }) => (
                       <StaggerItem key={h.id}>
-                        <HouseCard house={h} showMembers={!year.readOnly} canManage={canManage} onMembers={() => navigate(`/reports/run/house-members?houseId=${h.id}`)} onPoints={() => update({ tab: "points", house: h.id })} onEdit={() => setEditing({ house: h })} />
+                        <HouseCard
+                          house={h}
+                          rank={rank}
+                          showMembers={!year.readOnly}
+                          canManage={canManage}
+                          onMembers={() => navigate(`/reports/run/house-members?houseId=${h.id}`)}
+                          onPoints={() => update({ tab: "points", house: h.id })}
+                          onEdit={() => setEditing({ house: h })}
+                          onAward={() => award(h.id)}
+                        />
                       </StaggerItem>
                     ))}
                   </Stagger>
+                  <div className="grid items-start gap-4 lg:grid-cols-2">
+                    <Card title="Standings" subtitle="This year so far. Choose a house to see its points.">
+                      <HouseLeaderboard houses={data.houses} onOpen={(id) => update({ tab: "points", house: id })} />
+                    </Card>
+                    <RecentPoints data={data} onAll={() => update({ tab: "points" })} />
+                  </div>
                 </div>
               ) : (
                 <PointsTab data={data} house={state.house} term={state.term} event={state.event} onFilter={update} />
@@ -169,7 +217,7 @@ export function HousesPage() {
       <HouseDrawer open={!!editing} house={editing?.house ?? null} students={data?.students ?? []} onClose={() => setEditing(null)} />
       <AutoAssignDialog open={dialog === "auto"} houses={data?.houses ?? []} onClose={() => setDialog(null)} />
       <AssignDialog open={dialog === "assign"} houses={data?.houses ?? []} unassigned={data?.unassigned ?? []} onClose={() => setDialog(null)} />
-      <AwardDialog open={dialog === "award"} houses={data?.houses ?? []} events={data?.events ?? []} today={data?.today ?? ""} onClose={() => setDialog(null)} />
+      <AwardDialog houseId={awardTo} open={dialog === "award"} houses={data?.houses ?? []} events={data?.events ?? []} today={data?.today ?? ""} onClose={() => setDialog(null)} />
     </div>
   );
 }

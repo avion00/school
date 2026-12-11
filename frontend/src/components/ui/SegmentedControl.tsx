@@ -84,6 +84,8 @@ export interface SegmentedControlProps<T extends string> {
   iconOnly?: boolean;
   /** Items share the full width equally. */
   stretch?: boolean;
+  /** How counts show: "All (12)" (default) or a small round badge. */
+  countStyle?: "text" | "badge";
   disabled?: boolean;
   className?: string;
 }
@@ -104,6 +106,7 @@ export function SegmentedControl<T extends string>({
   semantics = "tabs",
   iconOnly,
   stretch,
+  countStyle = "text",
   disabled,
   className,
 }: SegmentedControlProps<T>) {
@@ -139,7 +142,7 @@ export function SegmentedControl<T extends string>({
       active
         ? cn(ACTIVE_TEXT[tone], pills && "border-transparent")
         : pills
-          ? "border-border bg-surface text-fg hover:bg-surface-muted"
+          ? "border-border bg-transparent text-fg hover:bg-surface-muted/70"
           : "text-fg hover:text-primary",
     );
   };
@@ -155,8 +158,18 @@ export function SegmentedControl<T extends string>({
         {Icon && <Icon className={cn("relative", s.icon, !iconOnly && "hidden sm:block")} aria-hidden />}
         <span className={cn("relative", iconOnly && "sr-only")}>
           {opt.label}
-          {opt.count !== undefined && opt.count !== null && <span className="tabular"> ({formatCount(opt.count)})</span>}
+          {opt.count !== undefined && opt.count !== null && countStyle === "text" && <span className="tabular"> ({formatCount(opt.count)})</span>}
         </span>
+        {opt.count !== undefined && opt.count !== null && countStyle === "badge" && (
+          <span
+            className={cn(
+              "relative inline-grid h-5 min-w-5 place-items-center rounded-pill px-1.5 text-2xs font-semibold tabular",
+              active ? "bg-primary-foreground/20 text-current" : "bg-surface-muted text-fg-muted",
+            )}
+          >
+            {formatCount(opt.count)}
+          </span>
+        )}
       </>
     );
   };

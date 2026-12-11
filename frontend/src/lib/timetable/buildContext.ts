@@ -62,7 +62,9 @@ export function mergeParallel(assignments: SchedAssignment[], groups: { classId:
 
 /** The schedule that applies to a weekday by default. */
 export function scheduleForDay(schedules: BellSchedule[], day: SchoolDay): BellSchedule | undefined {
-  return schedules.find((s) => s.appliesToDays.includes(day)) ?? schedules.find((s) => s.type === "regular");
+  // Seasonal schedules (winter timing) only apply inside their date range; archived ones never.
+  const usable = schedules.filter((s) => s.status !== "archived" && s.type !== "seasonal");
+  return usable.find((s) => s.appliesToDays.includes(day)) ?? usable.find((s) => s.type === "regular") ?? schedules[0];
 }
 
 export function buildContext(input: ContextInput): SchedulerContext {

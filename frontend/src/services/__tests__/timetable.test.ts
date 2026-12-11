@@ -48,7 +48,7 @@ describe("timetable store", () => {
   it("swaps two lessons only when both still work, and records both periods", async () => {
     const ref = await timetableService.getReference();
     let date = nextSchoolDay();
-    let found: { sectionId: string; a: string; b: string } | null = null;
+    let found: { sectionId: string; a: string; b: string; date: string } | null = null;
     let blocked: string | null = null;
     for (let d = 0; d < 7 && !found; d++, date = nextSchoolDay(shift(parseIsoDay(date), { days: 1 }))) {
       for (const s of ref.sections) {
@@ -57,7 +57,7 @@ describe("timetable store", () => {
           const input = { date, sectionId: s.id, type: "swap" as const, slotId: day[0].slotId, swapWithSlotId: day[i].slotId };
           const why = timetableService.checkAdjustment(input);
           if (why) blocked ??= why;
-          else found = { sectionId: s.id, a: day[0].slotId, b: day[i].slotId };
+          else found = { sectionId: s.id, a: day[0].slotId, b: day[i].slotId, date };
         }
         if (found) break;
       }
@@ -65,6 +65,8 @@ describe("timetable store", () => {
     expect(found).not.toBeNull();
     if (blocked) expect(blocked).toMatch(/teaches|busy|in use|free/i);
     if (!found) return;
+    // The loop header moves `date` on once more after a find; use the day that was checked.
+    date = found.date;
     expect(timetableService.checkAdjustment({ date, sectionId: found.sectionId, type: "swap", slotId: found.a })).toMatch(/other period/);
     await timetableService.createAdjustment({ date, sectionId: found.sectionId, type: "swap", slotId: found.a, swapWithSlotId: found.b });
     const day = await timetableService.getAdjustments(date);

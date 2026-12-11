@@ -7,6 +7,7 @@ import { sessionCan } from "@/services/accessSession";
 import { commitSettings, getSettingsState, getSettingsVersion, settingsContext, subscribeSettings } from "@/services/settingsStore";
 
 import { applyTheme, resolveMode } from "./applyTheme";
+import { switchMode } from "./modeSwitch";
 import type { ResolvedMode } from "./color";
 import { themeFromSettings } from "./fromSettings";
 import { toast } from "sonner";
@@ -84,7 +85,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setAiColor: (aiColor) => update({ aiColor }),
       setFontFamily: (fontFamily) => update({ fontFamily }),
       setFontSizeBase: (fontSizeBase) => update({ fontSizeBase }),
-      setMode: (mode) => update({ mode }),
+      setMode: (mode) => (mode === settings.mode ? undefined : switchMode(settings, mode, () => update({ mode }))),
       canChange: (field) => sessionCan("settings.appearance.edit") || canOverride(getSettingsState(), KEYS[field], settingsContext()),
       // Back to what the school (or role) chose.
       reset: () => {

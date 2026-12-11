@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
-import { Navigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useParams } from "react-router-dom";
 
 import { NoAccess } from "@/components/access/RequirePermission";
 import { SECTION_ICON } from "@/components/settings/module/sectionIcons";
@@ -14,6 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { routeRequirement } from "@/lib/access/routes";
 import { panelSwap } from "@/lib/motion";
 import { GROUP_LABEL, isSectionId, settingsPath } from "@/lib/settings/sections";
+import { SUB_PAGES } from "@/lib/settings/subPages";
 import { cn } from "@/lib/utils";
 import type { SettingsSectionId } from "@/types/settings";
 
@@ -49,7 +50,7 @@ function SectionSkeleton() {
  * blank panel. `/settings` itself goes straight to your profile.
  */
 export function SettingsSectionPage() {
-  const { section = "" } = useParams();
+  const { section = "", sub } = useParams();
   const { sections, ids } = useVisibleSections();
   const systemLinks = useSystemLinks();
   const known = isSectionId(section) ? section : null;
@@ -77,18 +78,43 @@ export function SettingsSectionPage() {
 
   useFieldHighlight(!!allowed && shown === allowed);
 
+  // Each settings page opens at the top.
+  const { pathname } = useLocation();
+  useEffect(() => {
+    document.getElementById("main-content")?.scrollTo({ top: 0 });
+  }, [pathname]);
+
   if (!known) return <Navigate to={settingsPath(START)} replace />;
+  // Sections with their own pages: an unknown page opens the section's first one. Decided here only,
+  // so a section still on screen while the next one loads never redirects (that ping-ponged the address).
+  const own = SUB_PAGES[known];
+  if (own && !own.pages.some((p) => p.id === sub)) return <Navigate to={`/settings/${known}/${own.first}`} replace />;
+  if (!own && sub) return <Navigate to={settingsPath(known)} replace />;
 
   const nav: SettingsNavItem[] = [
-    ...sections.map((s) => ({ id: s.id as string, label: s.label, icon: SECTION_ICON[s.id], group: GROUP_LABEL[s.group], to: settingsPath(s.id) })),
+    // Attendance and Timetable Settings: one entry per page instead of one for the section.
+    ...sections.flatMap((s) => {
+      const sub = SUB_PAGES[s.id];
+      return sub
+        ? sub.pages.map((p) => ({ id: `${s.id}/${p.id}`, label: p.label, icon: p.icon, group: sub.group, to: `/settings/${s.id}/${p.id}` }))
+        : [{ id: s.id as string, label: s.label, icon: SECTION_ICON[s.id], group: GROUP_LABEL[s.group], to: settingsPath(s.id) }];
+    }),
     ...systemLinks.map((l) => ({ id: l.id, label: l.label, icon: l.icon, group: GROUP_LABEL.system, to: l.to, external: true })),
   ];
+  const activeId = own ? `${known}/${sub}` : known;
   const Content = shown ? loadedSections.get(shown) : null;
   const busy = !!allowed && !!shown && shown !== allowed && !failed;
 
   return (
     <div className="grid items-start gap-grid lg:grid-cols-[minmax(0,16.5rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,18.5rem)_minmax(0,1fr)]">
-      <SettingsNav items={nav} active={known} onIntent={(id) => isSectionId(id) && !loadedSections.has(id) && void loadSection(id).catch(() => undefined)} />
+      <SettingsNav
+        items={nav}
+        active={activeId}
+        onIntent={(id) => {
+          const target = id.split("/")[0];
+          if (isSectionId(target) && !loadedSections.has(target)) void loadSection(target).catch(() => undefined);
+        }}
+      />
       {/* Enter only: waiting for an exit never finished when the section held a sliding SegmentedControl, freezing the switch. */}
       <motion.div key={shown ?? "loading"} variants={panelSwap} initial="hidden" animate="show" aria-busy={busy || undefined} className={cn("min-w-0 space-y-grid transition-opacity duration-fast", busy && "opacity-60")}>
         {!allowed ? (

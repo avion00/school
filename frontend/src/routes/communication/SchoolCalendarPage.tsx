@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarDays, ChevronLeft, ChevronRight, Filter, Plus, Printer, RefreshCw, Sparkles, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, List, Plus, Printer, RefreshCw, Sparkles } from "lucide-react";
 
-import { AgendaView, MonthGrid, WeekView } from "@/components/communication/calendar/CalendarViews";
+import { AgendaView } from "@/components/communication/calendar/CalendarViews";
 import { EventDialog, SyncDialog } from "@/components/communication/calendar/EventDialogs";
+import { NepaliMonthGrid } from "@/components/communication/calendar/NepaliMonthGrid";
 import { CommPage } from "@/components/communication/CommPage";
 import { EVENT_CATEGORY, commPaths, dayDate, fmtCount, monthShort, shortDate } from "@/components/communication/meta";
+import { useCan } from "@/components/access/useAccess";
 import { AsyncContent } from "@/components/ui/AsyncContent";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,105 +16,115 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { IconButton } from "@/components/ui/icon-button";
 import { ListSkeleton } from "@/components/ui/ListItem";
-import { MonthCalendar } from "@/components/ui/MonthCalendar";
 import { PrintSheet } from "@/components/print/PrintSheet";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import { useCalendar, useCommNow, useEventConflicts, useUpcoming } from "@/hooks/communication/useCommunication";
-import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { usePrint } from "@/hooks/usePrint";
 import { useUrlState } from "@/hooks/useUrlState";
-import { mondayOf, monthWeeks } from "@/lib/communication/calendar";
+import { bsMonthWeeks } from "@/lib/communication/bs";
 import { addDays } from "@/lib/communication/time";
-import { parseIsoDay } from "@/lib/dates";
+import { adMonthName } from "@/lib/format/date";
 import { panelSwap, stepSlide } from "@/lib/motion";
+import { BS_LAST_YEAR, BS_MONTH_NAMES, BS_MONTH_NAMES_NE, adToBs, bsMonthLength, bsToAd, toNepaliDigits } from "@/lib/settings/calendar";
 import { cn } from "@/lib/utils";
 import type { EventConflict } from "@/types/ai";
 import type { EventCategory } from "@/types/communication";
+import type { CalendarItem } from "@/services/calendarService";
 import { schoolName } from "@/services/branding";
-import { formatDate } from "@/lib/format";
 
-type View = "month" | "week" | "agenda";
+type View = "month" | "agenda";
 const CATEGORIES = Object.keys(EVENT_CATEGORY) as EventCategory[];
 const AUDIENCE = [
   { value: "all", label: "All" },
   { value: "parents", label: "Parents" },
   { value: "teachers", label: "Teachers" },
-  { value: "students", label: "Class (students)" },
+  { value: "students", label: "Students" },
 ] as const;
 
-const monthLabel = (iso: string) => formatDate(parseIsoDay(iso.slice(0, 10)), { style: "monthYearLong" });
-const addMonths = (iso: string, n: number) => {
-  const d = parseIsoDay(`${iso.slice(0, 7)}-01`);
-  d.setMonth(d.getMonth() + n);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`;
-};
+/** "Nov/Dec 2026" — the AD months a BS month spans. */
+function adSpan(from: string, to: string) {
+  const m = (iso: string) => adMonthName(Number(iso.slice(5, 7)) - 1, "en", true);
+  const y = (iso: string) => iso.slice(0, 4);
+  if (y(from) !== y(to)) return `${m(from)} ${y(from)}/${m(to)} ${y(to)}`;
+  return `${m(from)}/${m(to)} ${y(to)}`;
+}
 
-/** Communication › Calendar: events, exams, holidays and meetings in one place. */
+/** Communication › Calendar: a Nepali (BS) month with festivals, holidays and the school's events. */
 export function SchoolCalendarPage() {
   const now = useCommNow();
   const today = now.slice(0, 10);
-  const phone = useMediaQuery("(max-width: 767px)");
-  const [url, setUrl] = useUrlState({ view: "", date: "", cats: "", aud: "all", bs: "", create: "" });
-  const view = ((url.view || (phone ? "agenda" : "month")) as View);
+  const [url, setUrl] = useUrlState({ view: "", date: "", cats: "", aud: "all", create: "" });
+  const view: View = url.view === "agenda" ? "agenda" : "month";
   const anchor = url.date || today;
-  const month = anchor.slice(0, 7);
+  const bs = adToBs(anchor) ?? adToBs(today) ?? { year: BS_LAST_YEAR, month: 0, day: 1, monthName: "Baisakh" };
   const cats = url.cats ? (url.cats.split(",") as EventCategory[]) : CATEGORIES;
-  const showBs = url.bs === "1";
   const [dir, setDir] = useState<1 | -1>(1);
   const [creating, setCreating] = useState<string | null>(url.create ? today : null);
   const [syncing, setSyncing] = useState(false);
   const [review, setReview] = useState<EventConflict | null>(null);
   const { printing, print } = usePrint();
+  const canCreate = useCan("communication.create");
 
   useEffect(() => {
     if (url.create) setUrl({ create: "" });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // The visible range: whole weeks of the month, the week, or 60 days of agenda.
-  const range = useMemo(() => {
-    if (view === "week") return { from: mondayOf(anchor), to: addDays(mondayOf(anchor), 6) };
-    if (view === "agenda") return { from: anchor, to: addDays(anchor, 60) };
-    const weeks = monthWeeks(month);
-    return { from: weeks[0][0], to: weeks[weeks.length - 1][6] };
-  }, [view, anchor, month]);
+  const weeks = useMemo(() => bsMonthWeeks(bs.year, bs.month), [bs.year, bs.month]);
+  const first = bsToAd(bs.year, bs.month, 1) ?? anchor;
+  const last = addDays(first, (bsMonthLength(bs.year, bs.month) ?? 30) - 1);
+  const range = useMemo(
+    () => (view === "agenda" ? { from: anchor, to: addDays(anchor, 60) } : { from: weeks[0]?.[0] ?? first, to: weeks[weeks.length - 1]?.[6] ?? last }),
+    [view, anchor, weeks, first, last],
+  );
 
   const query = useCalendar({ ...range, categories: cats, audience: url.aud as "all" });
   const upcoming = useUpcoming(5);
   const conflicts = useEventConflicts(query.data?.map((i) => ({ id: i.id, title: i.title, category: i.category, start: i.start, end: i.end })));
   const conflict = conflicts.data?.[0] ?? null;
 
+  /** Moves a BS month (or lands on `focus`). */
   const step = (d: 1 | -1, focus?: string) => {
     setDir(d);
-    if (view === "month") setUrl({ date: focus ?? addMonths(anchor, d) });
-    else setUrl({ date: addDays(anchor, d * (view === "week" ? 7 : 30)) });
+    if (focus) return setUrl({ date: focus === today ? "" : focus });
+    const m = bs.month + d;
+    const y = bs.year + Math.floor(m / 12);
+    const next = bsToAd(y, ((m % 12) + 12) % 12, 1);
+    if (next) setUrl({ date: next });
   };
   const toggleCat = (c: EventCategory, on: boolean) => {
     const next = on ? [...new Set([...cats, c])] : cats.filter((x) => x !== c);
     setUrl({ cats: next.length === CATEGORIES.length ? "" : next.join(",") || "none" });
   };
-  const periodLabel = view === "week" ? `${shortDate(range.from)} – ${shortDate(range.to)}` : view === "agenda" ? `From ${shortDate(anchor)}` : monthLabel(anchor);
+  const titleNe = `${BS_MONTH_NAMES_NE[bs.month]} ${toNepaliDigits(bs.year)}`;
+  const titleEn = `${BS_MONTH_NAMES[bs.month]} · ${adSpan(first, last)}`;
+  const onThisMonth = !url.date || (adToBs(today)?.month === bs.month && adToBs(today)?.year === bs.year);
+
+  const grid = (items: CalendarItem[], printed = false) => (
+    <NepaliMonthGrid
+      year={bs.year}
+      month={bs.month}
+      items={items}
+      today={today}
+      selected={anchor}
+      print={printed}
+      onSelect={(d) => setUrl({ date: d === today ? "" : d })}
+      onAdd={printed || !canCreate ? undefined : (d) => setCreating(d)}
+      onMonthStep={(d, focus) => step(d, focus)}
+    />
+  );
 
   return (
     <CommPage
       crumbs={[{ label: "Calendar" }]}
       title="School Calendar"
-      description="Events, exams, holidays and meetings — one calendar for everyone."
+      description="Events, exams, holidays and festivals — one calendar for everyone."
       actions={
         <>
-          <SegmentedControl ariaLabel="Calendar view" size="md" value={view} onChange={(v) => setUrl({ view: v })} options={[{ value: "month", label: "Month" }, { value: "week", label: "Week" }, { value: "agenda", label: "Agenda" }]} />
-          <div className="flex items-center gap-1 rounded-pill border border-border bg-surface px-1">
-            <IconButton icon={ChevronLeft} label="Previous" size="sm" onClick={() => step(-1)} />
-            <span className="min-w-[9rem] text-center text-sm font-semibold text-fg" aria-live="polite">
-              {periodLabel}
-            </span>
-            <IconButton icon={ChevronRight} label="Next" size="sm" onClick={() => step(1)} />
-          </div>
-          <Button variant="outline-primary" shape="pill" size="lg" onClick={() => setSyncing(true)}>
+          <Button variant="outline" shape="pill" size="lg" onClick={() => setSyncing(true)} title="Sync to Google Calendar or your phone">
             <RefreshCw aria-hidden />
-            Sync to Google/Phone
+            Sync
           </Button>
           <Button permission="communication.create" shape="pill" size="lg" onClick={() => setCreating(anchor)}>
             <Plus aria-hidden />
@@ -121,111 +133,132 @@ export function SchoolCalendarPage() {
         </>
       }
     >
-      <div className="grid gap-grid lg:grid-cols-[15rem_minmax(0,1fr)] 2xl:grid-cols-[15rem_minmax(0,1fr)_19rem]">
-        {/* ── Filters ── */}
-        <div className="space-y-grid">
-          <Card title="Categories" icon={Filter}>
-            <ul className="space-y-2.5">
-              {CATEGORIES.map((c) => (
-                <li key={c}>
-                  <label className="flex items-center gap-3 text-sm text-fg">
-                    <span className={cn("h-2.5 w-2.5 rounded-pill", EVENT_CATEGORY[c].dot)} aria-hidden />
-                    <Checkbox checked={cats.includes(c)} onCheckedChange={(v) => toggleCat(c, v === true)} />
-                    {EVENT_CATEGORY[c].label}
-                  </label>
-                </li>
-              ))}
-            </ul>
-          </Card>
-          <Card title="Audience" icon={Users}>
-            <SegmentedControl ariaLabel="Audience" semantics="radio" variant="pills" size="sm" value={url.aud} onChange={(v) => setUrl({ aud: v })} options={AUDIENCE.map((a) => ({ value: a.value, label: a.label }))} />
-          </Card>
-          <Card title={monthLabel(anchor)} icon={CalendarDays}>
-            <MonthCalendar month={parseIsoDay(`${month}-01`)} days={{}} today={today} weekStartsOn={1} mini selected={anchor} onSelect={(d) => setUrl({ date: d })} />
-            <label className="mt-4 flex items-start gap-3 text-sm text-fg">
-              <Switch checked={showBs} onCheckedChange={(v) => setUrl({ bs: v ? "1" : "" })} aria-label="Show BS dates" />
-              <span>
-                Show BS dates
-                <span lang="ne" className="block text-xs text-fg-muted">
-                  नेपाली मिति पनि देखाउनुहोस्
-                </span>
-              </span>
-            </label>
-          </Card>
-        </div>
-
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-grid xl:grid-cols-[minmax(0,1fr)_20rem]">
         {/* ── Calendar ── */}
-        <Card className="min-w-0 p-card">
-          <div className="mb-3 flex flex-wrap items-center gap-2">
-            <IconButton icon={ChevronLeft} label="Previous" size="sm" variant="outline" onClick={() => step(-1)} />
-            <IconButton icon={ChevronRight} label="Next" size="sm" variant="outline" onClick={() => step(1)} />
-            <h2 className="text-xl font-semibold text-fg">{periodLabel}</h2>
-            <Button variant="soft" shape="pill" size="sm" className="ml-auto" onClick={() => setUrl({ date: "" })} disabled={!url.date}>
-              Today
-            </Button>
-            {view === "month" && <IconButton icon={Printer} label="Print this month (A4 landscape)" size="sm" variant="outline" onClick={print} />}
+        <Card className="min-w-0 overflow-hidden">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-card pb-4 pt-card">
+            <div className="min-w-0" aria-live="polite">
+              <h2 lang="ne" className="text-2xl font-bold leading-tight tracking-tight text-fg">
+                {view === "agenda" ? "आगामी कार्यक्रम" : titleNe}
+              </h2>
+              <p className="text-sm text-fg-muted">{view === "agenda" ? `From ${shortDate(anchor)}` : titleEn}</p>
+            </div>
+            <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
+              <SegmentedControl
+                ariaLabel="Calendar view"
+                size="sm"
+                value={view}
+                onChange={(v) => setUrl({ view: v === "month" ? "" : v })}
+                options={[
+                  { value: "month", label: "Month", icon: CalendarDays },
+                  { value: "agenda", label: "List", icon: List },
+                ]}
+              />
+              {view === "month" && <IconButton icon={Printer} label="Print this month" size="sm" variant="outline" onClick={print} />}
+              <Button lang="ne" size="sm" variant={onThisMonth ? "outline" : "danger"} className="rounded-none px-3 font-semibold" onClick={() => setUrl({ date: "" })} title="Today">
+                आज
+              </Button>
+              {view === "month" && (
+                <>
+                  <IconButton icon={ChevronLeft} label="Previous month" size="sm" variant="outline" onClick={() => step(-1)} />
+                  <IconButton icon={ChevronRight} label="Next month" size="sm" variant="outline" onClick={() => step(1)} />
+                </>
+              )}
+            </div>
           </div>
-          <AsyncContent query={query} skeleton={<Skeleton className="h-[34rem] w-full rounded-tile" />} isEmpty={() => false}>
-            {(items) => (
-              <AnimatePresence mode="wait" initial={false} custom={dir}>
-                <motion.div key={`${view}-${view === "month" ? month : range.from}`} custom={dir} variants={view === "month" ? stepSlide : panelSwap} initial={view === "month" ? "enter" : "hidden"} animate={view === "month" ? "center" : "show"} exit="exit">
-                  {view === "month" && (
-                    <MonthGrid
-                      month={month}
-                      items={items}
-                      today={today}
-                      selected={anchor}
-                      showBs={showBs}
-                      onSelect={(d) => setUrl({ date: d })}
-                      onAdd={(d) => setCreating(d)}
-                      onMonthStep={(d, focus) => step(d, focus)}
-                    />
-                  )}
-                  {view === "week" && <WeekView anchor={anchor} items={items} today={today} showBs={showBs} onAdd={(d) => setCreating(d)} />}
-                  {view === "agenda" && <AgendaView from={anchor} items={items} showBs={showBs} />}
-                </motion.div>
-              </AnimatePresence>
+          <div className="px-card pb-card">
+            <AsyncContent query={query} skeleton={<Skeleton className="h-[38rem] w-full rounded-none" />} isEmpty={() => false}>
+              {(items) => (
+                <AnimatePresence mode="wait" initial={false} custom={dir}>
+                  <motion.div
+                    key={view === "month" ? `${bs.year}-${bs.month}` : "agenda"}
+                    custom={dir}
+                    variants={view === "month" ? stepSlide : panelSwap}
+                    initial={view === "month" ? "enter" : "hidden"}
+                    animate={view === "month" ? "center" : "show"}
+                    exit="exit"
+                  >
+                    {view === "month" ? grid(items) : <AgendaView from={anchor} items={items} showBs />}
+                  </motion.div>
+                </AnimatePresence>
+              )}
+            </AsyncContent>
+            {view === "month" && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-fg-muted">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 bg-danger" aria-hidden /> Holiday or day off
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 bg-primary" aria-hidden /> Today
+                </span>
+                {CATEGORIES.filter((c) => c !== "holiday" && cats.includes(c)).map((c) => (
+                  <span key={c} className="flex items-center gap-1.5">
+                    <span className={cn("h-2.5 w-2.5", EVENT_CATEGORY[c].dot)} aria-hidden /> {EVENT_CATEGORY[c].label}
+                  </span>
+                ))}
+              </div>
             )}
-          </AsyncContent>
+          </div>
         </Card>
 
-        {/* ── Coming up ── */}
-        <div className="space-y-grid lg:col-span-2 2xl:col-span-1">
+        {/* ── Side ── */}
+        <div className="grid gap-grid md:grid-cols-2 xl:grid-cols-1">
           <Card
             title="Coming Up"
-            icon={CalendarDays}
             actions={
               <Button variant="link" size="sm" onClick={() => setUrl({ view: "agenda", date: "" })}>
-                View All
+                View all
               </Button>
             }
           >
             <AsyncContent query={upcoming} compact skeleton={<ListSkeleton rows={4} />}>
               {(list) => (
-                <ul className="divide-y divide-border">
-                  {list.map((e) => (
-                    <li key={e.id}>
-                      <Link to={e.holidayId ? commPaths.holidays() : commPaths.event(e.id)} className="flex items-start gap-3 rounded-control py-3 hover:bg-surface-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
-                        <span className={cn("grid w-14 shrink-0 place-items-center rounded-tile py-1.5", e.holidayId ? "bg-hatch" : EVENT_CATEGORY[e.category].soft)}>
-                          <span className="text-xl font-semibold leading-none tabular text-fg">{e.start.slice(8)}</span>
-                          <span className="text-2xs font-medium uppercase text-fg-muted">{monthShort(e.start)}</span>
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex items-center gap-2 font-semibold text-fg">
-                            <span className={cn("h-2 w-2 shrink-0 rounded-pill", EVENT_CATEGORY[e.category].dot)} aria-hidden />
-                            <span className="truncate">{e.title}</span>
+                <ul className="-my-1 divide-y divide-border">
+                  {list.map((e) => {
+                    const b = adToBs(e.start);
+                    return (
+                      <li key={e.id}>
+                        <Link to={e.holidayId ? commPaths.holidays() : commPaths.event(e.id)} className="flex items-center gap-3 py-2.5 hover:bg-surface-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+                          <span className={cn("grid w-12 shrink-0 place-items-center border-l-2 py-1", e.holidayId ? "border-danger bg-danger-soft" : cn(EVENT_CATEGORY[e.category].soft, "border-current", EVENT_CATEGORY[e.category].text))}>
+                            <span lang="ne" className="text-lg font-semibold leading-none text-fg">{b ? toNepaliDigits(b.day) : e.start.slice(8)}</span>
+                            <span lang="ne" className="mt-0.5 text-2xs font-medium text-fg-muted">{b ? BS_MONTH_NAMES_NE[b.month] : monthShort(e.start)}</span>
                           </span>
-                          <span className="block text-xs text-fg-muted">{e.holidayId ? "All" : e.audienceLabel}</span>
-                          {(e.rsvpGoing ?? 0) > 0 && <span className="block text-xs font-medium text-fg">{fmtCount(e.rsvpGoing ?? 0)} RSVP</span>}
-                          {e.expected && <span className="block text-xs font-medium text-fg">{fmtCount(e.expected)} expected</span>}
-                        </span>
-                      </Link>
-                    </li>
-                  ))}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-fg">{e.title}</span>
+                            <span className="block truncate text-xs text-fg-muted">
+                              {dayDate(e.start)} · {e.holidayId ? "Everyone" : e.audienceLabel}
+                              {(e.rsvpGoing ?? 0) > 0 && ` · ${fmtCount(e.rsvpGoing ?? 0)} going`}
+                            </span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
             </AsyncContent>
           </Card>
+
+          <Card title="Show">
+            <div className="space-y-5">
+              <ul className="space-y-2.5">
+                {CATEGORIES.map((c) => (
+                  <li key={c}>
+                    <label className="flex cursor-pointer items-center gap-3 text-sm text-fg">
+                      <Checkbox checked={cats.includes(c)} onCheckedChange={(v) => toggleCat(c, v === true)} />
+                      <span className="flex-1">{EVENT_CATEGORY[c].label}</span>
+                      <span className={cn("h-2.5 w-2.5", c === "holiday" ? "bg-danger" : EVENT_CATEGORY[c].dot)} aria-hidden />
+                    </label>
+                  </li>
+                ))}
+              </ul>
+              <div>
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-fg-muted">For</p>
+                <SegmentedControl ariaLabel="Audience" semantics="radio" variant="pills" size="sm" value={url.aud} onChange={(v) => setUrl({ aud: v })} options={AUDIENCE.map((a) => ({ value: a.value, label: a.label }))} />
+              </div>
+            </div>
+          </Card>
+
           {conflict && (
             <Card variant="ai" className="p-card">
               <div className="flex items-start gap-3">
@@ -245,10 +278,12 @@ export function SchoolCalendarPage() {
       <EventDialog open={creating !== null} onOpenChange={(o) => !o && setCreating(null)} date={creating ?? undefined} />
       <SyncDialog open={syncing} onOpenChange={setSyncing} />
       {printing && query.data && (
-        <PrintSheet title={`School Calendar — ${monthLabel(anchor)}`}>
+        <PrintSheet title={`School Calendar — ${BS_MONTH_NAMES[bs.month]} ${bs.year}`}>
           <div className="print-landscape space-y-2 p-2">
-            <h1 className="text-xl font-semibold">{schoolName()} · {monthLabel(anchor)}</h1>
-            <MonthGrid month={month} items={query.data} today={today} selected="" showBs={showBs} onSelect={() => undefined} onAdd={() => undefined} onMonthStep={() => undefined} />
+            <h1 className="text-xl font-semibold">
+              {schoolName()} · <span lang="ne">{titleNe}</span> · {titleEn}
+            </h1>
+            {grid(query.data, true)}
           </div>
         </PrintSheet>
       )}

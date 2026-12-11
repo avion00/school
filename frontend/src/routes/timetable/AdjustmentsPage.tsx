@@ -1,12 +1,14 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { ArrowRight, BellRing, CalendarClock, CalendarX2, Check, CheckCircle2, ChevronLeft, ChevronRight, Clock, Plus, Repeat2, Send, Sparkles, UserX, Wand2, X } from "lucide-react";
+import { ArrowRight, BellRing, CalendarClock, CalendarDays, CalendarX2, Check, CheckCheck, CheckCircle2, ChevronRight, ClipboardCheck, Clock, Plus, Repeat2, Send, Sparkles, Undo2, UserRoundCog, UserX, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useMay } from "@/components/access/useAccess";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CalendarPopover } from "@/components/ui/CalendarPopover";
+import { Card, CardMenu, type CardMenuItem } from "@/components/ui/card";
+import { shortTeacher, slotTime } from "@/components/timetable/meta";
 import { Drawer } from "@/components/ui/drawer";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/form-field";
@@ -22,10 +24,13 @@ import { StatusChip, type ChipTone } from "@/components/ui/StatusChip";
 import {
   useAdjustments,
   useApproveAdjustment,
+  useApproveAllAdjustments,
   useAssignAdjustment,
   useCreateAdjustment,
   useNotifyAdjustments,
   useRejectAdjustment,
+  useRemindAdjustment,
+  useRemoveAdjustment,
   useRooms,
   useSubstituteChoices,
   useSubstituteChoicesFor,
@@ -36,8 +41,8 @@ import { useSchoolNow } from "@/hooks/useSchoolNow";
 import { useUrlState } from "@/hooks/useUrlState";
 import { toMinutes } from "@/lib/attendance";
 import { isoDay, parseIsoDay, shift } from "@/lib/dates";
-import { DURATION, EASE_OUT } from "@/lib/motion";
 import { schoolDayOf } from "@/lib/timetable/week";
+import { DURATION, EASE_OUT } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { timetableService } from "@/services/timetableService";
 import type { AdjustmentInput, AdjustmentType, AdjustmentView, AdjustmentsDay, Slot } from "@/types/timetable";
@@ -53,35 +58,46 @@ const TYPE: Record<AdjustmentType, { label: string; tone: ChipTone; dot: string 
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Try again.");
 
-/** Next / previous school day (skips Saturdays). */
-function stepDay(date: string, dir: 1 | -1) {
-  let d = shift(parseIsoDay(date), { days: dir });
-  while (schoolDayOf(d) === null) d = shift(d, { days: dir });
-  return isoDay(d);
+const classSlotsOf = (day: AdjustmentsDay) => [...day.schedule.slots].filter((s) => s.type === "class").sort((a, b) => a.order - b.order);
+
+/** Lesson changes (substitutions, swaps, rooms, cancellations) — exam duties live in their own card. */
+const changesOf = (day: AdjustmentsDay) => day.adjustments.filter((a) => a.type !== "duty");
+
+const capital = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+/** Why a teacher is away: "Sick leave" or "At a CDC training". */
+function awayCause(day: AdjustmentsDay, teacherId: string | null): string | null {
+  const l = day.onLeave.find((x) => x.teacher.id === teacherId);
+  if (!l) return null;
+  return l.note ?? `${capital(l.leaveType)} leave`;
 }
 
-const classSlotsOf = (day: AdjustmentsDay) => [...day.schedule.slots].filter((s) => s.type === "class").sort((a, b) => a.order - b.order);
+/** The next school day after a date (skips Saturday). */
+function nextSchoolDate(date: string): string {
+  let d = shift(parseIsoDay(date), { days: 1 });
+  while (schoolDayOf(d) === null) d = shift(d, { days: 1 });
+  return isoDay(d);
+}
 
 /* ── KPIs ─────────────────────────────────────────────────────────────── */
 
 function Kpis({ day, onFind }: { day: AdjustmentsDay; onFind: () => void }) {
-  const live = day.adjustments.filter((a) => a.status !== "rejected");
-  const auto = live.filter((a) => a.status === "auto").length;
+  const live = changesOf(day).filter((a) => a.status !== "rejected");
+  const auto = live.filter((a) => a.status === "auto" || (a.source === "auto" && a.status === "approved")).length;
   const pending = live.filter((a) => a.status === "pending").length;
   const open = live.filter((a) => a.status === "unassigned").length;
   const leaves = day.onLeave.length;
   return (
     <div className="grid gap-grid sm:grid-cols-2 xl:grid-cols-4">
       <StaggerItem>
-        <KpiCard highlighted label="Auto-arranged" icon={Wand2} value={auto} footer={<span className="text-body text-primary-foreground/80">{leaves ? `From ${leaves} approved ${leaves === 1 ? "leave" : "leaves"}` : "No leave today"}</span>} />
+        <KpiCard highlighted label="Auto-arranged" value={auto} footer={<span className="text-body text-primary-foreground/80">{leaves ? `${leaves} ${leaves === 1 ? "teacher" : "teachers"} away today` : "Everyone is in"}</span>} />
       </StaggerItem>
       <StaggerItem>
-        <KpiCard label="Needs Approval" icon={CalendarClock} value={pending} tone={pending ? "warning" : "default"} footer={<StatusChip tone={pending ? "warning" : "success"}>{pending ? "Waiting for you" : "Nothing waiting"}</StatusChip>} />
+        <KpiCard label="Needs Approval" value={pending} tone={pending ? "warning" : "default"} footer={<StatusChip tone={pending ? "warning" : "success"}>{pending ? "Waiting for you" : "Nothing waiting"}</StatusChip>} />
       </StaggerItem>
       <StaggerItem>
         <KpiCard
           label="Unassigned Periods"
-          icon={UserX}
           value={open}
           tone={open ? "danger" : "default"}
           footer={
@@ -97,7 +113,7 @@ function Kpis({ day, onFind }: { day: AdjustmentsDay; onFind: () => void }) {
         />
       </StaggerItem>
       <StaggerItem>
-        <KpiCard label="Notifications Sent" icon={BellRing} value={day.notificationsSent} footer={<span className="text-body text-fg-muted">To teachers and classes today</span>} />
+        <KpiCard label="Notifications Sent" value={day.notificationsSent} footer={<span className="text-body text-fg-muted">To teachers and classes</span>} />
       </StaggerItem>
     </div>
   );
@@ -152,61 +168,85 @@ function Suggest({ adjustment, onClose }: { adjustment: AdjustmentView; onClose:
   );
 }
 
-function AdjustmentRow({ a, canEdit, suggesting, onSuggest }: { a: AdjustmentView; canEdit: boolean; suggesting: boolean; onSuggest: (id: string | null) => void }) {
+function Person({ t, muted, note, short }: { t: { name: string; photoUrl?: string | null }; muted?: boolean; note?: string; short?: boolean }) {
+  return (
+    <span title={t.name} className={cn("flex min-w-0 items-center gap-2.5", muted ? "text-fg-muted" : "text-fg")}>
+      <PersonAvatar name={t.name} src={t.photoUrl} size="sm" className={cn(muted && "opacity-60 grayscale")} />
+      <span className="min-w-0">
+        <span className={cn("block truncate text-sm", muted ? "line-through decoration-fg-muted/50" : "font-medium")}>{short ? shortTeacher(t.name) : t.name}</span>
+        {note && <span className="block truncate text-2xs text-fg-muted">{note}</span>}
+      </span>
+    </span>
+  );
+}
+
+function AdjustmentRow({ a, day, canEdit, suggesting, onSuggest }: { a: AdjustmentView; day: AdjustmentsDay; canEdit: boolean; suggesting: boolean; onSuggest: (id: string | null) => void }) {
   const approve = useApproveAdjustment();
   const reject = useRejectAdjustment();
+  const remove = useRemoveAdjustment();
+  const remind = useRemindAdjustment();
   const t = TYPE[a.type];
   const rejected = a.status === "rejected";
-  const replaced = a.type === "substitution" || a.type === "cancelled" || a.type === "event";
-  const away = a.type === "substitution" ? (a.leaveId ? "On leave" : a.reason || "Away") : a.type === "event" ? "At event" : null;
+  const duty = a.type === "duty";
+  const cause = a.type === "substitution" ? awayCause(day, a.originalTeacherId) : null;
+  const away = a.leaveId || cause?.endsWith("leave") ? "On leave" : a.type === "event" ? "At the event" : a.type === "cancelled" ? "Period cancelled" : "Away";
   const decide = (ok: boolean) =>
     (ok ? approve : reject).mutate(a.id, {
       onSuccess: () => toast.success(ok ? "Approved. Teachers have been told." : "Rejected. The usual lesson stays."),
       onError: (e) => toast.error(errorText(e)),
     });
+  const LeadIcon = duty ? ClipboardCheck : a.type === "event" ? CalendarClock : CalendarX2;
+  const title = a.subject?.name ?? (duty ? "Exam invigilation" : t.label);
+  const sub = a.type === "room-change" && a.room ? `Moves to ${a.room.name}` : a.type === "substitution" ? (cause ?? a.reason) : a.reason || (a.room ? a.room.name : "");
+  const menu: CardMenuItem[] = [
+    ...(a.type === "substitution" && !rejected ? [{ label: a.newTeacher ? "Change teacher" : "Find a teacher", icon: UserRoundCog, onSelect: () => onSuggest(a.id) }] : []),
+    ...((a.newTeacher ?? a.originalTeacher) && !rejected ? [{ label: `Remind ${shortTeacher((a.newTeacher ?? a.originalTeacher)!.name)}`, icon: BellRing, onSelect: () => remind.mutate(a.id, { onSuccess: (r) => toast.success(`Reminder sent to ${r.name}.`), onError: (e) => toast.error(errorText(e)) }) }] : []),
+    {
+      label: a.type === "swap" ? "Undo swap" : "Undo change",
+      icon: Undo2,
+      tone: "danger" as const,
+      onSelect: () => remove.mutate(a.id, { onSuccess: () => toast.success("Change undone. The usual lesson runs.", { description: "Teachers have been told." }), onError: (e) => toast.error(errorText(e)) }),
+    },
+  ];
+
+  const who = duty ? (
+    a.newTeacher ? <Person t={a.newTeacher} note="Invigilator" /> : <span className="text-sm font-medium text-danger">Nobody yet</span>
+  ) : a.type === "substitution" ? (
+    <div className="flex min-w-0 items-center gap-3">
+      {a.originalTeacher && <Person t={a.originalTeacher} muted note={away} short />}
+      <ArrowRight className="h-4 w-4 shrink-0 text-fg-muted" aria-label="covered by" />
+      {a.newTeacher ? <Person t={a.newTeacher} note="Covering" short /> : <span className="shrink-0 rounded-pill bg-danger-soft px-2.5 py-1 text-xs font-medium text-danger">Nobody yet</span>}
+    </div>
+  ) : a.originalTeacher ? (
+    <Person t={a.originalTeacher} muted={a.type === "cancelled" || a.type === "event"} note={a.type === "cancelled" || a.type === "event" ? away : a.type === "room-change" ? "Same teacher, new room" : "Same teacher"} />
+  ) : (
+    <span className="text-sm text-fg-muted">—</span>
+  );
 
   return (
-    <li id={`adj-${a.id}`} className={cn("space-y-3 px-card py-3.5", rejected && "opacity-60")}>
-      <div className="grid items-center gap-x-4 gap-y-2 md:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_auto]">
+    <li id={`adj-${a.id}`} className={cn("px-card py-3.5 transition-colors duration-fast hover:bg-surface-muted/30", rejected && "opacity-60")}>
+      <div className="grid items-center gap-x-5 gap-y-3 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1.25fr)_auto]">
         <div className="flex min-w-0 items-center gap-3">
-          <StatusChip tone="neutral" size="sm" className="shrink-0 font-semibold">
-            {a.section?.short ?? a.sectionId}
-          </StatusChip>
+          {a.section ? (
+            <span className={cn("grid h-10 w-10 shrink-0 place-items-center rounded-tile text-sm font-semibold", a.status === "unassigned" ? "bg-danger-soft text-danger" : a.status === "pending" ? "bg-warning-soft text-warning" : "bg-surface-muted text-fg")}>{a.section.short}</span>
+          ) : (
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-tile bg-surface-muted text-fg-muted">
+              <LeadIcon className="h-4 w-4" aria-hidden />
+            </span>
+          )}
           <div className="min-w-0">
-            <p className="truncate font-medium text-fg">{a.subject?.name ?? a.subjectId}</p>
-            <p className="truncate text-xs text-fg-muted">{a.room && a.type === "room-change" ? `Moves to ${a.room.name}` : a.reason}</p>
+            <p className="truncate font-medium text-fg">{title}</p>
+            <p className="flex min-w-0 items-center gap-1.5 text-xs text-fg-muted" title={sub || undefined}>
+              <span className={cn("h-1.5 w-1.5 shrink-0 rounded-pill", t.dot)} aria-hidden />
+              <span className="shrink-0 font-medium text-fg">{t.label}</span>
+              {sub && <span className="truncate">· {sub}</span>}
+            </p>
           </div>
         </div>
 
-        <div className="flex min-w-0 items-center gap-2 text-sm">
-          {a.originalTeacher ? (
-            <span className={cn("flex min-w-0 items-center gap-2", replaced ? "text-fg-muted" : "text-fg")}>
-              <PersonAvatar name={a.originalTeacher.name} src={a.originalTeacher.photoUrl} size="xs" className={cn(replaced && "opacity-60 grayscale")} />
-              <span className="min-w-0">
-                <span className={cn("block truncate", replaced && "line-through decoration-fg-muted/50")}>{a.originalTeacher.name}</span>
-                {away && <span className="block text-2xs">{away}</span>}
-              </span>
-            </span>
-          ) : null}
-          {a.type === "substitution" && (
-            <>
-              <ArrowRight className="h-4 w-4 shrink-0 text-fg-muted" aria-label="covered by" />
-              {a.newTeacher ? (
-                <span className="flex min-w-0 items-center gap-2 font-medium text-fg">
-                  <PersonAvatar name={a.newTeacher.name} src={a.newTeacher.photoUrl} size="xs" />
-                  <span className="truncate">{a.newTeacher.name}</span>
-                </span>
-              ) : (
-                <span className="font-medium text-danger">Nobody yet</span>
-              )}
-            </>
-          )}
-        </div>
+        <div className="min-w-0">{who}</div>
 
         <div className="flex flex-wrap items-center gap-2 md:justify-end">
-        <StatusChip tone={t.tone} size="sm" className="shrink-0">
-          {t.label}
-        </StatusChip>
           {rejected ? (
             <StatusChip tone="neutral" size="sm">
               Rejected
@@ -246,12 +286,13 @@ function AdjustmentRow({ a, canEdit, suggesting, onSuggest }: { a: AdjustmentVie
               Unassigned
             </StatusChip>
           )}
+          {canEdit && !duty && <CardMenu label={`More for ${a.section?.short ?? ""} ${title}`} items={menu} />}
         </div>
       </div>
       <AnimatePresence initial={false}>
         {suggesting && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} transition={{ duration: DURATION.normal, ease: EASE_OUT }} className="overflow-hidden">
-            <div className="rounded-tile bg-surface-muted/50 p-3">
+            <div className="mt-3 rounded-tile bg-surface-muted/50 p-3">
               <Suggest adjustment={a} onClose={() => onSuggest(null)} />
             </div>
           </motion.div>
@@ -261,43 +302,101 @@ function AdjustmentRow({ a, canEdit, suggesting, onSuggest }: { a: AdjustmentVie
   );
 }
 
-function AdjustmentsList({ day, canEdit, suggesting, onSuggest, onNew }: { day: AdjustmentsDay; canEdit: boolean; suggesting: string | null; onSuggest: (id: string | null) => void; onNew: () => void }) {
+function matchesShow(a: AdjustmentView, show: string) {
+  if (!show || show === "all") return true;
+  if (show === "action") return a.status === "pending" || a.status === "unassigned";
+  return a.type === show;
+}
+
+function AdjustmentsList({ day, canEdit, suggesting, onSuggest, onNew, onDate, show, onShow }: { day: AdjustmentsDay; canEdit: boolean; suggesting: string | null; onSuggest: (id: string | null) => void; onNew: () => void; onDate: (iso: string) => void; show: string; onShow: (v: string) => void }) {
   const format = useFormat();
+  const approveAll = useApproveAllAdjustments();
   const slots = classSlotsOf(day);
-  const groups = slots.map((slot, i) => ({ slot, n: i + 1, items: day.adjustments.filter((a) => a.slotId === slot.id) })).filter((g) => g.items.length);
-  const count = day.adjustments.filter((a) => a.status !== "rejected").length;
+  const changes = changesOf(day);
+  const live = changes.filter((a) => a.status !== "rejected");
+  const visible = changes.filter((a) => matchesShow(a, show));
+  const pending = live.filter((a) => a.status === "pending").length;
+  const wholeDayEvent = day.events.find((e) => !e.eventGrades?.length && (e.eventSlotIds?.length ?? 0) >= slots.length);
+  const examDay = day.schedule.type === "exam";
+  const next = nextSchoolDate(day.date);
+  const groups = slots.map((slot, i) => ({ slot, n: i + 1, items: visible.filter((a) => a.slotId === slot.id) })).filter((g) => g.items.length);
+  const count = live.length;
+  const action = live.filter((a) => a.status === "pending" || a.status === "unassigned").length;
+  const types = (Object.keys(TYPE) as AdjustmentType[]).filter((t) => t !== "duty" && live.some((a) => a.type === t));
+  const options = [
+    { value: "all", label: "All", count },
+    ...(action ? [{ value: "action", label: "Needs action", count: action }] : []),
+    ...types.map((t) => ({ value: t, label: TYPE[t].label, count: live.filter((a) => a.type === t).length })),
+  ];
+  const current = options.some((o) => o.value === show) ? show : "all";
   return (
-    <Card title="Adjustments" subtitle={count ? `${count} ${count === 1 ? "change" : "changes"} to the usual timetable` : "The usual timetable runs"} bodyClassName="p-0">
+    <Card
+      title="Adjustments"
+      subtitle={count ? `${count} ${count === 1 ? "change" : "changes"} to the usual timetable` : "The usual timetable runs"}
+      actions={
+        canEdit && pending > 1 ? (
+          <Button size="sm" variant="outline" shape="pill" loading={approveAll.isPending} onClick={() => approveAll.mutate(day.date, { onSuccess: (r) => toast.success(`${r.approved} changes approved.`, { description: "Teachers have been told." }), onError: (e) => toast.error(errorText(e)) })}>
+            <CheckCheck aria-hidden />
+            Approve all {pending}
+          </Button>
+        ) : undefined
+      }
+      bodyClassName="p-0"
+    >
+      {count > 0 && options.length > 2 && (
+        <div className="scrollbar-none overflow-x-auto border-b border-border px-card pb-3">
+          <SegmentedControl ariaLabel="Show" variant="surface" size="sm" countStyle="badge" value={current} onChange={onShow} options={options} />
+        </div>
+      )}
       {groups.length ? (
         <div className="divide-y divide-border">
           {groups.map((g) => (
             <section key={g.slot.id} aria-label={`Period ${g.n}`}>
               <div className="flex items-center gap-3 bg-surface-muted/40 px-card py-2">
                 <span className="grid h-7 min-w-[2.25rem] place-items-center rounded-pill bg-primary-soft px-2 text-xs font-semibold text-primary">P{g.n}</span>
-                <span className="text-xs text-fg-muted">{format.timeRange(`1970-01-01T${g.slot.start}`, `1970-01-01T${g.slot.end}`)}</span>
+                <span className="text-xs font-medium text-fg-muted tabular">{slotTime(g.slot)}</span>
+                <span className="ml-auto text-2xs text-fg-muted">
+                  {g.items.length} {g.items.length === 1 ? "change" : "changes"}
+                </span>
               </div>
               <ul className="divide-y divide-border">
                 {g.items.map((a) => (
-                  <AdjustmentRow key={a.id} a={a} canEdit={canEdit} suggesting={suggesting === a.id} onSuggest={onSuggest} />
+                  <AdjustmentRow key={a.id} a={a} day={day} canEdit={canEdit} suggesting={suggesting === a.id} onSuggest={onSuggest} />
                 ))}
               </ul>
             </section>
           ))}
         </div>
       ) : (
-        <EmptyState
-          icon={CheckCircle2}
-          title="No changes this day"
-          description="Approved teacher leave arranges cover here automatically."
-          action={
-            canEdit ? (
-              <Button shape="pill" onClick={onNew}>
-                <Plus aria-hidden />
-                New Adjustment
+        show && show !== "all" && count ? (
+          <EmptyState icon={CheckCircle2} title="Nothing here" description="No adjustments of this kind on this day." />
+        ) : wholeDayEvent || examDay ? (
+          <EmptyState
+            icon={wholeDayEvent ? CalendarClock : ClipboardCheck}
+            title={wholeDayEvent ? `${wholeDayEvent.reason} — no regular lessons` : "Exam day — no regular lessons"}
+            description={wholeDayEvent ? "Every period is replaced by the event, so there is nothing to cover." : "Classes sit their papers. Invigilation duties are listed on the right."}
+            action={
+              <Button variant="outline" shape="pill" onClick={() => onDate(next)}>
+                {format.date(next, { style: "weekday" })}, {format.date(next, { style: "dayMonth" })}
+                <ChevronRight aria-hidden />
               </Button>
-            ) : undefined
-          }
-        />
+            }
+          />
+        ) : (
+          <EmptyState
+            icon={CheckCircle2}
+            title="No changes this day"
+            description="Approved teacher leave arranges cover here automatically."
+            action={
+              canEdit ? (
+                <Button shape="pill" onClick={onNew}>
+                  <Plus aria-hidden />
+                  New Adjustment
+                </Button>
+              ) : undefined
+            }
+          />
+        )
       )}
     </Card>
   );
@@ -307,7 +406,7 @@ function AdjustmentsList({ day, canEdit, suggesting, onSuggest, onNew }: { day: 
 
 function OnLeaveCard({ day }: { day: AdjustmentsDay }) {
   return (
-    <Card title="Teachers on Leave Today" bodyClassName="space-y-3">
+    <Card title="Teachers Away" subtitle={day.onLeave.length ? `${day.onLeave.length} away · cover arranged here` : undefined} bodyClassName="space-y-3">
       {day.onLeave.length ? (
         day.onLeave.map((l) => {
           const done = l.total > 0 && l.covered === l.total;
@@ -316,17 +415,17 @@ function OnLeaveCard({ day }: { day: AdjustmentsDay }) {
               <PersonAvatar name={l.teacher.name} src={l.teacher.photoUrl} size="md" />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-medium text-fg">{l.teacher.name}</p>
-                <p className="truncate text-xs capitalize text-fg-muted">{l.leaveType} leave</p>
+                <p className="truncate text-xs text-fg-muted">{l.note ?? `${capital(l.leaveType)} leave`}</p>
               </div>
               <StatusChip tone={done ? "success" : l.total ? "warning" : "neutral"} size="sm" className="gap-1">
                 {done && <Check className="h-3 w-3" aria-hidden />}
-                {l.total ? `${l.covered} of ${l.total} covered` : "No periods"}
+                {l.total ? `${l.covered}/${l.total} covered` : "No lessons"}
               </StatusChip>
             </div>
           );
         })
       ) : (
-        <p className="text-sm text-fg-muted">Nobody is on leave.</p>
+        <p className="text-sm text-fg-muted">Everyone is in. Nobody needs cover.</p>
       )}
     </Card>
   );
@@ -336,7 +435,7 @@ function EventsCard({ day }: { day: AdjustmentsDay }) {
   const slots = classSlotsOf(day);
   const p = (id: string) => slots.findIndex((s) => s.id === id) + 1;
   return (
-    <Card title="Events Today" bodyClassName="space-y-3">
+    <Card title="Events" bodyClassName="space-y-3">
       {day.events.length ? (
         day.events.map((e) => {
           const ps = (e.eventSlotIds ?? []).map(p).filter((n) => n > 0).sort((a, b) => a - b);
@@ -363,6 +462,48 @@ function EventsCard({ day }: { day: AdjustmentsDay }) {
   );
 }
 
+function DutiesCard({ day }: { day: AdjustmentsDay }) {
+  const [all, setAll] = useState(false);
+  const duties = day.adjustments.filter((a) => a.type === "duty");
+  if (!duties.length) return null;
+  const sitting = classSlotsOf(day)[0];
+  const shown = all ? duties : duties.slice(0, 6);
+  return (
+    <Card title="Exam Invigilation" subtitle={`${duties.length} ${duties.length === 1 ? "room" : "rooms"}${sitting ? ` · ${slotTime(sitting)}` : ""}`} bodyClassName="p-0">
+      <ul className="divide-y divide-border/70">
+        {shown.map((d) => (
+          <li key={d.id} className="flex items-center gap-3 px-card py-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-tile bg-surface-muted text-fg-muted">
+              <ClipboardCheck className="h-4 w-4" aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-fg">{d.room?.name ?? d.reason.replace(/^Invigilation · /, "")}</span>
+              <span className="block truncate text-2xs text-fg-muted">Invigilation</span>
+            </span>
+            {d.newTeacher ? (
+              <span className="flex min-w-0 max-w-[55%] items-center gap-2" title={d.newTeacher.name}>
+                <span className="truncate text-right text-sm text-fg">{shortTeacher(d.newTeacher.name)}</span>
+                <PersonAvatar name={d.newTeacher.name} src={d.newTeacher.photoUrl} size="sm" />
+              </span>
+            ) : (
+              <StatusChip tone="danger" size="sm">
+                Nobody yet
+              </StatusChip>
+            )}
+          </li>
+        ))}
+      </ul>
+      {duties.length > 6 && (
+        <div className="border-t border-border px-card py-2.5">
+          <button type="button" onClick={() => setAll((v) => !v)} className="text-sm font-medium text-primary hover:underline">
+            {all ? "Show fewer" : `Show all ${duties.length}`}
+          </button>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 /* ── Timeline ─────────────────────────────────────────────────────────── */
 
 function Timeline({ day, now }: { day: AdjustmentsDay; now: Date | null }) {
@@ -374,10 +515,11 @@ function Timeline({ day, now }: { day: AdjustmentsDay; now: Date | null }) {
   const span = Math.max(1, end - start);
   const nowMin = now ? now.getHours() * 60 + now.getMinutes() : null;
   const nowPct = nowMin !== null && nowMin >= start && nowMin <= end ? ((nowMin - start) / span) * 100 : null;
-  const live = day.adjustments.filter((a) => a.status !== "rejected");
+  const live = changesOf(day).filter((a) => a.status !== "rejected");
+  if (!live.length) return null;
   const used = [...new Set(live.map((a) => a.type))];
   return (
-    <Card title="Today's Timeline" subtitle="Every change by period" actions={<div className="hidden flex-wrap gap-3 sm:flex">{used.map((t) => <span key={t} className="flex items-center gap-1.5 text-xs text-fg-muted"><span className={cn("h-2 w-2 rounded-pill", TYPE[t].dot)} aria-hidden />{TYPE[t].label}</span>)}</div>}>
+    <Card title="Timeline" subtitle="Every change by period" actions={<div className="hidden flex-wrap gap-3 sm:flex">{used.map((t) => <span key={t} className="flex items-center gap-1.5 text-xs text-fg-muted"><span className={cn("h-2 w-2 rounded-pill", TYPE[t].dot)} aria-hidden />{TYPE[t].label}</span>)}</div>}>
       <div className="overflow-x-auto">
         <div className="relative min-w-[40rem] pb-1 pt-7">
           <div className="flex gap-1">
@@ -538,7 +680,9 @@ function NewAdjustmentDrawer({ open, onOpenChange, date, day }: { open: boolean;
 export function AdjustmentsPage() {
   const now = useSchoolNow(30_000);
   const today = isoDay(now);
-  const [url, update] = useUrlState({ date: "" });
+  const [url, update] = useUrlState({ date: "", show: "" });
+  const calendarRef = useRef<HTMLButtonElement>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const date = url.date || today;
   const query = useAdjustments(date);
   const notify = useNotifyAdjustments();
@@ -549,8 +693,9 @@ export function AdjustmentsPage() {
   const day = query.data;
 
   const findTeacher = () => {
-    const first = day?.adjustments.find((a) => a.status === "unassigned");
+    const first = day ? changesOf(day).find((a) => a.status === "unassigned") : undefined;
     if (!first) return;
+    update({ show: "" });
     setSuggesting(first.id);
     document.getElementById(`adj-${first.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
   };
@@ -565,25 +710,28 @@ export function AdjustmentsPage() {
         description="Substitutions, swaps and room changes — arranged automatically, approved by you."
         actions={
           <>
-            <div className="flex items-center gap-1 rounded-pill border border-border bg-surface p-1 shadow-card">
-              <IconButton icon={ChevronLeft} label="Previous school day" size="sm" variant="ghost" onClick={() => update({ date: stepDay(date, -1) })} />
-              <button type="button" onClick={() => update({ date: "" })} className="min-w-[8.5rem] rounded-pill px-2 text-sm font-medium text-fg hover:text-primary" title="Back to today">
-                {format.date(date, { style: "weekday" })}, {format.date(date, { style: "dayMonth" })}
-              </button>
-              <IconButton icon={ChevronRight} label="Next school day" size="sm" variant="ghost" onClick={() => update({ date: stepDay(date, 1) })} />
-            </div>
+            <IconButton ref={calendarRef} icon={CalendarDays} label="Choose a date" size="lg" variant="outline" className="h-11 w-11 rounded-pill shadow-card" aria-expanded={calendarOpen} onClick={() => setCalendarOpen((o) => !o)} />
+            <CalendarPopover
+              anchor={calendarRef}
+              open={calendarOpen}
+              onClose={() => setCalendarOpen(false)}
+              value={date}
+              label="Choose a date"
+              onSelect={(iso) => {
+                setCalendarOpen(false);
+                update({ date: iso === today ? "" : iso, show: "" }, { push: true });
+              }}
+            />
             {canEdit && (
-              <Button
-                variant="outline"
+              <IconButton
+                icon={Send}
+                label="Notify all affected teachers"
                 size="lg"
-                shape="pill"
-                disabled={!day?.adjustments.length}
-                loading={notify.isPending}
+                variant="outline"
+                className="h-11 w-11 rounded-pill shadow-card"
+                disabled={!day || !changesOf(day).length || notify.isPending}
                 onClick={() => notify.mutate(date, { onSuccess: (r) => toast.success(`${r.sent} notifications sent.`), onError: (e) => toast.error(errorText(e)) })}
-              >
-                <Send aria-hidden />
-                Notify All
-              </Button>
+              />
             )}
             {canEdit && (
               <Button size="lg" shape="pill" onClick={() => setAdding(true)} disabled={!day}>
@@ -594,6 +742,19 @@ export function AdjustmentsPage() {
           </>
         }
       />
+
+      {!isToday && (
+        <button
+          type="button"
+          onClick={() => update({ date: "", show: "" }, { push: true })}
+          title="Back to today"
+          className="inline-flex h-11 items-center gap-2 rounded-pill border border-border bg-surface pl-4 pr-3 text-sm font-medium text-fg shadow-card transition-colors hover:text-primary"
+        >
+          {format.date(date, { style: "weekday" })}, {format.date(date, { style: "dayMonth" })}
+          <X className="h-4 w-4 text-fg-muted" aria-hidden />
+          <span className="sr-only">, back to today</span>
+        </button>
+      )}
 
       {query.isError ? (
         <ErrorState onRetry={() => void query.refetch()} />
@@ -613,10 +774,20 @@ export function AdjustmentsPage() {
           <Kpis day={day} onFind={findTeacher} />
           <div className="grid gap-grid xl:grid-cols-[minmax(0,2.1fr)_minmax(0,1fr)]">
             <StaggerItem className="min-w-0">
-              <AdjustmentsList day={day} canEdit={canEdit} suggesting={suggesting} onSuggest={setSuggesting} onNew={() => setAdding(true)} />
+              <AdjustmentsList
+                day={day}
+                canEdit={canEdit}
+                suggesting={suggesting}
+                onSuggest={setSuggesting}
+                onNew={() => setAdding(true)}
+                onDate={(iso) => update({ date: iso === today ? "" : iso, show: "" }, { push: true })}
+                show={url.show}
+                onShow={(v) => update({ show: v === "all" ? "" : v })}
+              />
             </StaggerItem>
             <StaggerItem className="space-y-grid">
               <OnLeaveCard day={day} />
+              <DutiesCard day={day} />
               <EventsCard day={day} />
             </StaggerItem>
           </div>

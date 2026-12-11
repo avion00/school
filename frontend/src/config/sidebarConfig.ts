@@ -32,7 +32,6 @@ import {
   Receipt,
   Repeat2,
   Settings,
-  SlidersHorizontal,
   ShieldCheck,
   Table2,
   TrendingDown,
@@ -106,7 +105,6 @@ export const schoolAdminSidebar: NavGroup[] = [
           // Profile, edit and add pages belong to the list.
           { to: "/teachers/list",        label: "All Teachers", icon: Users, activeOn: /^\/teachers\/(?!list$|assignments|attendance|leave|performance|teacher-form)[^/]+(\/edit)?$/ },
           { to: "/teachers/assignments", label: "Assignments",  icon: ClipboardList },
-          { to: "/teachers/attendance",  label: "Attendance",   icon: CalendarCheck },
           { to: "/teachers/leave",       label: "Leave",        icon: CalendarClock },
           { to: "/teachers/performance", label: "Performance",  icon: Award },
         ],
@@ -146,7 +144,6 @@ export const schoolAdminSidebar: NavGroup[] = [
           { to: "/timetable/master",        label: "Master View",       icon: Table2 },
           { to: "/timetable/bell-schedule", label: "Bell Schedule",     icon: BellRing },
           { to: "/timetable/adjustments",   label: "Adjustments",       icon: Repeat2 },
-          { to: "/timetable/rules",         label: "Rules",             icon: SlidersHorizontal },
         ],
       },
       {
@@ -160,7 +157,6 @@ export const schoolAdminSidebar: NavGroup[] = [
           { to: "/attendance/alerts",   label: "Alerts",         icon: Bell },
           { to: "/attendance/leave",    label: "Leave Requests", icon: CalendarClock },
           { to: "/attendance/reports",  label: "Reports",        icon: BarChart2 },
-          { to: "/attendance/rules",    label: "Rules",          icon: SlidersHorizontal },
         ],
       },
       {

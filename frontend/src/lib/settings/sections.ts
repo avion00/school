@@ -40,6 +40,8 @@ export const SECTIONS: SectionInfo[] = [
   s("messaging", "communication", "Notifications & Messaging", "Sender names, channels, quiet hours and SMS alerts.", ["settings.messaging.edit"], ["sms", "email"]),
   s("integrations", "communication", "Integrations", "Payment gateways, SMS, email, calendar and storage.", ["settings.integrations.edit", "settings.integrations.payments"], ["esewa", "khalti", "smtp", "api key"]),
   s("modules", "modules", "Module Settings", "Rules owned by Attendance, Exams, Finance and more.", [], ["rules", "grading", "fees"]),
+  s("attendance", "modules", "Attendance Rules", "School hours, check-in methods, late and absent rules, holidays and alerts.", ["attendance.edit"], ["working days", "school hours", "late", "absent", "holiday", "face recognition"]),
+  s("timetable", "modules", "Timetable Rules", "Teacher limits, subject placement, rooms and who hears about a new timetable.", ["timetable.edit"], ["periods", "workload", "rooms", "labs", "constraints", "core subjects"]),
   s("data", "system", "Data & Backup", "Backups, restore, export, retention and privacy.", ["settings.data.edit"], ["backup", "export"]),
   s("history", "system", "Change History", "Who changed which setting, and undo.", ["settings.history.view"], ["audit", "log", "undo"]),
   s("system", "system", "System & About", "Health, version, maintenance mode and support.", ["settings.system.view", "settings.system.edit"], ["version", "maintenance", "support"]),

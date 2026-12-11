@@ -101,7 +101,7 @@ const PORTAL: Record<Portal, { label: string; messages: string; links: UserMenuL
  * Sub-routes of these sections share one persistent inner layout; keying the
  * page transition on the full path would replay it on every inner click.
  */
-const SHARED_SHELL_SECTIONS = ["/settings", "/messages", "/teacher/messages", "/student/messages", "/parent/messages"];
+const SHARED_SHELL_SECTIONS = ["/settings", "/users/roles", "/messages", "/teacher/messages", "/student/messages", "/parent/messages"];
 const transitionKeyFor = (pathname: string) =>
   SHARED_SHELL_SECTIONS.find((s) => pathname === s || pathname.startsWith(`${s}/`)) ?? pathname;
 

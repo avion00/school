@@ -13,6 +13,8 @@ import {
 } from "@/components/portal/PortalViews";
 import { PortalAccount } from "@/components/portal/PortalAccount";
 import { PortalHelp } from "@/components/portal/PortalHelp";
+import { HelpCenter } from "@/components/support/HelpCenter";
+import { USE_MOCKS as HELP_MOCKS } from "@/services/source";
 import { useMoney } from "@/api/billing";
 import {
   useChild, useChildAssignments, useChildAttendance, useChildFees, useChildResults, useChildTimetable, useChildren,
@@ -111,5 +113,5 @@ export function ParentChildPage() {
 }
 
 export const ParentNoticesPage = () => (<div className="space-y-5"><PortalHeader title="Notices" /><NoticesReader /></div>);
-export const ParentHelpPage = PortalHelp;
+export const ParentHelpPage = () => (HELP_MOCKS ? <HelpCenter role="parent" /> : <PortalHelp />);
 export const ParentAccountPage = () => <PortalAccount />;

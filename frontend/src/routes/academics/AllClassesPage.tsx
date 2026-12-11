@@ -47,7 +47,7 @@ function SectionsTable({ rows, canEdit, issues }: { rows: SectionView[]; canEdit
         </Link>
       ),
     },
-    { key: "stream", header: "Stream", render: (s) => s.streamName ?? "—", hideOnMobile: true },
+    ...(rows.some((s) => s.streamName) ? [{ key: "stream", header: "Stream", render: (s: SectionView) => s.streamName ?? "—", hideOnMobile: true }] : []),
     {
       key: "shift",
       header: "Shift",
@@ -86,16 +86,17 @@ function SectionsTable({ rows, canEdit, issues }: { rows: SectionView[]; canEdit
       header: "Students",
       sortValue: (s) => s.students,
       render: (s) => (
-        <span className="block w-28">
-          <span className="text-sm tabular text-fg">
+        <span className="block w-32">
+          <span className="flex items-baseline justify-between gap-2 text-sm tabular text-fg">
             {format.number(s.students)} / {format.number(s.capacity)}
+            <span className="text-2xs text-fg-muted" title={`${s.boys} boys, ${s.girls} girls`}>
+              {format.number(s.boys)}B · {format.number(s.girls)}G
+            </span>
           </span>
           <CapacityBar students={s.students} capacity={s.capacity} size="xs" className="mt-1" />
         </span>
       ),
     },
-    { key: "boys", header: "Boys", align: "right", render: (s) => format.number(s.boys), sortValue: (s) => s.boys },
-    { key: "girls", header: "Girls", align: "right", render: (s) => format.number(s.girls), sortValue: (s) => s.girls },
     {
       key: "issues",
       header: "Issues",
@@ -114,7 +115,7 @@ function SectionsTable({ rows, canEdit, issues }: { rows: SectionView[]; canEdit
     },
   ];
 
-  return <DataTable columns={columns} rows={rows} rowKey={(s) => s.id} caption="Sections" cardsOnPhone editingRow={() => canEdit} editAppearance="ghost" minWidth="min-w-[56rem]" empty={{ title: "No sections match" }} />;
+  return <DataTable columns={columns} rows={rows} rowKey={(s) => s.id} caption="Sections" cardsOnPhone editingRow={() => canEdit} editAppearance="ghost" empty={{ title: "No sections match" }} />;
 }
 
 /** Academics › All Classes. */
@@ -156,6 +157,12 @@ export function AllClassesPage() {
   const shown = inLevel.filter((c) => matches(c));
   const rows = inLevel.flatMap((c) => c.sections.filter((s) => matches(c, s)));
   const groups = LEVEL_GROUPS.filter((g) => all.some((c) => c.levelGroup === g.id));
+  /** "1–5", "Nursery–UKG": the first and last class of a level group. */
+  const rangeOf = (id: string) => {
+    const list = all.filter((c) => c.levelGroup === id).sort((a, b) => a.level - b.level);
+    const name = (c: ClassView) => c.name.replace(/^Class\s+/, "");
+    return list.length > 1 ? `${name(list[0])}–${name(list[list.length - 1])}` : list[0] ? name(list[0]) : id;
+  };
 
   const actions: ClassActions = {
     onAddSection: setSectionFor,
@@ -256,22 +263,27 @@ export function AllClassesPage() {
           <StaggerItem>
             <Card className="space-y-4 p-card">
               <FilterBar
-                leading={<SearchField value={state.q} onChange={(value) => update({ q: value })} placeholder="Class, section, teacher or room" label="Search classes" className="w-full sm:w-72" />}
+                leading={
+                  <>
+                    <SearchField value={state.q} onChange={(value) => update({ q: value })} placeholder="Class, section, teacher or room" label="Search classes" className="w-full sm:w-72" />
+                    {groups.length > 1 && (
+                      <SegmentedControl
+                        options={[{ value: "all", label: "All", count: all.length }, ...groups.map((g) => ({ value: g.id as string, label: rangeOf(g.id), srLabel: g.label, count: all.filter((c) => c.levelGroup === g.id).length }))]}
+                        value={state.level}
+                        onChange={(level) => update({ level })}
+                        ariaLabel="Level"
+                        variant="pills"
+                        size="lg"
+                        countStyle="badge"
+                      />
+                    )}
+                  </>
+                }
                 filters={[]}
                 onClearAll={() => update({ q: "" })}
                 view={wide ? (view === "table" ? "list" : "grid") : undefined}
                 onViewChange={wide ? (v) => update({ view: v === "list" ? "table" : "cards" }) : undefined}
               />
-              {groups.length > 1 && (
-                <SegmentedControl
-                  options={[{ value: "all", label: "All", count: all.length }, ...groups.map((g) => ({ value: g.id as string, label: g.short, count: all.filter((c) => c.levelGroup === g.id).length }))]}
-                  value={state.level}
-                  onChange={(level) => update({ level })}
-                  ariaLabel="Level"
-                  variant="pills"
-                  size="md"
-                />
-              )}
               {view === "table" && <SectionsTable rows={rows} canEdit={canEdit} issues={bySection} />}
             </Card>
           </StaggerItem>

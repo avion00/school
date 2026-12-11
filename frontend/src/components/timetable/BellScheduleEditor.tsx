@@ -29,7 +29,7 @@ const TYPE_OPTIONS: { value: SlotType; label: string }[] = [
   { value: "lunch", label: "Lunch" },
   { value: "assembly", label: "Arrival / Assembly" },
 ];
-const DEFAULT_NAME: Record<SlotType, string> = { class: "Period", break: "Short Break", lunch: "Lunch", assembly: "Assembly" };
+const DEFAULT_NAME: Record<SlotType, string> = { class: "Period", break: "Short Break", lunch: "Lunch", assembly: "Assembly", zero: "Zero Period" };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't save. Please try again.");
 const minutes = (s: Pick<Slot, "start" | "end">) => toMinutes(s.end) - toMinutes(s.start);

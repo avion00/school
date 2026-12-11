@@ -72,7 +72,7 @@ export function HubKpis({ query }: { query: OverviewQuery }) {
               unit={`/ ${formatCount(o.present.total)}`}
               aside={<RingChart value={o.present.pct} label={`${o.present.pct}% of staff present`} className="h-14 w-14" />}
               footer={<LiveBadge label={`${o.present.pct}% checked in`} />}
-              arrow={{ label: "Open staff attendance", to: "/teachers/attendance" }}
+              arrow={{ label: "Open staff attendance", to: "/attendance/teachers" }}
             />
           </StaggerItem>
           <StaggerItem>
@@ -188,7 +188,7 @@ export function LiveStaffCard() {
 /** Mon–Sat attendance %, today highlighted, days not yet reached hatched. */
 export function WeekAttendanceCard({ query }: { query: OverviewQuery }) {
   return (
-    <Card title="Attendance This Week" icon={BarChart3} className="h-full" arrow={{ label: "Open teacher attendance", to: "/teachers/attendance" }}>
+    <Card title="Attendance This Week" icon={BarChart3} className="h-full" arrow={{ label: "Open teacher attendance", to: "/attendance/teachers" }}>
       <AsyncContent query={query} skeleton={<ChartSkeleton bars={6} height="h-48" />} isEmpty={(o) => o.week.length === 0} empty={{ title: "No attendance this week", icon: CalendarCheck }}>
         {(o) => (
           <PillBarChart

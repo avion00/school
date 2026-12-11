@@ -95,6 +95,8 @@ const ROUTES: [RegExp, Requirement | null][] = [
   [/^\/settings\/integrations$/, { permission: "settings.integrations.edit", any: ["settings.integrations.payments"] }],
   [/^\/settings\/(data|backup)$/, n("settings.data.edit")],
   [/^\/settings\/history$/, n("settings.history.view")],
+  [/^\/settings\/timetable(\/[a-z-]+)?$/, n("timetable.edit")],
+  [/^\/settings\/attendance(\/[a-z-]+)?$/, n("attendance.edit", "school")],
   [/^\/settings\/system$/, { permission: "settings.system.view", any: ["settings.system.edit"] }],
   [/^\/settings\/(users|roles-permissions|access-control|audit-logs)$/, n("users.view")],
   [/^\/settings(\/|$)/, n("settings.view")],

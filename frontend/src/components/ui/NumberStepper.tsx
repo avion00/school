@@ -55,7 +55,7 @@ export function NumberStepper({
         className="min-w-[3.5rem] rounded-control px-1 text-center text-sm font-semibold tabular text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
       >
         {value}
-        {suffix && <span className="ml-0.5 font-normal text-fg-muted">{suffix}</span>}
+        {suffix && <span className="ml-1 font-normal text-fg-muted">{suffix}</span>}
       </span>
       <button type="button" className={btn} onClick={() => set(value + step)} disabled={disabled || value >= max} aria-label={`Increase ${label}`}>
         <Plus className="h-3.5 w-3.5" aria-hidden />

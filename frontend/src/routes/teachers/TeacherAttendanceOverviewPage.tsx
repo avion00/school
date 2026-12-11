@@ -1,7 +1,6 @@
 import { useMemo, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import { Activity, BellRing, CalendarDays, Download, PenLine, PieChart } from "lucide-react";
-import { useLocation } from "react-router-dom";
 import { toast } from "sonner";
 
 import { AIInsightCard } from "@/components/ai/AIInsightCard";
@@ -84,12 +83,9 @@ function CheckinQr({ date }: { date: string }) {
 }
 
 /**
- * Teachers › Attendance (design image 7). Also opened from Attendance ›
- * Teachers (same page); the breadcrumbs follow the section it was opened from.
+ * Attendance › Teachers (design image 7): staff check-ins for the day.
  */
 export function TeacherAttendanceOverviewPage() {
-  const { pathname } = useLocation();
-  const fromAttendance = pathname.startsWith("/attendance");
   const today = isoDay(new Date());
   const [state, update] = useUrlState({ date: today });
   const date = /^\d{4}-\d{2}-\d{2}$/.test(state.date) && state.date <= today ? state.date : today;
@@ -133,7 +129,7 @@ export function TeacherAttendanceOverviewPage() {
     <div className="space-y-6">
       <PageHeader
         size="display"
-        breadcrumbs={fromAttendance ? [{ label: "Attendance", to: "/attendance" }, { label: "Teachers" }] : [{ label: "Teachers", to: "/teachers" }, { label: "Attendance" }]}
+        breadcrumbs={[{ label: "Attendance", to: "/attendance" }, { label: "Teachers" }]}
         title="Teacher Attendance"
         description="Recorded automatically by QR, biometric and app check-in."
         actions={

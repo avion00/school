@@ -46,7 +46,7 @@ function SchoolDayCard() {
       wrapHeader
       actions={
         <Button asChild variant="outline-primary" size="sm" shape="pill">
-          <Link to="/attendance/rules">
+          <Link to="/settings/attendance">
             Change in Attendance Rules
             <ExternalLink aria-hidden />
           </Link>

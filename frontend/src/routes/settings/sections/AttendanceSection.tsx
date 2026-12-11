@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Bell, Clock, MonitorSmartphone, RotateCcw, Save, Settings2, ShieldCheck, TreePalm } from "lucide-react";
+import { motion } from "framer-motion";
+import { RotateCcw, Save } from "lucide-react";
+import { useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 
 import {
@@ -15,7 +17,6 @@ import {
   type RulesPatch,
 } from "@/components/attendance/rules/RulesCards";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SettingsLayout, type SettingsSection } from "@/components/layout/SettingsLayout";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmDialog } from "@/components/ui/confirm-modal";
@@ -24,27 +25,23 @@ import { PageSkeleton } from "@/components/ui/PageSkeleton";
 import { UnsavedChangesBar } from "@/components/ui/UnsavedChangesBar";
 import { useAttendanceRules, useResetRules, useSaveRules } from "@/hooks/attendance/useAttendance";
 import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
-import { useUrlState } from "@/hooks/useUrlState";
 import { formatTime, validateHours } from "@/lib/attendance";
+import { panelSwap } from "@/lib/motion";
+import { isAttendanceSub, type AttendanceSub } from "@/lib/settings/subPages";
 import type { AttendanceRules } from "@/types/attendance";
 import { useDraftSnapshot } from "@/hooks/useDraftSnapshot";
 
-type Section = "general" | "school-hours" | "methods" | "late-absent" | "holidays" | "notifications" | "permissions";
+type Section = AttendanceSub;
 
-const SECTIONS: SettingsSection<Section>[] = [
-  { id: "general", label: "General", icon: Settings2 },
-  { id: "school-hours", label: "School Hours", icon: Clock },
-  { id: "methods", label: "Methods & Devices", icon: MonitorSmartphone },
-  { id: "late-absent", label: "Late & Absent Rules", icon: AlertTriangle },
-  { id: "holidays", label: "Holidays", icon: TreePalm },
-  { id: "notifications", label: "Notifications", icon: Bell },
-  { id: "permissions", label: "Permissions", icon: ShieldCheck },
-];
-
-/** Attendance › Rules & Settings (design image 8). The section lives in `?section=`. */
-export function AttendanceRulesPage() {
-  const [state, update] = useUrlState({ section: "school-hours" });
-  const section = (SECTIONS.some((s) => s.id === state.section) ? state.section : "school-hours") as Section;
+/**
+ * Settings › Attendance Settings (`/settings/attendance/:sub`): the attendance
+ * Rules & Settings, one page per item in the settings side navigation.
+ */
+export function AttendanceSection() {
+  const { sub } = useParams();
+  const navigate = useNavigate();
+  const section: Section = isAttendanceSub(sub) ? sub : "school-hours";
+  const update = ({ section: next }: { section: Section }) => navigate(`/settings/attendance/${next}`);
   const saved = useAttendanceRules();
   const save = useSaveRules();
   const reset = useResetRules();
@@ -62,6 +59,11 @@ export function AttendanceRulesPage() {
   const errors = draft ? validateHours(draft.hours) : {};
   const invalid = Object.keys(errors).length > 0;
   const { blocker } = useUnsavedChangesGuard(dirty);
+  // Moving between the Attendance Settings pages keeps the draft; leaving them asks first.
+  const inside = blocker.state === "blocked" && blocker.location.pathname.startsWith("/settings/attendance");
+  useEffect(() => {
+    if (inside) blocker.proceed?.();
+  }, [inside, blocker]);
 
   const patch: RulesPatch = (fn) => setDraft((d) => (d ? fn(d) : d));
 
@@ -102,8 +104,6 @@ export function AttendanceRulesPage() {
   return (
     <div className="space-y-6 pb-20">
       <PageHeader
-        size="display"
-        breadcrumbs={[{ label: "Attendance", to: "/attendance" }, { label: "Rules" }]}
         title="Rules & Settings"
         description="Set it once — attendance runs automatically every day."
         actions={
@@ -125,7 +125,7 @@ export function AttendanceRulesPage() {
           <ErrorState onRetry={() => void saved.refetch()} />
         </Card>
       ) : (
-        <SettingsLayout sections={SECTIONS} active={section} onChange={(s) => update({ section: s })} label="Attendance settings">
+        <motion.div key={section} variants={panelSwap} initial="hidden" animate="show" className="min-w-0 space-y-grid">
           {section === "school-hours" && (
             <>
               <SchoolHoursCard rules={draft} patch={patch} errors={errors} flash={flash} />
@@ -150,7 +150,7 @@ export function AttendanceRulesPage() {
           {section === "holidays" && <HolidaysCard limit={12} />}
           {section === "notifications" && <NotificationsCard rules={draft} patch={patch} />}
           {section === "permissions" && <PermissionsCard rules={draft} patch={patch} />}
-        </SettingsLayout>
+        </motion.div>
       )}
 
       <UnsavedChangesBar visible={dirty} onDiscard={() => saved.data && setDraft(structuredClone(saved.data))} onSave={onSave} saving={save.isPending} />
@@ -167,7 +167,7 @@ export function AttendanceRulesPage() {
         }}
       />
       <ConfirmDialog
-        open={blocker.state === "blocked"}
+        open={blocker.state === "blocked" && !inside}
         onOpenChange={(o) => !o && blocker.state === "blocked" && blocker.reset()}
         variant="danger"
         title="Leave without saving?"

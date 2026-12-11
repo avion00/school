@@ -20,6 +20,7 @@ import { detectConflicts, suggestFixes, validateMove, validateSwap } from "@/lib
 import { indexLessons, type SchedulerContext } from "@/lib/scheduler/context";
 import { scoreTimetable } from "@/lib/scheduler/score";
 import { findSubstitutes } from "@/lib/scheduler/substitutes";
+import { effectiveOn, impactOfChange, scheduleForDate } from "@/lib/scheduler/bell";
 import { classSlots, DEFAULT_SCHEDULES } from "@/lib/timetable/bellDefaults";
 import { buildContext, mergeParallel, scheduleForDay } from "@/lib/timetable/buildContext";
 import type { SchedAssignment } from "@/lib/scheduler/context";
@@ -27,6 +28,7 @@ import { DEFAULT_TIMETABLE_RULES } from "@/lib/timetable/rulesDefaults";
 import { DEFAULT_SUBJECT_COLORS } from "@/lib/timetable/subjectColors";
 import { DAY_LONG, SCHOOL_DAYS, schoolDayOf, weekStart } from "@/lib/timetable/week";
 import { createTimetableSeed, type TimetableSeed } from "@/mocks/timetable";
+import { rngFor } from "@/mocks/students";
 import { schoolNow } from "@/services/clock";
 import { applyExamDaysToTimetable, applyLeaveToTimetable, applySpecialDay, onPublish, syncInvigilationToTimetable, type LeaveLesson } from "@/services/automationService";
 import { auditService } from "@/services/auditService";
@@ -98,11 +100,15 @@ interface Store {
   changes: StoredChange[];
   redo: StoredChange[];
   specialDays: SpecialDay[];
+  /** Sections whose timetable needs a look after a bell schedule change (cleared on publish). */
+  review: string[];
   adjustments: Adjustment[];
   notifications: TimetableNotification[];
   subjectColors: Record<string, number>;
   term: string;
   lastConfig: GenerationConfig | null;
+  /** Dates already given their demo adjustments (mock only). */
+  demoDays: string[];
   stamp: number;
   seq: number;
 }
@@ -130,11 +136,13 @@ function db(): Store {
     changes: seed.draftChanges,
     redo: [],
     specialDays: seed.specialDays,
+    review: [],
     adjustments: seed.adjustments,
     notifications: seed.notifications,
     subjectColors: { ...DEFAULT_SUBJECT_COLORS },
     term: seed.term,
     lastConfig: null,
+    demoDays: [],
     stamp: ++stampCounter,
     seq: 1,
   };
@@ -288,7 +296,7 @@ function ctx(): SchedulerContext {
   if (ctxCache) return ctxCache;
   const s = db();
   const r = ref();
-  ctxCache = buildContext({ schedules: s.schedules, rules: s.rules, rooms: s.rooms, availability: s.availability, teachers: r.input.teachers, sections: r.input.sections, subjects: r.input.subjects, assignments: r.input.assignments });
+  ctxCache = buildContext({ schedules: forwardSchedules(), rules: s.rules, rooms: s.rooms, availability: s.availability, teachers: r.input.teachers, sections: r.input.sections, subjects: r.input.subjects, assignments: r.input.assignments });
   return ctxCache;
 }
 
@@ -316,16 +324,27 @@ function ensureDraft(): Lesson[] {
 
 const specialDayOn = (date: string) => db().specialDays.find((d) => d.date === date) ?? null;
 
-/** The bell schedule a date runs on: a special day's, else the weekday default. */
-function scheduleFor(date: string): BellSchedule {
+/** Schedules as they will run once saved changes take effect (weekly views, the generator). */
+function forwardSchedules(): BellSchedule[] {
+  return db().schedules.map((x) => (x.pending ? effectiveOn(x, x.pending.effectiveFrom) : x));
+}
+
+function resolveDate(date: string) {
   const s = db();
-  const special = specialDayOn(date);
-  if (special) {
-    const sched = s.schedules.find((x) => x.id === special.scheduleId);
-    if (sched) return sched;
-  }
-  const day = schoolDayOf(parseIsoDay(date));
-  return scheduleForDay(s.schedules, day ?? 0) ?? s.schedules[0];
+  return scheduleForDate(date, schoolDayOf(parseIsoDay(date)), { schedules: s.schedules, specialDays: s.specialDays });
+}
+
+/** Holidays and days marked Closed: no lessons. */
+function closedOn(date: string): boolean {
+  return Boolean(holidayOnDate(date)) || specialDayOn(date)?.scheduleId === "closed";
+}
+
+/** The bell schedule a date runs on: special day → seasonal → weekday default (see lib/scheduler/bell). */
+function scheduleFor(date: string): BellSchedule {
+  const res = resolveDate(date);
+  if (!res.closed) return res.schedule;
+  const s = db();
+  return scheduleForDay(s.schedules.map((x) => effectiveOn(x, date)), schoolDayOf(parseIsoDay(date)) ?? 0) ?? s.schedules[0];
 }
 
 let slotsCache: { stamp: number; store: Store; value: Record<SchoolDay, Slot[]> } | null = null;
@@ -333,7 +352,8 @@ tenantState("timetable-slots", { init: () => null as typeof slotsCache, save: ()
 function slotsByDay(): Record<SchoolDay, Slot[]> {
   const s = db();
   if (slotsCache && slotsCache.stamp === s.stamp && slotsCache.store === s) return slotsCache.value;
-  const value = Object.fromEntries(SCHOOL_DAYS.map((d) => [d, classSlots(scheduleForDay(s.schedules, d) ?? { slots: [] })])) as Record<SchoolDay, Slot[]>;
+  const forward = forwardSchedules();
+  const value = Object.fromEntries(SCHOOL_DAYS.map((d) => [d, classSlots(scheduleForDay(forward, d) ?? { slots: [] })])) as Record<SchoolDay, Slot[]>;
   slotsCache = { stamp: s.stamp, store: s, value };
   return value;
 }
@@ -346,11 +366,12 @@ function slotsByDay(): Record<SchoolDay, Slot[]> {
 function lessonsOnDate(date: string, source: Lesson[]): { lesson: Lesson; slot: Slot; event: SpecialDay | null }[] {
   const day = schoolDayOf(parseIsoDay(date));
   if (day === null) return [];
-  // Holidays (Communication › Holidays) have no lessons.
-  if (holidayOnDate(date)) return [];
+  // Holidays (Communication › Holidays) and days marked Closed have no lessons.
+  if (closedOn(date)) return [];
   const sched = scheduleFor(date);
   const target = classSlots(sched);
-  const normal = classSlots(scheduleForDay(db().schedules, day) ?? sched);
+  // Lessons are stored against the weekly (forward) schedule's periods; map them by order.
+  const normal = classSlots(scheduleForDay(forwardSchedules(), day) ?? sched);
   const special = specialDayOn(date);
   const r = ref();
   const out: { lesson: Lesson; slot: Slot; event: SpecialDay | null }[] = [];
@@ -438,7 +459,7 @@ function classTimetable(classId: string, sectionKey: string, mode: "view" | "edi
   for (const c of conflicts) if (c.severity === "error") for (const id of c.lessonIds) conflictOf.set(id, c.message);
   const r = ref();
   const required = r.input.assignments.filter((a) => a.sectionId === sec.id);
-  const sched = scheduleForDay(db().schedules, 0) ?? db().schedules[0];
+  const sched = scheduleForDay(forwardSchedules(), 0) ?? db().schedules[0];
   const classTeacher = r.teachers.find((t) => t.classTeacherOf === sec.id) ?? null;
   return {
     section: sec,
@@ -447,6 +468,7 @@ function classTimetable(classId: string, sectionKey: string, mode: "view" | "edi
     published,
     isDraft: drafting,
     schedule: sched,
+    needsReview: db().review.includes(sec.id),
     slotsByDay: slotsByDay(),
     lessons: lessons.map((l) => viewOf(l, { conflict: conflictOf.get(l.id) ?? null })),
     conflicts,
@@ -571,7 +593,7 @@ function teacherWeek(teacherId: string, anchor: string): TeacherWeek {
     leaveDays,
     version: pub,
     slotsByDay: slots,
-    schedule: scheduleForDay(db().schedules, 0) ?? db().schedules[0],
+    schedule: scheduleForDay(forwardSchedules(), 0) ?? db().schedules[0],
     lessons: lessons.map((l) => {
       const date = weekDates[l.day];
       const adj = db().adjustments.find((a) => a.date === date && a.sectionId === l.sectionId && a.slotId === l.slotId && a.status !== "rejected");
@@ -636,7 +658,7 @@ function master(by: MasterTimetable["by"], day: SchoolDay): MasterTimetable {
       : by === "teacher"
         ? r.teachers.filter((t) => lessons.some((l) => teaches(l, t.id))).map((t) => ({ id: t.id, label: t.name, sub: t.department, cells: cell((l) => teaches(l, t.id)) }))
         : db().rooms.filter((room) => lessons.some((l) => l.roomId === room.id)).map((room) => ({ id: room.id, label: room.name, sub: room.type, cells: cell((l) => l.roomId === room.id) }));
-  return { by, day, slots: classSlots(scheduleForDay(db().schedules, day) ?? { slots: [] }), rows };
+  return { by, day, slots: classSlots(scheduleForDay(forwardSchedules(), day) ?? { slots: [] }), rows };
 }
 
 function roomUsage(date: string): RoomUsage[] {
@@ -783,7 +805,7 @@ function masterGrid(by: MasterBy, date: string, source: "published" | "draft"): 
     day,
     schedule,
     special: specialDayOn(date),
-    holiday: Boolean(holidayOnDate(date)),
+    holiday: closedOn(date),
     source: useDraft ? "draft" : "published",
     hasDraft: hasDraft(),
     rows,
@@ -996,6 +1018,7 @@ function publish(input: PublishInput): TimetableVersion {
   const merged = scope ? [...base.filter((l) => !scope.has(l.sectionId)), ...draft.filter((l) => scope.has(l.sectionId))] : draft;
   s.lessons[id] = merged.map((l, i) => ({ ...l, id: `${id}-${i + 1}`, versionId: id }));
   for (const v of s.versions) if (v.status === "published") v.status = "archived";
+  s.review = scope ? s.review.filter((id) => !scope.has(id)) : [];
   const changed = scope ? s.changes.filter((c) => scope.has(c.sectionId)) : s.changes;
   const version: TimetableVersion = { id, number, status: "published", createdAt: new Date().toISOString(), createdBy: seedProfile().principal.name, publishedAt: new Date().toISOString(), note: input.note ?? `${changed.length} ${changed.length === 1 ? "change" : "changes"}` };
   s.versions.unshift(version);
@@ -1094,19 +1117,128 @@ function applyLeave(leave: { id: string; teacherId: string; from: string; to: st
   return created;
 }
 
+/** Lessons that really run on a date (not replaced by an exam or event), keyed section|slot. */
+function runningKeys(date: string): Set<string> {
+  return new Set(lessonsOnDate(date, publishedLessons()).filter((x) => !x.event).map((x) => `${x.lesson.sectionId}|${x.slot.id}`));
+}
+
+/** Changes that apply on a date: duties always; lesson changes only where the lesson still runs. */
+function liveAdjustments(date: string): Adjustment[] {
+  const keys = runningKeys(date);
+  return db().adjustments.filter((a) => a.date === date && (a.type === "duty" || a.type === "event" || keys.has(`${a.sectionId}|${a.slotId}`)));
+}
+
+const AWAY_REASONS = ["At a CDC training", "Exam paper setting", "District sports meet duty", "Board meeting at the district office", "Science fair judging"];
+const ROOM_REASONS = ["Projector repair in the home room", "Painting work in the classroom", "Smart board installation"];
+const CANCEL_REASONS = ["Class trip to the museum", "Health check-up camp", "Guest talk in the hall"];
+
+/**
+ * Mock only: give a school day a realistic set of changes the first time it's
+ * opened — a teacher away (auto cover, one waiting for approval), a period
+ * nobody covers yet, a room change to approve, a swap and a cancelled period.
+ * Only lessons that run that day are touched, so exam and event days stay right.
+ */
+function ensureDemoDay(date: string) {
+  const s = db();
+  if (s.demoDays.includes(date)) return;
+  s.demoDays.push(date);
+  if (seedProfile().empty) return;
+  const offset = Math.round((parseIsoDay(date).getTime() - parseIsoDay(s.today).getTime()) / 86_400_000);
+  if (offset < -14 || offset > 21) return;
+  const running = lessonsOnDate(date, publishedLessons()).filter((x) => !x.event);
+  if (!running.length) return;
+  const existing = liveAdjustments(date).filter((a) => a.type !== "duty");
+  if (existing.length >= 6) return;
+
+  const rand = rngFor(`demo-adj:${currentSchoolId()}:${date}`);
+  const pick = <T,>(list: T[]): T | undefined => list[Math.floor(rand() * list.length)];
+  const absent = absentOn(date);
+  const taken = new Set(existing.map((a) => `${a.sectionId}|${a.slotId}`));
+  const busyTeachers = new Set(existing.flatMap((a) => [a.originalTeacherId, a.newTeacherId]).filter((x): x is string => !!x));
+  const open = () => running.filter((x) => !taken.has(`${x.lesson.sectionId}|${x.slot.id}`) && x.lesson.teacherId && !x.lesson.parallel?.length && !absent.has(x.lesson.teacherId) && !busyTeachers.has(x.lesson.teacherId));
+  const at = (hoursAgo: number) => (offset < 0 ? `${date}T08:${String(Math.floor(rand() * 50) + 10)}:00.000Z` : shift(new Date(), { hours: -hoursAgo }).toISOString());
+  const add = (a: Omit<Adjustment, "id" | "date" | "createdAt" | "schoolId">) => {
+    const full: Adjustment = { ...a, id: nextId("adj"), date, createdAt: at(1 + rand() * 20), schoolId: currentSchoolId() };
+    s.adjustments.push(full);
+    taken.add(`${a.sectionId}|${a.slotId}`);
+    for (const t of [a.originalTeacherId, a.newTeacherId]) if (t) busyTeachers.add(t);
+    return full;
+  };
+  const past = offset < 0;
+
+  // 1. A teacher away for the day: every lesson covered, the last cover waiting for approval.
+  const byTeacher = new Map<string, typeof running>();
+  for (const x of open()) byTeacher.set(x.lesson.teacherId!, [...(byTeacher.get(x.lesson.teacherId!) ?? []), x]);
+  const candidates = [...byTeacher.entries()].filter(([, l]) => l.length >= 2 && l.length <= 4);
+  const away = pick(candidates);
+  if (away) {
+    const reason = pick(AWAY_REASONS) ?? AWAY_REASONS[0];
+    const lessons = away[1].sort((a, b) => a.slot.order - b.slot.order);
+    lessons.forEach((x, i) => {
+      const best = substituteChoices(date, x.slot.id, x.lesson.sectionId, x.lesson.subjectId)[0];
+      const last = i === lessons.length - 1;
+      add({ slotId: x.slot.id, sectionId: x.lesson.sectionId, subjectId: x.lesson.subjectId, type: "substitution", originalTeacherId: away[0], newTeacherId: best?.teacher.id ?? null, roomId: null, source: "auto", status: !best ? "unassigned" : last && !past ? "pending" : past ? "approved" : "auto", reason, leaveId: null });
+    });
+  }
+  // 2. One period nobody has covered yet.
+  const gap = pick(open());
+  if (gap) add({ slotId: gap.slot.id, sectionId: gap.lesson.sectionId, subjectId: gap.lesson.subjectId, type: "substitution", originalTeacherId: gap.lesson.teacherId, newTeacherId: null, roomId: null, source: "manual", status: past ? "rejected" : "unassigned", reason: "Called in for a parents' meeting", leaveId: null });
+  // 3. A room change waiting for approval.
+  const mover = pick(open().filter((x) => !x.lesson.roomId?.startsWith("room-lab")));
+  if (mover) {
+    const used = new Set(running.filter((x) => x.slot.id === mover.slot.id).map((x) => x.lesson.roomId));
+    const room = pick(s.rooms.filter((r) => (r.type === "library" || r.type === "hall" || r.type === "classroom") && !used.has(r.id) && r.id !== mover.lesson.roomId));
+    if (room) add({ slotId: mover.slot.id, sectionId: mover.lesson.sectionId, subjectId: mover.lesson.subjectId, type: "room-change", originalTeacherId: mover.lesson.teacherId, newTeacherId: mover.lesson.teacherId, roomId: room.id, source: "manual", status: past ? "approved" : "pending", reason: pick(ROOM_REASONS) ?? ROOM_REASONS[0], leaveId: null });
+  }
+  // 4. A swap of two lessons in one class (only when it's valid).
+  const all = publishedLessons();
+  const idx = indexLessons(all);
+  for (const first of open().sort(() => rand() - 0.5).slice(0, 12)) {
+    const other = open().find((y) => y.lesson.sectionId === first.lesson.sectionId && y.slot.id !== first.slot.id && y.lesson.teacherId !== first.lesson.teacherId);
+    if (!other || validateSwap(first.lesson, other.lesson, ctx(), idx).verdict !== "ok") continue;
+    const p = (id: string) => `P${periodOf(date, id)?.number ?? "?"}`;
+    add({ slotId: first.slot.id, sectionId: first.lesson.sectionId, subjectId: first.lesson.subjectId, type: "swap", originalTeacherId: first.lesson.teacherId, newTeacherId: first.lesson.teacherId, roomId: null, source: "manual", status: "approved", reason: `Swapped with ${p(other.slot.id)}`, leaveId: null });
+    add({ slotId: other.slot.id, sectionId: other.lesson.sectionId, subjectId: other.lesson.subjectId, type: "swap", originalTeacherId: other.lesson.teacherId, newTeacherId: other.lesson.teacherId, roomId: null, source: "manual", status: "approved", reason: `Swapped with ${p(first.slot.id)}`, leaveId: null });
+    break;
+  }
+  // 5. A cancelled period.
+  const cancel = pick(open());
+  if (cancel) add({ slotId: cancel.slot.id, sectionId: cancel.lesson.sectionId, subjectId: cancel.lesson.subjectId, type: "cancelled", originalTeacherId: cancel.lesson.teacherId, newTeacherId: null, roomId: null, source: "manual", status: "approved", reason: pick(CANCEL_REASONS) ?? CANCEL_REASONS[0], leaveId: null });
+
+  // Notifications already sent for that day (today and earlier).
+  if (offset <= 0) {
+    const r = ref();
+    for (const a of s.adjustments.filter((x) => x.date === date && x.newTeacherId && x.status !== "unassigned" && x.status !== "pending")) {
+      const name = r.teacherBy.get(a.newTeacherId!)?.name;
+      if (name) s.notifications.push({ id: nextId("ntf"), at: at(1 + rand() * 3), audience: "teachers", channel: rand() < 0.5 ? "app" : "sms", message: `${name}: ${r.sectionBy.get(a.sectionId)?.short ?? ""} change`, schoolId: currentSchoolId() });
+    }
+  }
+}
+
+/** The school-local day a notification went out. */
+const sentOn = (iso: string) => isoDay(new Date(iso));
+
 function adjustmentsDay(date: string): AdjustmentsDay {
+  ensureDemoDay(date);
   const s = db();
   const r = ref();
-  const list = s.adjustments.filter((a) => a.date === date).map(adjustmentView);
+  const list = liveAdjustments(date).map(adjustmentView);
   const sched = scheduleFor(date);
   const order = new Map(sched.slots.map((x) => [x.id, x.order]));
   const leaves = r.input.approvedLeaves.filter((l) => l.from <= date && date <= l.to);
-  const onLeave = leaves.flatMap((l) => {
+  const onLeave: AdjustmentsDay["onLeave"] = leaves.flatMap((l) => {
     const t = r.teacherBy.get(l.teacherId);
     if (!t) return [];
-    const own = list.filter((a) => a.leaveId === l.id || (a.originalTeacherId === l.teacherId && a.type === "substitution"));
+    const own = list.filter((a) => a.status !== "rejected" && (a.leaveId === l.id || (a.originalTeacherId === l.teacherId && a.type === "substitution")));
     return [{ teacher: t, leaveType: l.type, covered: own.filter((a) => a.newTeacherId).length, total: own.length }];
   });
+  // Away for the day without leave (training, official duty): grouped by teacher.
+  const awayBy = new Map<string, AdjustmentView[]>();
+  for (const a of list) if (a.type === "substitution" && !a.leaveId && a.originalTeacherId && a.status !== "rejected" && !leaves.some((l) => l.teacherId === a.originalTeacherId)) awayBy.set(a.originalTeacherId, [...(awayBy.get(a.originalTeacherId) ?? []), a]);
+  for (const [id, own] of awayBy) {
+    const t = r.teacherBy.get(id);
+    if (t) onLeave.push({ teacher: t, leaveType: "", note: own[0].reason, covered: own.filter((a) => a.newTeacherId).length, total: own.length });
+  }
   const events = s.specialDays.filter((d) => d.date === date);
   const first = list.find((a) => a.type === "substitution")?.sectionId ?? seedSection("c8-A");
   const timeline = lessonsOnDate(date, publishedLessons())
@@ -1118,7 +1250,7 @@ function adjustmentsDay(date: string): AdjustmentsDay {
     adjustments: list.sort((a, b) => (order.get(a.slotId) ?? 0) - (order.get(b.slotId) ?? 0) || a.sectionId.localeCompare(b.sectionId)),
     onLeave,
     events,
-    notificationsSent: s.notifications.filter((n) => n.at.slice(0, 10) === date).length,
+    notificationsSent: s.notifications.filter((n) => sentOn(n.at) === date).length,
     timeline: { sectionId: first, lessons: timeline },
   };
 }
@@ -1134,7 +1266,7 @@ function prepareAdjustment(input: AdjustmentInput): { lesson: Lesson; partner: L
   const r = ref();
   const day = schoolDayOf(parseIsoDay(input.date));
   if (day === null) throw new ServiceError("No school on that day.");
-  const lesson = lessonsOnDate(input.date, publishedLessons()).find((x) => x.lesson.sectionId === input.sectionId && x.slot.id === input.slotId)?.lesson;
+  const lesson = lessonsOnDate(input.date, publishedLessons()).find((x) => x.lesson.sectionId === input.sectionId && !x.event && x.slot.id === input.slotId)?.lesson;
   if (!lesson) throw new ServiceError("That class has no lesson in this period.");
   if (input.type === "substitution" && input.newTeacherId) {
     const st = substituteState(input.date);
@@ -1149,7 +1281,7 @@ function prepareAdjustment(input: AdjustmentInput): { lesson: Lesson; partner: L
   let partner: Lesson | null = null;
   if (input.type === "swap") {
     if (!input.swapWithSlotId || input.swapWithSlotId === input.slotId) throw new ServiceError("Pick the other period to swap with.");
-    partner = lessonsOnDate(input.date, publishedLessons()).find((x) => x.lesson.sectionId === input.sectionId && x.slot.id === input.swapWithSlotId)?.lesson ?? null;
+    partner = lessonsOnDate(input.date, publishedLessons()).find((x) => x.lesson.sectionId === input.sectionId && !x.event && x.slot.id === input.swapWithSlotId)?.lesson ?? null;
     if (!partner) throw new ServiceError("That class has no lesson in the other period.");
     const all = publishedLessons();
     const check = validateSwap(lesson, partner, ctx(), indexLessons(all));
@@ -1290,6 +1422,18 @@ export function getTimetableFacts() {
         }
       }
       return out;
+    },
+    /**
+     * Minutes a date's first bell is later (+) or earlier (−) than that
+     * weekday's usual first bell: winter timing, exam days. Attendance moves
+     * its gate / late / absent cut-offs by this so they follow the day.
+     */
+    dayStartShift: (date: string): number => {
+      const day = schoolDayOf(parseIsoDay(date));
+      if (day === null || closedOn(date)) return 0;
+      const first = (x: BellSchedule) => Math.min(...x.slots.map((y) => toMinutes(y.start)));
+      const usual = scheduleForDay(db().schedules.map((x) => effectiveOn(x, date)), day);
+      return usual ? first(scheduleFor(date)) - first(usual) : 0;
     },
     /** Class periods of a date (by its bell schedule). */
     periodsFor: (date: string): Period[] => classSlots(scheduleFor(date)).map((x, i) => ({ number: i + 1, start: x.start, end: x.end })),
@@ -1599,45 +1743,107 @@ export const timetableService = scopedService({
   compareVersions: (a: string, b: string) => mockRequest(() => ({ a: metricsOf(a), b: metricsOf(b) }), null),
 
   getBellSchedules: () => mockRequest(() => db().schedules.map((x) => structuredClone(x)), []),
-  saveBellSchedule: (schedule: BellSchedule) =>
+  /** What saving this version of a schedule would change (sync, for the confirm dialog). */
+  bellImpact: (schedule: BellSchedule) => {
+    const current = db().schedules.find((x) => x.id === schedule.id);
+    const before = current ? (current.pending ? effectiveOn(current, current.pending.effectiveFrom) : current) : { ...schedule, slots: [] };
+    return impactOfChange(before, schedule, publishedLessons());
+  },
+  /** The schedule a date runs on, or why it's closed (sync). */
+  scheduleOnDate: (date: string): { closed: boolean; reason: string | null; scheduleId: string | null; source: SpecialDay["source"] | "weekday" | "seasonal" } => {
+    const h = holidayOnDate(date);
+    if (h) return { closed: true, reason: h.name, scheduleId: null, source: "holiday" };
+    const res = resolveDate(date);
+    if (res.closed) return { closed: true, reason: res.reason, scheduleId: null, source: "manual" };
+    return { closed: false, reason: res.special?.reason ?? null, scheduleId: res.schedule.id, source: res.special ? (res.special.source ?? (res.special.eventId ? "event" : res.special.scheduleId === "bell-exam" ? "exam" : "manual")) : res.seasonal ? "seasonal" : "weekday" };
+  },
+  saveBellSchedule: (schedule: BellSchedule, opts: { effectiveFrom?: string; flag?: boolean } = {}) =>
     mockRequest(() => {
       const s = db();
       const i = s.schedules.findIndex((x) => x.id === schedule.id);
-      // A weekday belongs to one schedule only.
-      for (const other of s.schedules) if (other.id !== schedule.id) other.appliesToDays = other.appliesToDays.filter((d) => !schedule.appliesToDays.includes(d));
-      if (i >= 0) s.schedules[i] = structuredClone(schedule);
-      else s.schedules.push(structuredClone(schedule));
+      const current = i >= 0 ? s.schedules[i] : null;
+      const before = current ? (current.pending ? effectiveOn(current, current.pending.effectiveFrom) : current) : null;
+      const impact = before ? impactOfChange(before, schedule, publishedLessons()) : null;
+      const from = opts.effectiveFrom && opts.effectiveFrom > s.today ? opts.effectiveFrom : s.today;
+      const clean: BellSchedule = { ...structuredClone(schedule), pending: undefined };
+      // A weekday belongs to one (non-seasonal) schedule only.
+      if (clean.type !== "seasonal") for (const other of s.schedules) if (other.id !== clean.id && other.type !== "seasonal") other.appliesToDays = other.appliesToDays.filter((d) => !clean.appliesToDays.includes(d));
+      if (!current) s.schedules.push({ ...clean, effectiveFrom: from });
+      else if (from > s.today) s.schedules[i] = { ...current, name: clean.name, type: clean.type, shift: clean.shift, pending: { slots: clean.slots, appliesToDays: clean.appliesToDays, dateRange: clean.dateRange, effectiveFrom: from } };
+      else s.schedules[i] = { ...clean, effectiveFrom: from };
+      const flagged = opts.flag !== false && impact ? [...new Set(publishedLessons().filter((l) => impact.removedSlots.some((x) => x.id === l.slotId) || impact.retimedSlots.some((x) => x.id === l.slotId)).map((l) => l.sectionId))] : [];
+      s.review = [...new Set([...s.review, ...flagged])];
+      auditService.record({
+        module: "timetable",
+        area: "bell-schedule",
+        action: current ? "updated" : "created",
+        item: `${clean.name} bell schedule ${current ? "changed" : "created"}${from > s.today ? `, from ${formatDate(from)}` : ""}`,
+        record: { module: "timetable", type: "bell-schedule", id: clean.id, label: clean.name, route: `/timetable/bell-schedule?schedule=${clean.id}` },
+      });
+      if (impact?.changed) {
+        const teacherIds = [...ref().teacherBy.keys()];
+        if (teacherIds.length)
+          toPeople(teacherIds, { source: "timetable", trigger: "Bell schedule changed", automationId: "auto-timetable", channels: ["app"], title: `${clean.name} times changed`, body: `New bell times${from > s.today ? ` from ${formatDate(from)}` : " from today"}. Open Timetable to see them.`, label: clean.name });
+        s.notifications.unshift({ id: nextId("ntf"), at: new Date().toISOString(), audience: "teachers", channel: "app", message: `${clean.name}: bell times changed` });
+      }
       touch();
-      return structuredClone(schedule);
+      return { schedule: structuredClone(s.schedules.find((x) => x.id === clean.id) ?? clean), flagged: flagged.length, effectiveFrom: from };
     }, null),
-  createBellSchedule: (name: string, type: BellSchedule["type"] = "custom") =>
+  createBellSchedule: (name: string, type: BellSchedule["type"] = "custom", from: { kind: "template" | "duplicate" | "empty"; sourceId?: string } = { kind: "template" }) =>
     mockRequest(() => {
-      const base = DEFAULT_SCHEDULES[0];
-      const sched: BellSchedule = { id: nextId("bell"), name, type, appliesToDays: [], slots: base.slots.map((x) => ({ ...x })) };
-      db().schedules.push(sched);
+      const s = db();
+      const src = from.kind === "duplicate" ? s.schedules.find((x) => x.id === from.sourceId) : DEFAULT_SCHEDULES.find((x) => x.type === (type === "seasonal" || type === "custom" ? "regular" : type)) ?? DEFAULT_SCHEDULES[0];
+      const slots = from.kind === "empty" ? [{ id: "p1", name: "Period 1", start: "09:00", end: "09:45", type: "class" as const, order: 1 }] : (src?.slots ?? []).map((x) => ({ ...x }));
+      const sched: BellSchedule = { id: nextId("bell"), name, type, appliesToDays: [], slots, status: "active", effectiveFrom: s.today };
+      s.schedules.push(sched);
+      auditService.record({ module: "timetable", area: "bell-schedule", action: "created", item: `${name} bell schedule created`, record: { module: "timetable", type: "bell-schedule", id: sched.id, label: name, route: `/timetable/bell-schedule?schedule=${sched.id}` } });
       touch();
-      return sched;
+      return structuredClone(sched);
     }, null),
   duplicateBellSchedule: (id: string) =>
     mockRequest(() => {
       const src = db().schedules.find((x) => x.id === id);
       if (!src) throw new ServiceError("Schedule not found.");
-      const copy: BellSchedule = { ...structuredClone(src), id: nextId("bell"), name: `${src.name} (copy)`, type: "custom", appliesToDays: [] };
+      const base = src.pending ? effectiveOn(src, src.pending.effectiveFrom) : src;
+      const copy: BellSchedule = { ...structuredClone(base), id: nextId("bell"), name: `${src.name} (copy)`, type: src.type === "regular" ? "custom" : src.type, appliesToDays: [], status: "active", pending: undefined };
       db().schedules.push(copy);
+      auditService.record({ module: "timetable", area: "bell-schedule", action: "created", item: `${copy.name} bell schedule created`, record: { module: "timetable", type: "bell-schedule", id: copy.id, label: copy.name, route: `/timetable/bell-schedule?schedule=${copy.id}` } });
       touch();
       return copy;
     }, null),
-  deleteBellSchedule: (id: string) =>
+  /** Why a schedule can't be archived (null = it can). */
+  bellInUse: (id: string): string | null => {
+    const s = db();
+    const sched = s.schedules.find((x) => x.id === id);
+    if (!sched) return null;
+    if (sched.type === "regular") return "The regular day is always in use.";
+    if (sched.type !== "seasonal" && sched.appliesToDays.length) return "It runs on some weekdays. Move those days to another schedule first.";
+    if (sched.type === "seasonal" && sched.dateRange && sched.dateRange.to >= s.today) return "Its season hasn't ended yet.";
+    const upcoming = s.specialDays.filter((d) => d.scheduleId === id && d.date >= s.today).length;
+    if (upcoming) return `${upcoming} upcoming special ${upcoming === 1 ? "day uses" : "days use"} it.`;
+    return null;
+  },
+  archiveBellSchedule: (id: string) =>
     mockRequest(() => {
       const s = db();
       const sched = s.schedules.find((x) => x.id === id);
       if (!sched) throw new ServiceError("Schedule not found.");
-      if (sched.type === "regular") throw new ServiceError("The regular day can't be deleted.");
-      s.schedules = s.schedules.filter((x) => x.id !== id);
-      s.specialDays = s.specialDays.filter((d) => d.scheduleId !== id);
+      const why = timetableService.bellInUse(id);
+      if (why) throw new ServiceError(`Can't archive ${sched.name}: ${why}`);
+      sched.status = "archived";
+      auditService.record({ module: "timetable", area: "bell-schedule", action: "archived", item: `${sched.name} bell schedule archived`, record: { module: "timetable", type: "bell-schedule", id, label: sched.name, route: "/timetable/bell-schedule" } });
       touch();
       return { ok: true };
     }, { ok: false }),
+  restoreBellSchedule: (id: string) =>
+    mockRequest(() => {
+      const sched = db().schedules.find((x) => x.id === id);
+      if (!sched) throw new ServiceError("Schedule not found.");
+      sched.status = "active";
+      touch();
+      return { ok: true };
+    }, { ok: false }),
+  deleteBellSchedule: (id: string) => timetableService.archiveBellSchedule(id),
   /** How many lessons use a class slot (warn before deleting it). */
   lessonsUsingSlot: (slotId: string) => publishedLessons().filter((l) => l.slotId === slotId).length,
   getSpecialDays: (month: string) => mockRequest(() => db().specialDays.filter((d) => d.date.startsWith(month)).map((d) => ({ ...d })), []),
@@ -1645,9 +1851,10 @@ export const timetableService = scopedService({
     mockRequest(() => {
       const s = db();
       s.specialDays = s.specialDays.filter((d) => d.date !== date);
-      if (day) s.specialDays.push({ ...day, date });
+      if (day) s.specialDays.push({ source: "manual", ...day, date });
+      auditService.record({ module: "timetable", area: "bell-schedule", action: day ? "updated" : "removed", item: day ? `${formatDate(date)}: ${day.scheduleId === "closed" ? "closed" : (s.schedules.find((x) => x.id === day.scheduleId)?.name ?? "special day")}${day.reason ? ` (${day.reason})` : ""}` : `${formatDate(date)}: back to the usual schedule`, record: { module: "timetable", type: "bell-schedule", id: date, label: formatDate(date), route: "/timetable/bell-schedule" } });
       // Changes for periods that no longer run that day go away.
-      const { kept, dropped } = applySpecialDay(date, scheduleFor(date), s.adjustments, day?.eventSlotIds ?? []);
+      const { kept, dropped } = day?.scheduleId === "closed" ? { kept: s.adjustments.filter((a) => a.date !== date), dropped: s.adjustments.filter((a) => a.date === date).length } : applySpecialDay(date, scheduleFor(date), s.adjustments, day?.eventSlotIds ?? []);
       s.adjustments = kept;
       touch();
       return { ok: true, dropped };
@@ -1671,7 +1878,7 @@ export const timetableService = scopedService({
   lessonsOfDay: (date: string, sectionId: string) => {
     const r = ref();
     return lessonsOnDate(date, publishedLessons())
-      .filter((x) => x.lesson.sectionId === sectionId)
+      .filter((x) => x.lesson.sectionId === sectionId && !x.event)
       .sort((a, b) => a.slot.order - b.slot.order)
       .map((x) => ({ slotId: x.slot.id, subject: r.subjectBy.get(x.lesson.subjectId)?.name ?? x.lesson.subjectId, teacher: x.lesson.teacherId ? (r.teacherBy.get(x.lesson.teacherId)?.name ?? null) : null, roomId: x.lesson.roomId }));
   },
@@ -1709,10 +1916,52 @@ export const timetableService = scopedService({
       auditDecision(a, "rejected");
       return { ...a };
     }, null),
+  /** Undo a change: the usual lesson runs again. */
+  removeAdjustment: (id: string) =>
+    mockRequest(() => {
+      const s = db();
+      const a = requireAdjustment(id);
+      const r = ref();
+      const short = r.sectionBy.get(a.sectionId)?.short ?? a.sectionId;
+      const p = `P${periodOf(a.date, a.slotId)?.number ?? "?"}`;
+      // A swap is two rows: undo both halves.
+      const partner = a.type === "swap" ? s.adjustments.find((x) => x.id !== a.id && x.type === "swap" && x.date === a.date && x.sectionId === a.sectionId && x.reason.endsWith(p)) : undefined;
+      s.adjustments = s.adjustments.filter((x) => x.id !== a.id && x.id !== partner?.id);
+      touch();
+      auditService.record({ module: "timetable", area: "adjustments", action: "removed", item: `${ADJ_LABEL[a.type]} for Class ${short}, ${p} on ${formatDate(a.date)} undone`, record: { module: "timetable", type: "adjustment", id: a.id, label: `Class ${short} ${p}`, route: `/timetable/adjustments?date=${a.date}` } });
+      const told = [a.newTeacherId, a.originalTeacherId].filter((x, i, l): x is string => !!x && l.indexOf(x) === i);
+      if (told.length) emitNotification("timetable-changed", { id: `${a.id}-undo`, to: { teacherIds: told }, data: { when: formatDate(a.date), change: "Change undone — usual lesson" } });
+      return { ok: true };
+    }, { ok: false }),
+  /** Approve every change waiting on a date. */
+  approveAllAdjustments: (date: string) =>
+    mockRequest(() => {
+      const waiting = liveAdjustments(date).filter((a) => a.status === "pending");
+      for (const a of waiting) {
+        a.status = "approved";
+        auditDecision(a, "approved");
+      }
+      touch();
+      return { approved: waiting.length };
+    }, { approved: 0 }),
+  /** Remind one teacher about a change. */
+  remindAdjustment: (id: string) =>
+    mockRequest(() => {
+      const a = requireAdjustment(id);
+      const teacherId = a.newTeacherId ?? a.originalTeacherId;
+      const r = ref();
+      const t = teacherId ? r.teacherBy.get(teacherId) : null;
+      if (!t) throw new ServiceError("Nobody to remind yet.");
+      const short = r.sectionBy.get(a.sectionId)?.short ?? "";
+      toPeople([t.id], { source: "timetable", trigger: "Timetable changed", automationId: "auto-timetable", channels: ["app"], title: "Reminder: timetable change", body: `${ADJ_LABEL[a.type]} for Class ${short}, P${periodOf(a.date, a.slotId)?.number ?? "?"} on ${formatDate(a.date)}.`, label: t.name });
+      db().notifications.unshift({ id: nextId("ntf"), at: new Date().toISOString(), audience: "teachers", channel: "app", message: `${t.name}: reminder` });
+      touch();
+      return { name: t.name };
+    }, { name: "" }),
   notifyAdjustments: (date: string) =>
     mockRequest(() => {
       const s = db();
-      const list = s.adjustments.filter((a) => a.date === date && a.status !== "rejected");
+      const list = liveAdjustments(date).filter((a) => a.status !== "rejected");
       const r = ref();
       const out: TimetableNotification[] = list.flatMap((a) => {
         const who = a.newTeacherId ? r.teacherBy.get(a.newTeacherId)?.name : null;
@@ -1733,6 +1982,7 @@ export const timetableService = scopedService({
     mockRequest(() => {
       db().rules = structuredClone(rules);
       touch();
+      auditService.record({ module: "timetable", area: "rules", action: "updated", item: "Timetable rules and limits", record: { module: "timetable", type: "rules", id: "rules", label: "Timetable Rules", route: "/settings/timetable" } });
       const errors = conflictsFor(publishedVersion()?.id ?? "").filter((c) => c.severity === "error");
       const warnings = conflictsFor(publishedVersion()?.id ?? "").filter((c) => c.severity === "warning");
       const first: Conflict | null = errors[0] ?? warnings[0] ?? null;
@@ -1742,6 +1992,7 @@ export const timetableService = scopedService({
     mockRequest(() => {
       db().rules = structuredClone(DEFAULT_TIMETABLE_RULES);
       touch();
+      auditService.record({ module: "timetable", area: "rules", action: "reset", item: "Timetable rules back to the defaults", record: { module: "timetable", type: "rules", id: "rules", label: "Timetable Rules", route: "/settings/timetable" } });
       return structuredClone(db().rules);
     }, null),
   getAvailability: (teacherId: string) => mockRequest(() => db().availability.filter((a) => a.teacherId === teacherId).map((a) => ({ ...a })), []),
@@ -1758,12 +2009,35 @@ export const timetableService = scopedService({
     mockRequest(() => {
       const s = db();
       const i = s.rooms.findIndex((x) => x.id === room.id);
-      if (i >= 0) s.rooms[i] = { ...room };
-      else s.rooms.push({ ...room, id: nextId("room") });
+      if (!room.name.trim()) throw new ServiceError("Give the room a name.");
+      if (s.rooms.some((x) => x.id !== room.id && x.name.trim().toLowerCase() === room.name.trim().toLowerCase())) throw new ServiceError(`There is already a room called ${room.name.trim()}.`);
+      if (i >= 0) s.rooms[i] = { ...room, name: room.name.trim() };
+      else s.rooms.push({ ...room, name: room.name.trim(), id: nextId("room"), schoolId: currentSchoolId() });
       refCache = null;
       touch();
+      auditService.record({ module: "timetable", area: "rooms", action: i >= 0 ? "updated" : "created", item: room.name.trim(), record: { module: "timetable", type: "room", id: room.id || room.name, label: room.name.trim(), route: "/settings/timetable/rooms" } });
       return { ok: true };
     }, { ok: false }),
+  /** Remove a room nobody's lessons use. */
+  deleteRoom: (id: string) =>
+    mockRequest(() => {
+      const s = db();
+      const room = s.rooms.find((x) => x.id === id);
+      if (!room) throw new ServiceError("Room not found.");
+      const used = publishedLessons().filter((l) => l.roomId === id).length;
+      if (used) throw new ServiceError(`${room.name} is used by ${used} ${used === 1 ? "lesson" : "lessons"}. Move them to another room first.`);
+      s.rooms = s.rooms.filter((x) => x.id !== id);
+      refCache = null;
+      touch();
+      auditService.record({ module: "timetable", area: "rooms", action: "removed", item: room.name, record: { module: "timetable", type: "room", id, label: room.name, route: "/settings/timetable/rooms" } });
+      return { ok: true };
+    }, { ok: false }),
+  /** Lessons per room in the published timetable (Rules › Rooms). */
+  roomLoad: () => {
+    const out: Record<string, number> = {};
+    for (const l of publishedLessons()) if (l.roomId) out[l.roomId] = (out[l.roomId] ?? 0) + 1;
+    return out;
+  },
   getNotifications: () => mockRequest(() => db().notifications.slice(0, 50), []),
 
   getGenerationInput: (config: GenerationConfig) => generationInput(config),

@@ -22,14 +22,13 @@ describe("activeHref", () => {
     expect(activeHref("/attendance/students", schoolAdminSidebar)).toBe("/attendance/students");
     expect(activeHref("/attendance/students/c8/A", schoolAdminSidebar)).toBe("/attendance/students");
     expect(activeHref("/attendance/teachers", schoolAdminSidebar)).toBe("/attendance/teachers");
-    expect(activeHref("/attendance/rules", schoolAdminSidebar)).toBe("/attendance/rules");
   });
 
   it("highlights the Timetable sub-page; class timetables belong to Class Timetable", () => {
     expect(activeHref("/timetable", schoolAdminSidebar)).toBe("/timetable");
     expect(activeHref("/timetable/class/c8/c8-A", schoolAdminSidebar)).toBe("/timetable/class");
     expect(activeHref("/timetable/teachers", schoolAdminSidebar)).toBe("/timetable/teachers");
-    expect(activeHref("/timetable/rules", schoolAdminSidebar)).toBe("/timetable/rules");
+    expect(activeHref("/timetable/bell-schedule", schoolAdminSidebar)).toBe("/timetable/bell-schedule");
   });
 
   it("puts an exam's pages under their Exams sub-page", () => {

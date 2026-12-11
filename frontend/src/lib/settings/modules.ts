@@ -17,8 +17,8 @@ export interface ModuleSettingsLink {
 }
 
 export const MODULE_SETTINGS: ModuleSettingsLink[] = [
-  { id: "attendance", title: "Attendance Rules", description: "Working days, school hours, late and absent rules, check-in methods.", owner: "Principal", to: "/attendance/rules", keywords: ["working days", "school hours", "late", "holiday"] },
-  { id: "timetable", title: "Timetable Rules", description: "How timetables are generated: teacher load, breaks and constraints.", owner: "Exam Coordinator", to: "/timetable/rules", keywords: ["periods", "workload"] },
+  { id: "attendance", title: "Attendance Rules", description: "Working days, school hours, late and absent rules, check-in methods.", owner: "Principal", to: "/settings/attendance", keywords: ["working days", "school hours", "late", "holiday"] },
+  { id: "timetable", title: "Timetable Rules", description: "How timetables are generated: teacher load, breaks and constraints.", owner: "Exam Coordinator", to: "/settings/timetable", keywords: ["periods", "workload"] },
   { id: "bell", title: "Bell Schedules", description: "Period and break times for regular, Friday and exam days.", owner: "Principal", to: "/timetable/bell-schedule", keywords: ["bell", "periods"] },
   { id: "grading", title: "Grading System", description: "Grade bands, GPA and pass marks.", owner: "Exam Coordinator", to: "/exams/grading", keywords: ["grades", "gpa", "pass marks"] },
   { id: "exam-policy", title: "Exam Policies", description: "Rules chosen when an exam is created: marks, weights and publishing.", owner: "Exam Coordinator", to: "/exams/new", keywords: ["exam", "weight"] },

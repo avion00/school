@@ -11,6 +11,8 @@ import {
 } from "@/components/portal/PortalViews";
 import { PortalAccount } from "@/components/portal/PortalAccount";
 import { PortalHelp } from "@/components/portal/PortalHelp";
+import { HelpCenter } from "@/components/support/HelpCenter";
+import { USE_MOCKS as HELP_MOCKS } from "@/services/source";
 import { useMoney } from "@/api/billing";
 import {
   useMyAssignments, useMyAttendance, useMyAttendanceSummary, useMyDashboard, useMyFees, useMyMaterials, useMyResults,
@@ -125,5 +127,5 @@ export function StudentNoticesPage() {
   return (<div className="space-y-5"><PortalHeader title="Notices" /><FeatureGate flag="student.notices"><NoticesReader /></FeatureGate></div>);
 }
 
-export const StudentHelpPage = PortalHelp;
+export const StudentHelpPage = () => (HELP_MOCKS ? <HelpCenter role="student" /> : <PortalHelp />);
 export const StudentAccountPage = () => <PortalAccount />;

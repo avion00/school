@@ -336,12 +336,25 @@ function materialise(date: string): Map<string, AttendanceRecord> {
   return out;
 }
 
+/**
+ * The rules as they stand on a date: the gate / start / late / absent times
+ * move with that day's first bell (winter timing starts later, exam days
+ * report later), keeping the school's offsets.
+ */
+function rulesOn(date: string, rules: AttendanceRules): AttendanceRules {
+  const delta = getTimetableFacts().dayStartShift(date);
+  if (!delta) return rules;
+  const move = (t: string) => fromMinutes(toMinutes(t) + delta);
+  const h = rules.hours;
+  return { ...rules, hours: { ...h, gateOpens: move(h.gateOpens), schoolStart: move(h.schoolStart), lateAfter: move(h.lateAfter), absentAfter: move(h.absentAfter) } };
+}
+
 /** Today's housekeeping: after "Mark Absent After", unmarked students become absent and parents are told. */
 function ensureToday() {
   const s = db();
   if (s.paused) return;
   const day = materialise(s.today);
-  const changed = autoMarkAbsent([...day.values()], s.rules, clockHHMM());
+  const changed = autoMarkAbsent([...day.values()], rulesOn(s.today, s.rules), clockHHMM());
   if (!changed.length) return;
   const now = clockHHMM();
   for (const r of changed) day.set(r.studentId, { ...r, parentNotifiedAt: s.rules.actions.notifyParents ? now : null });
@@ -852,7 +865,7 @@ export function nextLiveCheckin(): CheckInEvent | null {
   if (!st || !cur) return null;
   const method = s.rules.methods.face ? pickMethod(rand) : "rfid";
   const loc = locationFor(rand, method);
-  const result = classifyCheckin(fromMinutes(minute), s.rules);
+  const result = classifyCheckin(fromMinutes(minute), rulesOn(s.today, s.rules));
   day.set(st.id, {
     ...cur,
     status: result === "late" ? "late" : "present",
@@ -1418,7 +1431,7 @@ export const attendanceService = scopedService({
         const cur = day.get(studentId);
         if (st && cur) {
           const hhmm = ev.time.slice(0, 5);
-          const result = classifyCheckin(hhmm, s.rules);
+          const result = classifyCheckin(hhmm, rulesOn(s.today, s.rules));
           day.set(studentId, { ...cur, status: result === "late" ? "late" : "present", checkInAt: hhmm, method: "face", deviceId: ev.deviceId, markedBy: "manual", needsReview: false, note: null });
           Object.assign(ev, { studentId, studentName: st.name, photoUrl: st.photoUrl, classLabel: s.sectionById.get(st.sectionId)?.label ?? "", result });
           s.pending = s.pending.filter((id) => id !== studentId);
@@ -1695,7 +1708,7 @@ export const attendanceService = scopedService({
       pushRulesToComm(s.rules);
       // Re-classify every materialised day with the new late cut-off.
       for (const [date, day] of s.days) {
-        const updated = reclassify([...day.values()], s.rules);
+        const updated = reclassify([...day.values()], rulesOn(date, s.rules));
         s.days.set(date, new Map(updated.map((r) => [r.studentId, r])));
       }
       touch();
@@ -1706,7 +1719,7 @@ export const attendanceService = scopedService({
       const s = db();
       s.rules = structuredClone(DEFAULT_RULES);
       pushRulesToComm(s.rules);
-      for (const [date, day] of s.days) s.days.set(date, new Map(reclassify([...day.values()], s.rules).map((r) => [r.studentId, r])));
+      for (const [date, day] of s.days) s.days.set(date, new Map(reclassify([...day.values()], rulesOn(date, s.rules)).map((r) => [r.studentId, r])));
       touch();
       return structuredClone(s.rules);
     }, null),

@@ -16,7 +16,7 @@ export function RoleChips({ roles, max = 1 }: { roles: RoleAssignment[]; max?: n
   const ordered = [...named].sort((a, b) => Number(b.id === "class-teacher") - Number(a.id === "class-teacher"));
   const rest = ordered.slice(max);
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="flex items-center gap-1">
       {ordered.slice(0, max).map((r) => (
         <StatusChip key={r.id} tone={roleTone(r)}>
           {r.name}
@@ -50,8 +50,8 @@ export function UserStatusChip({ status, size }: { status: AccountStatus; size?:
 
 export function UserCell({ user }: { user: Pick<User, "name" | "username" | "avatar"> & { phone?: string | null } }) {
   return (
-    <span className="flex items-center gap-3">
-      <PersonAvatar name={user.name} src={user.avatar} size="md" />
+    <span className="flex min-w-0 items-center gap-3">
+      <PersonAvatar name={user.name} src={user.avatar} size="sm" className="shrink-0" />
       <span className="min-w-0">
         <span className="block truncate font-medium text-fg">{user.name}</span>
         <span className="block truncate text-xs text-fg-muted">

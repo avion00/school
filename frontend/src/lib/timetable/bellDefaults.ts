@@ -66,6 +66,37 @@ export const EVENT_SCHEDULE: BellSchedule = {
   slots: REGULAR_SCHEDULE.slots.map((s) => ({ ...s })),
 };
 
+/**
+ * Winter timing (Mangsir–Magh, roughly mid-Nov to mid-Feb): starts at 10:00
+ * with 40-minute periods, Sun–Thu. The seed sets the date range for the
+ * current winter (see `winterRange`).
+ */
+export const WINTER_SCHEDULE: BellSchedule = {
+  id: "bell-winter",
+  name: "Winter Timing",
+  type: "seasonal",
+  appliesToDays: [0, 1, 2, 3, 4],
+  slots: [
+    slot(1, "assembly", "Assembly", "10:00", "10:10", "assembly"),
+    slot(2, "p1", "Period 1", "10:10", "10:50", "class"),
+    slot(3, "p2", "Period 2", "10:50", "11:30", "class"),
+    slot(4, "break", "Short Break", "11:30", "11:40", "break"),
+    slot(5, "p3", "Period 3", "11:40", "12:20", "class"),
+    slot(6, "p4", "Period 4", "12:20", "13:00", "class"),
+    slot(7, "lunch", "Lunch", "13:00", "13:25", "lunch"),
+    slot(8, "p5", "Period 5", "13:25", "14:05", "class"),
+    slot(9, "p6", "Period 6", "14:05", "14:45", "class"),
+    slot(10, "p7", "Period 7", "14:45", "15:25", "class"),
+    slot(11, "p8", "Period 8", "15:25", "16:05", "class"),
+  ],
+};
+
+/** The winter around a date: 16 Nov (≈ 1 Mangsir) to 12 Feb (≈ end of Magh). */
+export function winterRange(now: Date): { from: string; to: string } {
+  const y = now.getMonth() >= 6 ? now.getFullYear() : now.getFullYear() - 1;
+  return { from: `${y}-11-16`, to: `${y + 1}-02-12` };
+}
+
 export const DEFAULT_SCHEDULES: BellSchedule[] = [REGULAR_SCHEDULE, FRIDAY_SCHEDULE, EXAM_SCHEDULE, EVENT_SCHEDULE];
 
 /** Class slots of a schedule, in order. */

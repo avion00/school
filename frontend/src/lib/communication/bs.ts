@@ -4,7 +4,7 @@
  */
 import { adToBs, BS_MONTH_NAMES, BS_MONTH_NAMES_NE, bsMonthLength, bsToAd, type BsDate } from "@/lib/settings/calendar";
 
-import { addDays } from "./time";
+import { addDays, weekdayOf } from "./time";
 
 export { BS_MONTH_NAMES, BS_MONTH_NAMES_NE, type BsDate };
 
@@ -37,3 +37,18 @@ export function bsMonthsOf(year: number): { name: string; start: string; end: st
 
 /** BS year of an AD date ("2082"). */
 export const bsYearOf = (iso: string) => toBs(iso)?.year ?? Number(iso.slice(0, 4)) + 57;
+
+/** Whole Sunday-to-Saturday weeks around a BS month. */
+export function bsMonthWeeks(year: number, month: number): string[][] {
+  const first = bsToAd(year, month, 1);
+  const length = bsMonthLength(year, month);
+  if (!first || !length) return [];
+  let day = addDays(first, -weekdayOf(first));
+  const last = addDays(first, length - 1);
+  const weeks: string[][] = [];
+  while (day <= last) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(day, i)));
+    day = addDays(day, 7);
+  }
+  return weeks;
+}
