@@ -13,6 +13,7 @@ import { accountRecord, setPassword } from "@/services/auth/accountStore";
 import { globalUsernames, schoolLoginName } from "@/services/auth/directory";
 import { offerCredentials } from "@/services/auth/issued";
 import { seedProfile } from "@/mocks/schools";
+import { createMockStudents } from "@/mocks/students";
 import { currentSchoolId } from "@/lib/tenancy/context";
 import { idTag } from "@/lib/tenancy/ids";
 import { SEED_ROLES } from "@/mocks/accessRoles";
@@ -127,12 +128,36 @@ export function studentPath(s: StudentFact): string {
 
 /* ── Build ────────────────────────────────────────────────────────────── */
 
+/** Profiled students in classes without a daily roster (Class 11–12): they still get an account. */
+function offRosterStudents(): StudentFact[] {
+  const roster = rosterStudents();
+  return createMockStudents()
+    .filter((p) => p.status === "active" && p.sectionId && !roster.has(p.id))
+    .map((p) => ({
+      id: p.id,
+      name: p.name,
+      sectionId: p.sectionId!,
+      roll: p.roll ?? 0,
+      label: `${p.className.replace(/^Class /, "")}${p.section ?? ""}`,
+      guardianName: p.guardianName,
+      secondParentName: p.guardians[1]?.name ?? "",
+      guardianPhone: p.guardianPhone.replace(" ", "-"),
+      admissionDate: p.admissionDate,
+      hasProfile: true,
+      admissionNo: p.admissionNo,
+    }));
+}
+
 function build(): AccessState {
-  const students = [...rosterStudents().values()];
+  const extra = offRosterStudents();
+  const students = [...rosterStudents().values(), ...extra];
   const school = seedProfile();
   const { audit, missingPhones, ...seed } = createAccessSeed({ teachers: teacherFacts(), students, guardians: guardianRecords(), loginName: schoolLoginName(school.schoolId), studentStyle: school.studentUsernameStyle }, ACCESS_TODAY);
   // Sign-in details changed earlier (and kept on this device) apply again.
   seed.users = seed.users.map(applyRecord);
+  // Senior (Class 11–12) profile students sign in to the student app demo: keep their accounts usable.
+  const seniors = new Set(extra.filter((x) => /^c1[12]-/.test(x.sectionId)).map((x) => x.id));
+  for (const u of seed.users) if (u.type === "student" && seniors.has(u.linkedRecord.id ?? "") && u.status !== "deactivated") Object.assign(u, { status: "active", mustChangePassword: false, lastLoginAt: `${ACCESS_TODAY}T07:40:00` });
   // A temporary role about to run out, so the reminder rule has something to do.
   const stand = seed.users.find((u) => u.type === "teacher" && u.status === "active" && u.roles.length === 1 && u.lastLoginAt?.startsWith(ACCESS_TODAY) && !!u.phone);
   const second = seed.users.find((u) => u !== stand && u.type === "teacher" && u.status === "active" && u.roles.length === 1);
@@ -142,7 +167,7 @@ function build(): AccessState {
   auditService.seed("security", []);
   for (const entry of audit) auditService.record(entry);
 
-  return { ...seed, invites: [], missingPhones: new Set(missingPhones), newStudents: new Map(), reminded: new Set(), seq: 0 };
+  return { ...seed, invites: [], missingPhones: new Set(missingPhones), newStudents: new Map(extra.map((x) => [x.id, x])), reminded: new Set(), seq: 0 };
 }
 
 export function db(): AccessState {

@@ -26,6 +26,7 @@ export const SETTINGS_PERMISSIONS = [
   ["settings.history.edit", "Undo settings changes"],
   ["settings.system.view", "See system health"],
   ["settings.system.edit", "Change maintenance mode and support details"],
+  ["settings.billing.manage", "See and pay the school's subscription"],
 ] as const;
 
 export type SettingsPermission = (typeof SETTINGS_PERMISSIONS)[number][0];
@@ -183,6 +184,7 @@ const SENSITIVE: ReadonlySet<Permission> = new Set<Permission>([
   "settings.integrations.payments",
   "settings.data.edit",
   "settings.system.edit",
+  "settings.billing.manage",
   "access.approve",
   "audit.export",
 ]);

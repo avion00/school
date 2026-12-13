@@ -50,6 +50,8 @@ import type {
   Term,
 } from "@/types/teacher";
 import { schoolName, senderName } from "@/services/branding";
+import { assertAI } from "@/services/aiAvailability";
+import type { AiFeatureId } from "@/lib/settings/platform/ops";
 
 export interface SmartFilterResult {
   /** Filters to apply on the list (only the keys that matched). */
@@ -1121,4 +1123,49 @@ const mockAi: AiService = {
   summarizeMeeting: (input) => mockRequest(() => meetingSummary(input), { en: "", ne: "" }),
 };
 
-export const aiService: AiService = mockAi;
+/** Which AI feature each call belongs to (Platform Settings → AI); anything else counts as "insights". */
+const FEATURE_OF: Partial<Record<keyof AiService, AiFeatureId>> = {
+  draftMeetingAgenda: "meeting-briefs",
+  meetingBrief: "meeting-briefs",
+  tidyMeetingNotes: "meeting-briefs",
+  extractActionItems: "meeting-briefs",
+  summarizeMeeting: "meeting-briefs",
+  parseReportQuery: "report-summaries",
+  getExamSummary: "report-summaries",
+  reviewPaper: "paper-review",
+  explainMarksFlags: "paper-review",
+  checkGrading: "paper-review",
+  suggestClassTestTopic: "paper-review",
+  draftRemark: "remarks",
+  translate: "translation",
+  rewrite: "translation",
+  toSms: "translation",
+  draftNotice: "translation",
+  summarizeMessage: "translation",
+  suggestReply: "translation",
+  getTimetableSuggestions: "timetable",
+  explainConflict: "timetable",
+  smartAdjustBellSchedule: "timetable",
+  checkRulesFeasibility: "timetable",
+  chat: "assistant",
+  parseSmartFilter: "smart-search",
+  summarizeSurvey: "feedback-summary",
+};
+
+/** Every call first checks the feature is on here; when it isn't, the call fails with the plain reason. */
+function guarded(service: AiService): AiService {
+  const out = {} as Record<string, unknown>;
+  for (const [name, fn] of Object.entries(service) as [keyof AiService, (...args: unknown[]) => Promise<unknown>][]) {
+    out[name] = (...args: unknown[]) => {
+      try {
+        assertAI(FEATURE_OF[name] ?? "insights");
+      } catch (e) {
+        return Promise.reject(e);
+      }
+      return fn(...args);
+    };
+  }
+  return out as unknown as AiService;
+}
+
+export const aiService: AiService = guarded(mockAi);

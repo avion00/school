@@ -16,7 +16,7 @@ import { branding, principalSignature, schoolCode, schoolName, signatureOf } fro
 import { schoolSetting } from "@/services/settingsStore";
 import { fromMinutes, toMinutes } from "@/lib/attendance";
 import { isoDay, parseIsoDay, shift } from "@/lib/dates";
-import { calculateStudentResult, DESCRIPTIVE_BANDS, NEB_BANDS, rankStudents, validateScheme } from "@/lib/exams/grading";
+import { calculateStudentResult, DESCRIPTIVE_BANDS, gradeFor, NEB_BANDS, rankStudents, validateScheme } from "@/lib/exams/grading";
 import { assignInvigilators, suggestInvigilators } from "@/lib/exams/invigilation";
 import { detectAnomalies, validateEntry } from "@/lib/exams/marksValidation";
 import { examNow, toExamDate, toSchoolDate } from "@/lib/exams/examClock";
@@ -29,8 +29,8 @@ import { createExamSeed, defaultSetup, EXAM_SUBJECTS, generateContent, type Exam
 import { buildRooms } from "@/mocks/timetable";
 import { unitsOf } from "@/lib/academics/syllabus";
 import { curriculumOf, sits, subjectById } from "@/services/academicsStore";
-import { chaptersOf } from "@/services/syllabusStore";
-import { assertCan, scopedSubject, sectionLimit, sessionCan, currentSubject } from "@/services/accessSession";
+import { chaptersOf, sectionSyllabus } from "@/services/syllabusStore";
+import { assertCan, scopedSubject, sectionLimit, sessionCan, currentSubject, studentLimit } from "@/services/accessSession";
 import { getRosterFacts } from "@/services/attendanceService";
 import { birthDateOf } from "@/services/student/directory";
 import { assignPaperSetters, lockMarksAfter, onResultsPublished, schedulePaperReminders } from "@/services/automationService";
@@ -138,6 +138,8 @@ function db(): Store {
     students: roster.students(),
     holidays: roster.holidays,
     rooms: buildRooms(staff.sections),
+    // The student app's demo class and student (as the homework seed picks them).
+    demo: staff.sections.some((x) => x.id === "c8-A") ? { sectionId: "c8-A", studentId: roster.student("stu-0001")?.sectionId === "c8-A" ? "stu-0001" : (roster.rosterOf("c8-A")[0]?.id ?? "") } : null,
   });
   store = {
     ...seed,
@@ -2006,6 +2008,7 @@ function sendReportCards(examId: string, studentIds: string[]) {
   }
   notify("parents", `${requireExam(examId).name} report cards sent to ${n} ${n === 1 ? "family" : "families"}`);
   touch();
+  if (n) emitNotification("report-card-available", { id: examId, to: { studentIds }, data: { exam: requireExam(examId).name } });
   return n;
 }
 
@@ -2089,8 +2092,8 @@ export function getExamFacts() {
       const staff = staffInput();
       const subjectName = (id: string) => staff.subjects.find((x) => x.id === id)?.name ?? id;
       return [
-        ...s.routine.filter((r) => r.date >= from && r.date <= to && s.exams.find((e) => e.id === r.examId)?.routinePublishedAt).map((r) => ({ id: r.id, title: `Class ${r.classId.slice(1)} ${subjectName(r.subjectId)}`, subjectId: r.subjectId, date: r.date, start: r.start, end: r.end })),
-        ...s.classTests.filter((t) => t.date >= from && t.date <= to && t.approval === "approved").map((t) => ({ id: t.id, title: `${staff.sections.find((x) => x.id === t.sectionId)?.short ?? ""} ${subjectName(t.subjectId)} test`, subjectId: t.subjectId, date: t.date, start: "11:00", end: "11:45" })),
+        ...s.routine.filter((r) => r.date >= from && r.date <= to && s.exams.find((e) => e.id === r.examId)?.routinePublishedAt).map((r) => ({ id: r.id, title: `Class ${r.classId.slice(1)} ${subjectName(r.subjectId)}`, subjectId: r.subjectId, classId: r.classId, examId: r.examId as string | null, topic: null as string | null, date: r.date, start: r.start, end: r.end })),
+        ...s.classTests.filter((t) => t.date >= from && t.date <= to && t.approval === "approved").map((t) => ({ id: t.id, title: `${staff.sections.find((x) => x.id === t.sectionId)?.short ?? ""} ${subjectName(t.subjectId)} test`, subjectId: t.subjectId, classId: t.sectionId.split("-")[0], examId: null as string | null, topic: t.topic as string | null, sectionId: t.sectionId, date: t.date, start: "11:00", end: "11:45" })),
       ]
         .map((x) => ({ ...x, date: toSchoolDate(x.date) }))
         .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start));
@@ -2108,6 +2111,173 @@ export function getExamFacts() {
 }
 
 export type ExamFacts = ReturnType<typeof getExamFacts>;
+
+/* ── Student app ──────────────────────────────────────────────────────── */
+
+export interface StudentExamDay {
+  date: string;
+  subjectId: string;
+  subject: string;
+  start: string;
+  end: string;
+  /** Minutes. */
+  duration: number;
+  practical: boolean;
+  /** Seat for the day, once the school has confirmed seating. */
+  seat: { room: string; roomId: string; seat: string; row: number; col: number; rows: number; cols: number } | null;
+}
+
+export interface StudentExamPlan {
+  exam: Exam;
+  /** Report this many minutes before the first paper ("Report by 9:30"). */
+  reportBy: string;
+  days: StudentExamDay[];
+  /** Seats and admit cards are published (seating confirmed). */
+  admitReady: boolean;
+  admitCard: AdmitCard | null;
+  /** Chapters in this exam per subject (the syllabus up to this term) and whether the class has covered each. */
+  syllabus: { subjectId: string; subject: string; chapters: { id: string; number: number; title: string; covered: boolean }[] }[];
+}
+
+/**
+ * One student's exams, as the student app shows them: published routines,
+ * confirmed seats and admit cards, published results and released class tests
+ * only. Callers check that the student is the signed-in one.
+ */
+export function getStudentExamFacts(studentId: string) {
+  const s = db();
+  const st = studentOf(studentId);
+  const sectionId = st?.sectionId ?? null;
+  const classId = sectionId ? sectionId.split("-")[0] : null;
+  const allowed = sectionLimit("exams");
+  const own = studentLimit("exams");
+  if ((own && !own.has(studentId)) || (!own && allowed && sectionId && !allowed.has(sectionId))) throw new ServiceError("You can only see your own exams.");
+  const session = currentSession();
+  const terminal = s.exams.filter((e) => e.type === "terminal" && e.sessionId === session.id && e.status !== "draft").sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+  const plan = (exam: Exam): StudentExamPlan | null => {
+    if (!classId || !sectionId || !exam.classIds.includes(classId) || !exam.routinePublishedAt) return null;
+    const included = setupsOf(exam.id, classId).filter((x) => x.included);
+    const ids = included.map((x) => x.subjectId);
+    const days = s.routine
+      .filter((r) => r.examId === exam.id && r.classId === classId && sits(studentId, classId, r.subjectId, ids))
+      .sort((a, b) => a.date.localeCompare(b.date) || a.start.localeCompare(b.start))
+      .map((r) => {
+        const seat = exam.seatingConfirmedAt ? s.seats.find((x) => x.examId === exam.id && x.date === r.date && x.studentId === studentId) : undefined;
+        const room = seat ? s.rooms.find((x) => x.id === seat.roomId) : undefined;
+        return {
+          date: toSchoolDate(r.date),
+          subjectId: r.subjectId,
+          subject: subjectLite(r.subjectId).name,
+          start: r.start,
+          end: r.end,
+          duration: toMinutes(r.end) - toMinutes(r.start),
+          practical: r.isPractical,
+          seat: seat && room ? { room: room.name, roomId: room.id, seat: `${String.fromCharCode(65 + seat.row)}${seat.col + 1}`, row: seat.row, col: seat.col, rows: room.rows, cols: room.cols } : null,
+        };
+      });
+    const card = exam.seatingConfirmedAt ? (admitCards(exam.id, sectionId).find((c) => c.student.id === studentId) ?? null) : null;
+    // The syllabus up to this exam's term (Final: the whole year).
+    const term = exam.name.toLowerCase().includes("final") ? Infinity : Math.max(0, terminal.findIndex((e) => e.id === exam.id));
+    const syllabus = included.map((x) => {
+      const sy = sectionSyllabus(sectionId, x.subjectId);
+      const chapters = chaptersOf(classId, x.subjectId).filter((c) => c.term <= term);
+      return { subjectId: x.subjectId, subject: subjectLite(x.subjectId).name, chapters: chapters.map((c) => ({ id: c.id, number: c.number, title: c.title, covered: sy?.rows.get(c.id)?.status === "completed" })) };
+    });
+    return { exam: { ...exam, startDate: toSchoolDate(exam.startDate), endDate: toSchoolDate(exam.endDate) }, reportBy: fromMinutes(toMinutes(exam.startTime) - 30), days, admitReady: Boolean(exam.seatingConfirmedAt), admitCard: card ? { ...card, papers: card.papers.map((p) => ({ ...p, date: toSchoolDate(p.date) })) } : null, syllabus: syllabus.filter((x) => x.chapters.length) };
+  };
+
+  const published = () =>
+    s.exams
+      .filter((e) => e.resultsPublishedAt && e.status !== "draft")
+      .sort((a, b) => a.startDate.localeCompare(b.startDate))
+      .map((e) => ({ exam: e, result: resultsFor(e.id).find((r) => r.studentId === studentId) ?? null }))
+      .filter((x): x is { exam: Exam; result: StudentResult } => Boolean(x.result));
+
+  return {
+    sectionId,
+    /** Today in the exam calendar. */
+    today: () => s.today,
+    /** Exams with a published routine that haven't finished, soonest first. */
+    upcoming: () =>
+      s.exams
+        .filter((e) => e.status !== "archived" && e.endDate >= s.today)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        .map(plan)
+        .filter((x): x is StudentExamPlan => Boolean(x)),
+    plan: (examId: string) => {
+      const e = s.exams.find((x) => x.id === examId);
+      return e ? plan(e) : null;
+    },
+    /** Published results, oldest first; a withheld result carries no marks. */
+    results: () => published().map((x) => ({ exam: { ...x.exam, startDate: toSchoolDate(x.exam.startDate), endDate: toSchoolDate(x.exam.endDate) }, result: x.result })),
+    reportCard: (examId: string) => {
+      const e = s.exams.find((x) => x.id === examId);
+      if (!e?.resultsPublishedAt) return null;
+      const r = resultsFor(examId).find((x) => x.studentId === studentId);
+      if (!r || r.result === "withheld") return null;
+      return reportCardData(examId, studentId);
+    },
+    reportSettings: () => ({ ...s.reportSettings }),
+    subjects: () => reference().subjects,
+    /** Last session's final % per subject (to compare with when there is no earlier exam this year). */
+    lastYear: (subjectIds: string[]) => subjectIds.map((id) => ({ subjectId: id, percentage: s.previous[`${studentId}|${id}`] ?? null })),
+    /** Last session's Final as a GPA, from its subject % and this class's grading scheme (null without GPA grading). */
+    lastYearGpa: (subjectIds: string[]) => {
+      if (!classId) return null;
+      const scheme = schemeFor(classId);
+      const pcts = subjectIds.map((id) => s.previous[`${studentId}|${id}`]).filter((x): x is number => typeof x === "number");
+      if (scheme.type !== "letter-gpa" || !pcts.length) return null;
+      return Math.round((pcts.reduce((n, p) => n + gradeFor(p, scheme).gradePoint, 0) / pcts.length) * 100) / 100;
+    },
+    /** Class tests that have been marked (released): the class average, never other students' marks. */
+    classTests: () =>
+      sectionId
+        ? s.classTests
+            .filter((t) => t.sectionId === sectionId && t.approval === "approved" && t.date <= s.today && t.avgScore !== null)
+            .sort((a, b) => b.date.localeCompare(a.date))
+            .map((t) => ({ id: t.id, date: toSchoolDate(t.date), subjectId: t.subjectId, subject: subjectLite(t.subjectId).name, topic: t.topic, maxMarks: t.maxMarks, kind: t.kind, classAvg: t.avgScore, marks: t.scores?.[studentId] ?? null }))
+        : [],
+    /** Approved class tests still to come for my section, soonest first. */
+    upcomingTests: () =>
+      sectionId
+        ? s.classTests
+            .filter((t) => t.sectionId === sectionId && t.approval === "approved" && t.date > s.today)
+            .sort((a, b) => a.date.localeCompare(b.date))
+            .map((t) => ({ id: t.id, date: toSchoolDate(t.date), subjectId: t.subjectId, topic: t.topic, kind: t.kind }))
+        : [],
+    /** Terminal exams of every session (status only: never results that aren't published). */
+    terminalExams: () =>
+      s.exams
+        .filter((e) => e.type === "terminal" && e.status !== "draft" && (!classId || e.classIds.includes(classId)))
+        .sort((a, b) => a.startDate.localeCompare(b.startDate))
+        .map((e) => ({ id: e.id, name: e.name, sessionId: e.sessionId, startDate: toSchoolDate(e.startDate), endDate: toSchoolDate(e.endDate), published: !!e.resultsPublishedAt, routinePublished: !!e.routinePublishedAt })),
+    sessions: () => s.sessions.map((x) => ({ id: x.id, name: x.name, start: x.start, current: x.current })),
+    /** My section's size and averages for a published exam: aggregates only, never another student's marks. */
+    sectionStats: (examId: string) => {
+      const e = s.exams.find((x) => x.id === examId);
+      if (!e?.resultsPublishedAt || !sectionId) return null;
+      const rows = resultsFor(examId).filter((r) => r.sectionId === sectionId && r.result !== "withheld");
+      if (!rows.length) return null;
+      const bySubject: Record<string, number> = {};
+      const ids = new Set(rows.flatMap((r) => r.subjects.map((x) => x.subjectId)));
+      for (const id of ids) {
+        const pcts = rows.flatMap((r) => r.subjects.filter((x) => x.subjectId === id && !x.absent).map((x) => x.percentage));
+        if (pcts.length) bySubject[id] = round1(pcts.reduce((n, p) => n + p, 0) / pcts.length);
+      }
+      return { size: resultsFor(examId).filter((r) => r.sectionId === sectionId).length, percentage: round1(rows.reduce((n, r) => n + r.percentage, 0) / rows.length), bySubject };
+    },
+    /** Who teaches each subject in my section. */
+    teachers: (): Record<string, string> =>
+      sectionId ? Object.fromEntries(staffInput().assignments.filter((a) => a.sectionId === sectionId && a.teacherId).map((a) => [a.subjectId, teacherRef(a.teacherId)?.name ?? ""]).filter(([, n]) => n)) : {},
+    /** Full marks per subject in an exam (theory, practical). */
+    fullMarks: (examId: string): Record<string, { theory: number; practical: number }> =>
+      classId ? Object.fromEntries(setupsOf(examId, classId).filter((x) => x.included).map((x) => [x.subjectId, { theory: x.theoryFM, practical: x.practicalFM || 0 }])) : {},
+    classTeacher: () => (sectionId ? (staffInput().teachers.find((t) => t.classTeacherOf === sectionId)?.name ?? null) : null),
+    /** My class's syllabus chapters in a subject. */
+    chapters: (subjectId: string) => (classId ? chaptersOf(classId, subjectId).map((c) => ({ number: c.number, title: c.title })) : []),
+  };
+}
 
 /** Read-only results and setup for Reports. Not for UI use. */
 export function getExamReportFacts() {

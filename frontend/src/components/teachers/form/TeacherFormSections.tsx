@@ -20,6 +20,7 @@ import { DEPARTMENTS, DEPARTMENT_SUBJECTS } from "@/lib/teachers";
 import { highlightFlash } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
+import { DOC_ACCEPT, DOC_MAX, DOCUMENT_SLOTS } from "./teacherDocuments";
 import { TeacherFormContext, type TeacherFormContextValue } from "./teacherFormContext";
 import type { TeacherFieldName } from "./teacherFormSchema";
 
@@ -99,9 +100,6 @@ const EMPLOYMENT = [
   { value: "part-time" as const, label: "Part-time" },
   { value: "contract" as const, label: "Contract" },
 ];
-const DOCUMENT_SLOTS = ["Citizenship", "Teaching License", "Degree Certificate", "Employment Contract"];
-const DOC_ACCEPT = ".pdf,.jpg,.jpeg,.png";
-const DOC_MAX = 5 * 1024 * 1024;
 
 /* ── Personal ─────────────────────────────────────────────────────────── */
 

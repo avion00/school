@@ -4,7 +4,8 @@
  * person before opening their home page.
  */
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
-import { Lock, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowRight, KeyRound, Lock, Mail, Phone, ShieldCheck, UserRound } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 
 import { AuthError, AuthShell, StepHeading } from "@/components/auth/AuthShell";
@@ -19,6 +20,7 @@ import { IconTile } from "@/components/ui/IconTile";
 import { Input } from "@/components/ui/input";
 import { useSecondsUntil } from "@/hooks/useSecondsUntil";
 import { useAuth } from "@/lib/auth";
+import { fadeUp, staggerContainer } from "@/lib/motion";
 import { detectIdentifier } from "@/lib/auth/identifier";
 import { clockText } from "@/lib/auth/lockout";
 import { subscribePrefill, takePrefill } from "@/services/auth/devPrefill";
@@ -109,41 +111,62 @@ export function SignInPage() {
   return (
     <AuthShell step={step} direction={step === "welcome" ? 0 : direction} shake={shake}>
       {!state ? (
-        <form onSubmit={submit} noValidate className="space-y-4">
-          <StepHeading title="Welcome back">Sign in to continue</StepHeading>
-          <FormField label="Email, phone or username" error={tried && !identifier.trim() ? "Enter your email, phone number or username." : undefined}>
-            <div className="relative">
-              <IdentifierIcon aria-hidden className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" />
-              <Input
-                id="identifier"
-                name="username"
-                autoComplete="username"
-                autoCapitalize="none"
-                spellCheck={false}
-                autoFocus
-                inputSize="lg"
-                className="pl-10"
-                aria-invalid={tried && !identifier.trim() ? true : undefined}
-                value={identifier}
-                onChange={(e) => {
-                  setIdentifier(e.target.value);
-                  setError(null);
-                }}
-              />
-            </div>
-          </FormField>
-          <FormField label="Password" error={tried && !password ? "Enter your password." : undefined}>
-            <PasswordField ref={passwordRef} id="password" label="Password" autoComplete="current-password" inputSize="lg" aria-invalid={tried && !password ? true : undefined} value={password} onChange={(e) => setPassword(e.target.value)} />
-          </FormField>
-          <div className="flex items-center justify-between gap-3">
-            <label className="flex items-center gap-2 text-sm text-fg">
+        <motion.form onSubmit={submit} noValidate className="space-y-5" variants={staggerContainer} initial="hidden" animate="show">
+          <motion.div variants={fadeUp}>
+            <StepHeading title="Welcome back" align="start">
+              Sign in with your email, phone or username.
+            </StepHeading>
+          </motion.div>
+          <motion.div variants={fadeUp} className="space-y-5 pt-2">
+            <FormField label="Email, phone or username" error={tried && !identifier.trim() ? "Enter your email, phone number or username." : undefined}>
+              <div className="relative">
+                <IdentifierIcon aria-hidden className="pointer-events-none absolute left-4 top-1/2 h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-fg-muted" />
+                <Input
+                  id="identifier"
+                  name="username"
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  autoFocus
+                  inputSize="lg"
+                  className="h-[3.25rem] rounded-pill pl-12"
+                  placeholder="e.g. aarav.thapa"
+                  aria-invalid={tried && !identifier.trim() ? true : undefined}
+                  value={identifier}
+                  onChange={(e) => {
+                    setIdentifier(e.target.value);
+                    setError(null);
+                  }}
+                />
+              </div>
+            </FormField>
+            <FormField label="Password" error={tried && !password ? "Enter your password." : undefined}>
+              <div className="relative">
+                <KeyRound aria-hidden className="pointer-events-none absolute left-4 top-1/2 z-[1] h-[1.125rem] w-[1.125rem] -translate-y-1/2 text-fg-muted" />
+                <PasswordField
+                  ref={passwordRef}
+                  id="password"
+                  label="Password"
+                  autoComplete="current-password"
+                  inputSize="lg"
+                  className="h-[3.25rem] rounded-pill pl-12"
+                  placeholder="Enter your password"
+                  aria-invalid={tried && !password ? true : undefined}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                />
+              </div>
+            </FormField>
+          </motion.div>
+          <motion.div variants={fadeUp} className="flex items-center justify-between gap-3">
+            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-fg">
               <Checkbox checked={remember} onCheckedChange={(v) => setRemember(v === true)} />
               Remember me
             </label>
-            <Link to="/forgot-password" state={{ identifier }} className="text-sm font-medium text-primary hover:underline">
+            <Link to="/forgot-password" state={{ identifier }} className="rounded-control text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
               Forgot password?
             </Link>
-          </div>
+          </motion.div>
           <AuthError>
             {locked ? (
               <>
@@ -154,11 +177,13 @@ export function SignInPage() {
               error
             )}
           </AuthError>
-          <Button type="submit" shape="pill" size="lg" className="w-full" loading={busy} disabled={locked}>
-            Sign in
-          </Button>
-          <p className="text-center text-xs text-fg-muted">Need help? Contact your school office</p>
-        </form>
+          <motion.div variants={fadeUp}>
+            <Button type="submit" shape="pill" size="lg" className="group h-[3.25rem] w-full text-base shadow-card" loading={busy} disabled={locked}>
+              Sign in
+              <ArrowRight aria-hidden className="transition-transform duration-normal ease-out group-hover:translate-x-1" />
+            </Button>
+          </motion.div>
+        </motion.form>
       ) : state.step === "two-step" ? (
         <CodeStep
           title="Enter your code"

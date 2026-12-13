@@ -129,11 +129,16 @@ export function recentRunSeed(): Record<string, string> {
 
 export function packSeed(): MonthlyPack["sections"] {
   return [
-    { id: "attendance", label: "Attendance", reportId: "attendance-summary", included: true },
-    { id: "exams", label: "Exams", reportId: "subject-analysis", included: true },
-    { id: "fees", label: "Fees", reportId: "dues-aging", included: true },
-    { id: "staff", label: "Staff", reportId: "staff-attendance", included: true },
-    { id: "attention", label: "Needs attention", reportId: "attendance-defaulters", included: true },
+    { id: "attendance", label: "Attendance", reportId: "attendance-summary", included: true, description: "Daily attendance by class and the month's trend." },
+    { id: "exams", label: "Exams", reportId: "subject-analysis", included: true, description: "Subject averages, pass rates and the weakest topics." },
+    { id: "fees", label: "Fees", reportId: "dues-aging", included: true, description: "What is still owed, by how long it has been due." },
+    { id: "staff", label: "Staff", reportId: "staff-attendance", included: true, description: "Teacher and staff attendance, leave and late arrivals." },
+    { id: "attention", label: "Needs attention", reportId: "attendance-defaulters", included: true, description: "Students below the attendance limit." },
+    { id: "enrolment", label: "Enrolment", reportId: "enrollment-grade-gender", included: false, description: "Students by class and gender, with new admissions." },
+    { id: "syllabus", label: "Syllabus", reportId: "syllabus-progress", included: false, description: "How far each class is through its syllabus." },
+    { id: "collection", label: "Fee collection", reportId: "income-expense", included: false, description: "Money in and out over the month." },
+    { id: "workload", label: "Teacher workload", reportId: "teacher-workload", included: false, description: "Periods each teacher takes a week." },
+    { id: "houses", label: "Houses", reportId: "house-standings", included: false, description: "House points and standings." },
   ];
 }
 
@@ -145,6 +150,9 @@ export const ISSUED_COUNTS: Record<CertificateType, number> = {
   get "fee-clearance"() { return seedScale(19); },
   get experience() { return seedScale(4); },
   volunteer: 0,
+  get "tpl-recommendation"() { return seedScale(9); },
+  get "tpl-achievement"() { return seedScale(27); },
+  get "tpl-relieving"() { return seedScale(2); },
 };
 
 /** Headline figures of the previous term (history the stores don't keep). */

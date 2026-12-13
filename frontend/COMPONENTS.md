@@ -174,6 +174,10 @@ All controls share `fieldControlClass` (height, radius, border, focus ring, `ari
 ```
 **Tooltip** (`tooltip.tsx`): Radix, dark pill, scale+fade from origin. Lower-level `dropdown-menu.tsx` exports `DropdownMenuRadioItem` too.
 
+**ImageViewer** (`ImageViewer.tsx`): full-screen photo viewer. `open`, `onOpenChange`, `images: { src, alt, downloadName? }[]`,
+`index`, `onIndexChange`. Zoom with buttons, the wheel, double-click or +/−; drag to pan when zoomed;
+swipe or ←/→ between images; thumbnails. Pair it with `ImageEditor` (crop / rotate / compress before upload).
+
 ---
 
 ## Data display
@@ -185,7 +189,7 @@ All controls share `fieldControlClass` (height, radius, border, focus ring, `ari
 | `KpiCard` sparkline colour | `sparklineTone?: brand \| present \| late \| absent \| excused` | Late / absent trends in their status colour. |
 | `KpiCard` tile layout | `iconStyle="tile"`, `icon`, `iconTone?`, `tone?: "warning" \| "danger"` (tinted card), `aside?` (ring, avatar), `sparklineArea?`, `valueSize?: "md"` | Student KPI rows: icon tile + label, value with a visual on the right, chip below. `KpiCardSkeleton tile`. The dashboard layout is unchanged when `iconStyle` is not `tile`. |
 | `KpiCard` extras (exams) | `leading?` (ring or avatar in place of the tile), `iconRound?`, `valueSize?: "lg" \| "xl"` (xl: a name as the headline), `unit?` ("46 tests"), `value` optional (visual + label only), `tone?: "success"`, `body?` (custom content instead of the value row), `link?: { to, label }` (the whole card is the link, no ↗), `wrapLabel?` (two-line label) | In the tile layout a figure too wide for the card moves the visual to the next line. |
-| `StatGroup` / `StatGroupSkeleton` | `items: { label, value, format?, trend?, hint?, sparkline?, icon?, iconTone? }[]`, `layout?: "grid" \| "strip"`, `aside?` | 4 across with hairlines, 2×2 on tablets. `strip` = one compact row of icon + label + value with an `aside` (ring, AI chip): the register summary. `iconStyle="plain"` (strip): large untinted icons with the trend beside the value (Results overview). |
+| `StatGroup` / `StatGroupSkeleton` | `items: { label, value (number or a node, e.g. a chip), format?, trend?, hint?, sparkline?, icon?, iconTone? }[]`, `layout?: "grid" \| "strip"`, `aside?` | 4 across with hairlines, 2×2 on tablets. `strip` = one compact row of icon + label + value with an `aside` (ring, AI chip): the register summary. `iconStyle="plain"` (strip): large untinted icons with the trend beside the value (Results overview). |
 | `DataTable` / `TableSkeleton` | `columns: DataTableColumn<T>[]`, `rows`, `rowKey`, `caption` (a11y), `loading?`, `rowActions?`, `onRowClick?`, `pageSize?`, `empty?` | Column: `key`, `header`, `render`, `sortValue?` (enables sorting), `align?`, `width?`, `hideOnMobile?`. Scrolls sideways on narrow screens. No card chrome; put it in a `Card`. |
 | `DataTable` (server / advanced) | `expandedRow?(row)` (full-width row under it; return null when collapsed), `selection?: { selected, onChange }`, `sort?` + `onSortChange?` (column `sortable`), `pagination?: PaginationProps` (server paging), `hiddenColumns?`, `rowTone?(row)`, `editingRow?(row)`, `rowLabel?(row)`, `dimmed?`, `error?: { message, onRetry }`, `stickyHeader?`, `density?`, `minWidth?` | Column `cellError?(row)` outlines a cell with the reason in a tooltip; column `edit: { label, value, onCommit }` turns cells into inputs on editing rows. Rows are keyboard-clickable. |
 | `DataTable` looks and phones | `density: "default" \| "compact" \| "tight"`, `ruled?` (ruled columns in a frame), `editAppearance: "box" \| "ghost"` (plain values that become inputs on hover / focus), `maxHeight?` (with `stickyHeader`), `cardsOnPhone?` | With `cardsOnPhone`, below 640px each row is a card with the column headers as field labels (editing and errors work the same). Column `card: "title" \| "full" \| "hidden"` places it in the card; other columns share a three-column grid. |
@@ -259,6 +263,7 @@ All controls share `fieldControlClass` (height, radius, border, focus ring, `ari
 | `BarcodeStat` | Number + row of thin lines showing a share | `label`, `value`, `ratio?`, `tone: neutral \| mixed \| solid \| success \| danger` |
 | `Sparkline` | Tiny trend line | `data`, `label`, `inverse?`, `area?` (soft fill under the line), `tone?: brand \| present \| late \| absent \| excused` |
 | `RingChart` | Single-percentage donut (attendance rate; the "ProgressRing") | `value` (0–100), `label`, `tone?: brand \| success \| warning \| danger \| inverse \| present \| late \| absent \| excused`, `thickness?`, `showValue?` (number in the middle) + `size?: xs \| sm \| md \| lg`, `format?` |
+| `DotTrend` | A few points joined by a line over a soft area, dots in HTML so they stay round (student GPA across exams) | `points: { label, value }[]` (renders nothing under 2), `label`, `format?`, `className` (height; it can flex to fill) |
 | `HatchPattern` / `hatchFill(id)` | The one hatch, inside an SVG `<defs>` | Outside SVG use `bg-hatch`. |
 | `ChartLegend`, `ChartLegendSeries`, `ChartTooltipPill`, `ChartTooltipCard` | Legend and tooltip building blocks | |
 
@@ -1019,6 +1024,192 @@ One request model for every role (`types/support.ts`, words and tones in `lib/su
   - The `/student|teacher|parent/help` portal pages use `HelpCenter` while demo data is on.
   - `/platform/support` and `/platform/support/:schoolId/:id` are platform support.
 - **Overdue** means the first reply is late; `PRIORITY[p].hours` sets the reply time.
+
+## Plans & Billing (platform console)
+
+What SchoolOS sells to schools and what each school is on. Frontend only; progress in `docs/BILLING_PROGRESS.md`.
+
+```
+src/types/billing.ts                 Plan, AddOn, Subscription, UsageSnapshot, BillingCustomer, Invoice, CreditNote, Payment, Refund,
+                                     UpgradeRequest (+ Coupon… for Part 3). Paisa.
+src/lib/billing/                     pure engine + tests: pricing (quote, VAT, monthly = yearly × 1.15 ÷ 12, price locks),
+                                     proration (credit unused days, charge the rest), lifecycle (trial → active → past-due → grace → suspended),
+                                     usage (80% near, over, suggestions), metrics (ARR/MRR, churn, collection, outstanding), sync, dates,
+                                     invoicing (totals: discount → taxable → VAT 13%; renewal / proration / add-on lines; status by date),
+                                     allocation (oldest first, partial, overpayment → credit), numbering (SOS-{FY}-{00001}, gap-free per FY from Shrawan 1)
+src/mocks/billing.ts                 4 plans, 6 add-ons, 23 subscriptions (4 demo tenants + 19 billing-only schools), billing settings
+src/mocks/billingLedger.ts           ~60 invoices over FY 2081/82 and 2082/83, ~55 payments, 1 credit note, 1 refund (built from the subscriptions)
+src/services/payments/               PaymentGateway interface; mock eSewa / Khalti / Fonepay (QR) / ConnectIPS, card placeholder;
+                                     dev outcome (dev panel › Payments: success / failure / pending). See docs/PAYMENTS.md
+src/services/platform/billingStore   the store (`sms:platform:billing`); mirrors plans into the platform store's tenancy plans
+src/services/platform/billingService the API the screens use; permission checks, audit, sync to the school
+src/services/platform/billingLedger  invoices, payments, statement, automation (renewals, overdue, proration), the school's own billing
+                                     (`ledgerService`); lifecycle after payment; school + platform notifications
+src/hooks/useBilling.ts              queries and writes under ["platform","billing"]
+src/hooks/useBillingLedger.ts        invoices, payments, statement, school billing; useLedgerActions, useSchoolBillingActions
+src/hooks/useInvoicePrint.tsx        printInvoice(id) + the A4 sheet (Download PDF = the print dialog)
+src/components/platform/billing/     BillingPage (header + sub-nav), PlanCard, ChangePlanDrawer, AddOnsDrawer, BillingBits (+ invoice/payment
+                                     status, type and method chips), meta, ledgerMeta, InvoiceDocument (A4 TAX INVOICE + print sheet),
+                                     InvoiceDialogs (send, void + 2-step, credit note), NewInvoiceDrawer, RecordPaymentDrawer,
+                                     PaymentPanels (VerifyQueue split view, RefundDialog + 2-step, ReallocateDialog), SubscriptionLedgerCard
+src/routes/platform/billing/         Overview, Plans, PlanEditor, Subscriptions, SubscriptionDetail, Invoices, InvoiceDetail, Payments, BillingSoon
+src/routes/settings/sections/BillingSection   school side: plan, usage rings, invoices, compare/upgrade, buy SMS / students
+src/components/settings/billing/PayDrawer     choose invoices → method → gateway (redirect / QR countdown / bank slip) → result
+```
+
+- **Billing is the source of truth for plans.** The tenancy `Plan` (module gates, limit warnings, create school) is `toTenancyPlan(plan)`, refreshed on every billing write.
+- **Sync to the school:** changing a subscription's plan or add-ons rewrites the school's `planId`, `enabledModules`, `excludedFeatures` and `limits` (`schoolPlanFields`); suspension or cancellation suspends the school; reactivation restores it. Editing a plan's modules or limits applies to every school on it. Schools page edits flow back (`followSchoolPlan`, `followSchoolStatus`); a new school gets a trial subscription (`startTrial`).
+- **Price changes** apply at each subscriber's next renewal: the old pricing is kept as `priceLock` until their current period ends (`pricedPlan`).
+- **Confirmation:** plan change (drawer → confirm), plan modules/limits change and add-on price change (confirm); suspend, negotiated price and plan price change also ask for the 2-step code (`useCodeGate`). Every write goes to the platform audit log.
+- **Permissions:** `platform.billing.view` (Support: view only), `platform.plans.manage`, `platform.subscriptions.manage`, `platform.invoices.manage`, `platform.payments.manage` and `platform.billing.settings` (both sensitive). The Billing role has all but settings. School side: `settings.billing.manage` (School Admin).
+- **Invoices are immutable once issued.** Only drafts change or get deleted (no number yet). Corrections are a credit note (numbered CN-{FY}-{00001}) or void (reason + 2-step; refused once money was received). Refunds ask for the 2-step code too.
+- **Automation is lazy:** `ensureBillingAutomation()` runs once per demo day on reads (renewals `renewalLeadDays` before the period or trial ends, overdue marks). `changePlan` raises the proration invoice; a negative difference becomes the school's credit.
+- **After a payment:** allocate (chosen invoices, then oldest) → invoice paid → subscription active for the invoice's period (trial / past-due / grace / suspended → active) → receipt to the School Admins → platform notification. The same idempotency key never records twice.
+- **School banner:** `TrialNotice` shows School Admins the billing notice instead (trial ≤ 7 days, overdue invoice, grace) with "Pay now" → `/settings/billing?pay=…`.
+
+## Platform Settings (platform console)
+
+Settings for every school and every user, at `/platform/settings`. Built on the school Settings components. Progress and decisions: `docs/PLATFORM_SETTINGS_PROGRESS.md`.
+
+```
+src/lib/settings/platform/           pure engine + tests: schema (registry, scopes, appliesTo, formatPlatformValue),
+                                     enforce (min / max / on / lock; enforceSecurityRules), impact (which schools change),
+                                     changes (drafts, makeChange, valuesAt, activateDue, rollback), sections (nav, search)
+src/services/platform/platformSettingsStore    the store (`sms:platform:platform-settings`): values, drafts, changes, domains,
+                                     translations; platformNow() (+ dev day offset); keeps platformStore fields in step
+src/services/platform/platformSettingsService  the API: setDraft, applyDrafts, runScheduled, rollbackChange, impactFor,
+                                     domains, translations, team (invite, roles, last Super Admin guard)
+src/services/platform/enforcedRules  bridge: enforced values for the access session, without importing the store
+src/components/platform/settings/    PlatformSettingsShell, PlatformField, ReviewChanges, BrandPreviews,
+                                     PlatformSectionHeading, usePlatformSettings, reviewContext, meta
+src/routes/platform/settings/        home, section page, sections/ (General, Domains, Defaults, Languages,
+                                     Security, SignIn, Team, Email, Sms, Push, Ai, Flags, Limits, Data,
+                                     Maintenance, Integrations, Legal, History, Danger)
+src/lib/settings/platform/ops.ts     pure Part B rules + tests: aiAvailability, flags (rolloutBucket, flagMatches,
+                                     flagAllows, flagReach), maintenanceState, upload limits, announcements, legal
+src/lib/settings/platform/help.ts    "How it works" steps for each section (PlatformSectionHeading)
+src/services/platform/platformOpsStore    list data (`sms:platform:platform-ops`): templates, sender IDs, outbox,
+                                     flags, beta, backups, privacy, announcements, releases, API keys, webhooks,
+                                     legal versions + acceptances, paused, signOutBefore
+src/services/platform/platformOpsService  audited actions on those lists (no drafts: they apply at once)
+src/components/platform/settings/opsHooks.ts   useOps, usePlanChoices, useSchoolChoices, act(run, success)
+src/components/platform/settings/ChannelBits   TestSendCard, OutboxCard, TemplatesCard (EN/NE editor, SMS counter)
+src/components/platform/PlatformNotices        inside schools: paused banner, announcements, planned maintenance,
+                                     policy acceptance prompt (School Admins)
+src/lib/i18n/                        UI_STRINGS + t(); useT() hook. Translation edits apply at once.
+src/hooks/useProduct.ts, useBrowserTab.ts      product name, logo, colours, contacts and favicon for every screen
+```
+
+- **`<PlatformField field>`** is the one row for a platform setting: picks the control from the registry type, shows the "Applies to" badge (`AppliesToBadge`), the impact note under a change (`ImpactNote`), "Also change existing schools" for defaults, and "Undo this change". Props: `options`, `as` (`segmented` | `select` | `chips` | `textarea`), `label`, `help`, `stacked`, `suffix`, `placeholder`, `mono`, `locked` (list values that can't be removed), `gate` (secrets), `children` (extra content under the control).
+- **Edits are drafts.** Nothing applies until Review Changes → Apply now / Schedule. `ReviewButton` shows "Review Changes (n)", or "Scheduled (n)" when only scheduled changes wait.
+- **Enforced school rules:** `getSession().rules` is the school's rules with the platform's applied; `ownRules` is what the school chose; `ruleLocks[path]` holds the note ("Set by platform (min 10)"). Show it with `<EnforcedBadge note>` (from `SourceBadge`).
+- **Reading other schools' values** (impact) switches tenant, so never do it while rendering: use `useAfterRender(compute, key)`.
+- **Changes to shared components:** `SettingsSearchBox` (search box on its own, from `SettingsSearch`); `SettingsNav` gains `title`, `subtitle`, `searchBox`; `SettingRow` gains `enforced`; `SourceBadge` gains `enforced` and exports `EnforcedBadge`; `SecretField` gains `gate` (2-step before reveal/replace) and `permission` is optional; `resolveSetting` applies an `enforced` layer (source `"enforced"`).
+- **Permissions:** `platform.settings.view` (Super Admin, Developer, Support: view only), `platform.settings.edit` (Super Admin), `platform.settings.integrations` (Developer: Integrations & API and Feature Flags). Sensitive keys ask for the 2-step code when applied or rolled back.
+- **School code reads the platform through small services**, never the platform stores' React hooks: `platformSetting(key, fallback)` (enforcedRules bridge), `isAIEnabled(feature)` / `assertAI` (`services/aiAvailability`, used by `aiService`), `platformFlagAllows(key)` (`services/platformFlags`), `useFeature(flag)` (platform flags first, then role preferences), `useUploadLimits()` (FileDropzone), `useMaintenance()` (platform window first, then the school's own switch).
+- **✨ UI hides itself when AI is off:** `AIInsightCard` (`feature`, default `insights`) shows `<AiUnavailable>` when the global switch is off and nothing when only the feature is off; `AISuggestionRow` and `SmartFilter` take `feature` and hide; the assistant needs `assistant`.
+- **Two kinds of Part B data.** Settings with values (`ai.enabled`, `sms.costPerSms`, `limits.*`, `maintenance.window`…) are registry keys: drafts → Review Changes → apply, schedule, roll back. Lists (flags, templates, keys, webhooks, announcements, legal versions) live in the ops store and apply straight away, each action audited.
+- **Danger Zone** actions ask for the 2-step code (`useCodeGate`) and then a typed word (`ConfirmDialog confirmText`).
+
+## Student app (`/student`)
+
+The app a student signs in to. Mobile first; desktop gets the portal sidebar. Progress and decisions:
+`docs/STUDENT_PROGRESS.md`.
+
+```
+src/components/layout/AppShell       railFrom ("md" | "lg", default "md"), bottomBar (a fixed bar below the content)
+src/components/layout/PortalLayout   mobile { topbar, tabBar } (used below lg), accountLinks, messagesPath (null hides)
+src/components/StudentLayout         the /student frame: blocked page (too young), junior / full nav, offline banner
+src/components/student/StudentNav    StudentTabBar (5 tabs, animated pill, filled icon, safe area), StudentTopBar
+src/components/student/StudentBits   HouseDot, OfflineChip ("Saved for offline"), StudentPageTitle, PullToRefresh
+src/components/student/TodayWidgets  Greeting, NowNextCard, TodayStrip, AttendanceTodayCard, ComingUpCard,
+                                     NoticesCard (bottom Drawer), StreakCard
+src/components/student/PeriodList    PeriodRow (Live chip, red Now line, Changed chip), ExamDayCard, PeriodList, PeriodSheet
+src/components/students/idCardPerson idCardPerson, idCardQr, idCardValidTill: one QR payload for the printed and digital card
+src/routes/student-app/              StudentHomePage, StudentTimetablePage (Today | Week), StudentProfilePage,
+                                     StudentMorePages (More, Notifications, Settings, Fallback 403/404),
+                                     StudentHomeworkPage (List | Calendar), StudentHomeworkDetailPage (submit / checked),
+                                     StudentHomeworkSubmitPage (phone camera flow), StudentResultsPage (?session=),
+                                     StudentResultDetailPage (/:examId), StudentSubjectResultPage (/:examId/:subjectId),
+                                     StudentReportCardPage (/:examId/report-card), StudentExamsPage, StudentAttendancePage,
+                                     StudentNoticesPage (Notices | Calendar | Events), StudentSearchPage
+src/components/student/HomeworkSubmit FileComposer, HomeworkComposer (photo / file / text / none, autosaved text),
+                                     SubmitSuccess
+src/components/student/homework/     PhotoPages: PageStrip (pages in order: drag, or ←/→ on a handle; preview, remove,
+                                     aria-live; readOnly list), PhotoPicker (Take photo / Upload → ImageEditor → compressed
+                                     page). CameraCapture (getUserMedia back camera, frame + hint chip, file fallback when
+                                     denied). HomeworkListParts: HomeworkStatCards, HomeworkRow, HomeworkGroups, ThisWeekCard,
+                                     BySubjectCard, OnTimeStreakCard, QuickSubmitSheet. HomeworkDetailParts:
+                                     HomeworkMetaChips, AttachmentRow, InstructionsCard, SubmissionRules,
+                                     CheckedSubmissionCard, MarksCard, FeedbackCard, PracticeNextCard, SubjectMarksCard
+src/hooks/student/useHomeworkComposer  composer state shared by the detail page and the phone submit flow: draft or
+                                     last submission, autosave, offline queue, send
+src/components/student/results/      ResultsOverviewParts: LatestResultHero (GPA count-up, grade, change, DotTrend panel;
+                                     junior: big grade), ExamsThisYearCard (+ class tests), SubjectStrengthsCard,
+                                     ComparedCard, RemarkCard, NextGoalCard, SubjectDot. ResultDetailParts: ResultsTrail,
+                                     ExamSummaryStrip (Re-exam chip, never "Fail"), SubjectMarksTable (row = link; phone
+                                     cards; needs-practice tint), GradeMixCard, HighlightsCard, CompareChartCard,
+                                     ResultDetailSkeleton, ResultNotAvailable. ResultSubjectParts: MarksOverTimeCard (dashed
+                                     class average), ChapterPerformanceCard, SubjectTestsCard, SubjectHomeworkCard,
+                                     PracticePlanCard (checklist → Add to My Tasks)
+src/components/student/home/         Home cards. HomeHero: HomeHeader (greeting, weekday + date, class chip, house,
+                                     holiday notice strip), NowCard (Now / Next in one highlighted card: lesson / break /
+                                     before / after / holiday / exam day, with a light side panel for the next period),
+                                     TodayClassPills, HolidayPlanCard. HomeLists: MyTasksCard (Today / Upcoming / Overdue,
+                                     summary foot), UpcomingCard (7-day strip). HomeStats: ProgressCard (3 stats + DotTrend),
+                                     ExamCountdownCard, TeacherNoteCard, HouseCard, StreaksCard, HomeSkeleton
+src/components/student/LegacyStudentRedirect  old /s/* links → /student/* (query and hash kept)
+src/components/exams/AdmitCardSheet  the printed admit card (shared with Exams → Seating), optional QR
+src/components/students/profile/HomeworkSummaryCard  admin profile, read-only; hidden when nothing is assigned
+src/config/studentApp                STUDENT_TABS, STUDENT_TILES (built flag), visibleTabs, visibleTiles
+src/hooks/student/useStudentApp      useStudentContext (status, junior / full, blocked, features, fromCache) and data hooks
+                                     (useStudentMe, useStudentDay, useStudentWeek, useClassWeek, useOwnAttendance, …)
+src/services/student/studentApp      own-record reads: me, day, week, notices, comingUp, attendance, idCard, classWeek,
+                                     currentChapter, requestCorrection
+src/services/student/demoStudents    demo cases (Class 8 full, 5 junior, 3 blocked, 11 Science) for dev quick sign-in
+src/lib/student/                     nowNext (pure, tested), offlineCache (localStorage per school + student), idCardPng,
+                                     uploads (compressPhoto, openFile), homeworkDraft (offline drafts), homework (Homework selectors:
+                                     getHomeworkStats, getHomeworkList, getWeekDots, getPendingBySubject, getOnTimeStreak,
+                                     getSubjectHomeworkMarks, markLabel, getPracticeNext), subjectIcon,
+                                     home (Home selectors: getNowNext, getMyTasks, getTodayAtAGlance, glanceSentence,
+                                     getUpcoming, getMyProgress, getExamCountdown, getHouseAndStreaks, attendanceToday),
+                                     paths (studentPathFrom), results (Results selectors: getResultsOverview,
+                                     getSubjectStrengths, getSubjectChanges, getExamResult, getSubjectResult,
+                                     getChapterPerformance, getReportCards, getNextGoal, resultsVisibility, examTitle,
+                                     gradeColor, scoreFill)
+src/hooks/student/                   useStudentHomework (list, detail, submit with offline queue, unsubmit),
+                                     useStudentExams (results, report card, exams, useShowScores, useResultsFacts,
+                                     useResultsVisibility), useStudentHome adds useSelfTasks (practice tasks on the device),
+                                     useStudentAttendance (useOwnMonth, useRequestLeave); useStudentApp adds notice read /
+                                     acknowledge, useAgenda, useStudentEvent, useRsvp
+src/services/homeworkService         per-school homework store: listMine, getMine, summary, submit (idempotent, late
+                                     rules), unsubmit, getStudentStats; teacher stubs create, markChecked
+src/services/student/                studentExams, studentReminders (sent once on app open), studentSearch (own scope),
+                                     audience (studentsReached), studentHome (one call for the Home), studentDates
+                                     (student today; Communication demo dates moved next to it)
+```
+
+- Services added for the app: `timetableService.sectionDay` / `getSectionDay` (one section's day, with
+  substitutions, exam day and holiday), `attendanceService.getOwnAttendance` (own-record scope),
+  `examService.upcoming()` items carry `classId` / `examId` / `sectionId`.
+- Settings: `roles.studentLoginFrom`, `roles.studentJuniorFrom`, `roles.studentJuniorTo` (Role Preferences →
+  Student), features `student.*` read with `useFeature`.
+- Notification kinds for students: homework assigned / checked, timetable change, notice, event / exam reminder,
+  marked absent; `student-profile-correction` goes to the office.
+- Labels use `t("student.*")` (EN / NE); dates use `useFormat()`.
+- Home upgrade: `useStudentHome(date)` (one cached query), `useDoneTasks` / `useCompleteTask`; `PortalLayout
+  searchPlaceholder`; `StudentTabBar badges`; exam facts `upcoming()` items carry `topic`;
+  `homeworkService` exports `subjectInfo`.
+- Part 2 additions: `attendanceService.getOwnMonth` / `requestOwnLeave`, `examService.getStudentExamFacts`
+  (own scope, published only), `offlineQueue` payload `{ kind: "homework" }`, `PortalLayout searchPath`,
+  `StreakCard homeworkStreak` (optional). Settings `roles.studentJuniorScores`, `roles.studentAdmitHoldDues`.
+  Notification kinds `homework-returned`, `admit-card-ready`, `student-marked-absent`, `student-leave-requested`;
+  publishing a notice notifies the students it reaches.
+- Results rebuild: `getStudentExamFacts` adds today, upcomingTests, terminalExams, sessions, sectionStats
+  (aggregates, published only), teachers, fullMarks, classTeacher, chapters; `ClassTest.scores`;
+  `studentExamService.facts()`. Settings `roles.studentScoresFrom`, `roles.studentShowRank`,
+  `roles.studentShowClassAverage`. Notification kind `report-card-available` (sent with "Send report cards").
+  `getMyTasks(…, self)` takes practice self-tasks. `ReportCard` titles the year with the accurate `bsYearOf`.
 
 ## Recipe: a new card
 

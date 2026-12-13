@@ -44,6 +44,7 @@ export const SECTIONS: SectionInfo[] = [
   s("timetable", "modules", "Timetable Rules", "Teacher limits, subject placement, rooms and who hears about a new timetable.", ["timetable.edit"], ["periods", "workload", "rooms", "labs", "constraints", "core subjects"]),
   s("data", "system", "Data & Backup", "Backups, restore, export, retention and privacy.", ["settings.data.edit"], ["backup", "export"]),
   s("history", "system", "Change History", "Who changed which setting, and undo.", ["settings.history.view"], ["audit", "log", "undo"]),
+  s("billing", "system", "Subscription & Billing", "Your plan, usage, invoices and payments to SchoolOS.", ["settings.billing.manage"], ["plan", "invoice", "upgrade", "pay", "subscription", "esewa"]),
   s("system", "system", "System & About", "Health, version, maintenance mode and support.", ["settings.system.view", "settings.system.edit"], ["version", "maintenance", "support"]),
 ];
 

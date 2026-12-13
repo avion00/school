@@ -32,16 +32,15 @@ export const HOME_PAGES: HomePage[] = [
   page("teacher", "/teacher/dashboard", "Teacher app · Dashboard"),
   page("teacher", "/teacher/timetable", "Teacher app · Timetable"),
   page("teacher", "/attendance/daily", "Teacher app · Mark Attendance"),
-  page("student", "/student/today", "Student app · Today"),
-  page("student", "/student/dashboard", "Student app · Dashboard"),
+  page("student", "/student", "Student app · Home"),
   page("student", "/student/timetable", "Student app · Timetable"),
-  page("student", "/student/results", "Student app · Results"),
+  page("student", "/student/profile", "Student app · My ID"),
   page("parent", "/parent", "Parent app · My Children"),
   page("parent", "/parent/notices", "Parent app · Notices"),
   page("parent", "/parent/messages", "Parent app · Messages"),
 ];
 
-export const DEFAULT_HOME: Record<AppTree, string> = { staff: "/dashboard", teacher: "/teacher/today", student: "/student/dashboard", parent: "/parent" };
+export const DEFAULT_HOME: Record<AppTree, string> = { staff: "/dashboard", teacher: "/teacher/today", student: "/student", parent: "/parent" };
 
 /** The pages a role can start on (`canOpen` answers for the staff app's permissions). */
 export function homePagesFor(roleIds: string[], canOpen: (path: string) => boolean): HomePage[] {

@@ -35,7 +35,10 @@ import {
   sentBetween,
   smsBalance,
   touch,
+  DEFAULT_SMS_PAISA,
+  smsSpentThisMonthPaisa,
 } from "@/services/commStore";
+import { platformSetting } from "@/services/platform/enforcedRules";
 import { mockRequest, QUICK_DELAY, ServiceError } from "@/services/source";
 import type {
   AudienceRule,
@@ -374,7 +377,7 @@ function credits(): SmsCredits {
   const days = Math.max(1, workingDays(`${COMM_MONTH}-01`, commToday(), s.holidays).length);
   const dailyAverage = Math.round(used / days);
   const balance = smsBalance();
-  return { balance, usedThisMonth: used, dailyAverage, runwayDays: dailyAverage ? Math.floor(balance / dailyAverage) : 999 };
+  return { balance, usedThisMonth: used, dailyAverage, runwayDays: dailyAverage ? Math.floor(balance / dailyAverage) : 999, pricePaisa: platformSetting("sms.costPerSms", DEFAULT_SMS_PAISA), spentThisMonthPaisa: smsSpentThisMonthPaisa() };
 }
 
 function overview(): CommOverview {

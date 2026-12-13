@@ -9,6 +9,9 @@ import { ServiceError } from "@/services/source";
 import { installTenancy } from "@/services/platform/accessPolicy";
 import { getMockSession, restoreSchoolSubject, signOutSession } from "@/services/platform/authSession";
 import { applySupportSubject, currentSupport, expireSupportSessions } from "@/services/platform/supportService";
+import { platformValue, subscribePlatformSettings } from "@/services/platform/platformSettingsStore";
+import { runScheduled } from "@/services/platform/platformSettingsService";
+import { opsState, subscribeOps } from "@/services/platform/platformOpsStore";
 import { expiredSession, expireSession } from "@/services/sessionExpiry";
 
 const EXPIRY_CHECK_MS = 15_000;
@@ -31,6 +34,14 @@ function restore() {
   restoreSchoolSubject();
 }
 
+/** Danger Zone → "Sign everyone out": school sessions that began before then end (the platform team stays). */
+function signOutIfForced() {
+  const session = getMockSession();
+  const before = opsState().signOutBefore;
+  if (!session || session.scope !== "school" || !before) return;
+  if ((session.startedAt ?? "") < before) signOutSession();
+}
+
 /** Signs people out after the time without activity set in the security rules. */
 function watchIdle(): () => void {
   if (typeof window === "undefined") return () => {};
@@ -40,7 +51,9 @@ function watchIdle(): () => void {
   const timer = setInterval(() => {
     const session = getMockSession();
     if (!session) return touch();
-    if (Date.now() - last < getSession().rules.sessionTimeoutMinutes * 60_000) return;
+    // The console has its own limit (Platform Settings → Security Rules); schools use theirs, capped by the platform.
+    const minutes = session.scope === "platform" ? (platformValue("security.consoleTimeout") as number) : getSession().rules.sessionTimeoutMinutes;
+    if (Date.now() - last < minutes * 60_000) return;
     touch();
     if (session.scope === "platform") return signOutSession();
     if (!expiredSession()) expireSession(`${window.location.pathname}${window.location.search}`);
@@ -68,10 +81,28 @@ export function startTenancy(): () => void {
     console.error("The saved sign-in could not be restored.", error);
     signOutSession();
   }
-  const timer = setInterval(() => expireSupportSessions(), EXPIRY_CHECK_MS);
+  // Scheduled platform changes apply when their time comes (also at once after dev time travel).
+  const due = () => {
+    try {
+      runScheduled();
+    } catch (error) {
+      console.error("A scheduled platform change could not be applied.", error);
+    }
+  };
+  due();
+  signOutIfForced();
+  const timer = setInterval(() => {
+    expireSupportSessions();
+    due();
+    signOutIfForced();
+  }, EXPIRY_CHECK_MS);
+  const stopScheduled = subscribePlatformSettings(() => queueMicrotask(due));
+  const stopForced = subscribeOps(() => queueMicrotask(signOutIfForced));
   const stopIdle = watchIdle();
   return () => {
     clearInterval(timer);
+    stopScheduled();
+    stopForced();
     stopIdle();
   };
 }

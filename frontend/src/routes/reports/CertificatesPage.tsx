@@ -1,11 +1,12 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Eye, Image, Info, List, PenLine, Printer, QrCode, Settings2, Users, ZoomIn, ZoomOut } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ChevronLeft, ChevronRight, Eye, Image, Info, LayoutTemplate, List, PenLine, Plus, Printer, QrCode, Settings2, Users, ZoomIn, ZoomOut } from "lucide-react";
 import { toast } from "sonner";
 
-import { CertificateSheet, type CertificateDoc } from "@/components/reports/CertificateSheet";
-import { CERTIFICATE_TILES, formatDay } from "@/components/reports/meta";
+import { CertificateSheet, ScaledSheet, type CertificateDoc } from "@/components/reports/CertificateSheet";
+import { formatDay, letterIcon } from "@/components/reports/meta";
+import { Textarea } from "@/components/ui/textarea";
+import { DateInput } from "@/components/ui/DateInput";
 import { ReportsPage } from "@/components/reports/ReportsPage";
 import { PrintSheet } from "@/components/print/PrintSheet";
 import { PersonAvatar } from "@/components/ui/avatar";
@@ -28,20 +29,18 @@ import { RuleToggleRow } from "@/components/ui/RuleToggleRow";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusChip } from "@/components/ui/StatusChip";
-import { useCertificateOverview, useCertificatePeople, useIssueCertificates, useRegister, useReportReference, useReprint } from "@/hooks/reports/useReports";
+import { useCertificateOverview, useCertificatePeople, useIssueCertificates, useLetterTemplates, useRegister, useReportReference, useReprint } from "@/hooks/reports/useReports";
 import { useSchoolDocumentProfile } from "@/hooks/useSchoolDocumentProfile";
 import { usePrint } from "@/hooks/usePrint";
 import { useUrlState } from "@/hooks/useUrlState";
 import { useWindowedRows } from "@/hooks/useWindowedRows";
 import { formatMoney } from "@/lib/format";
-import { fadeIn } from "@/lib/motion";
-import { CONDUCT_OPTIONS, fiscalYearOf, formatSerial, templateOf } from "@/lib/reports/certificates";
+import { CONDUCT_OPTIONS, fiscalYearOf, formatSerial, templateOf, usesField } from "@/lib/reports/certificates";
 import { cn } from "@/lib/utils";
-import type { CertificateOptions, CertificatePerson, CertificateType, IssuedCertificate, SchoolDocumentProfile } from "@/types/reports";
+import type { CertificateOptions, CertificatePerson, CertificateTemplate, IssuedCertificate, LetterInput } from "@/types/reports";
 import { auditService } from "@/services/auditService";
 
 const DEFAULTS: CertificateOptions = { language: "en", photo: true, qr: true, signature: true, conduct: "Good", reason: "Completed studies at this level", allowDues: false };
-const SHEET_WIDTH = 640;
 const ROW_HEIGHT = 60;
 const REGISTER_PAGE = 12;
 
@@ -89,30 +88,10 @@ function PeoplePicker({ people, selected, onChange, onPreview }: { people: Certi
 
 /* ── Preview ──────────────────────────────────────────────────────────── */
 
-function ScaledSheet({ doc, profile, zoom }: { doc: CertificateDoc; profile: SchoolDocumentProfile; zoom: number }) {
-  const frame = useRef<HTMLDivElement>(null);
-  const [fit, setFit] = useState(1);
-  useLayoutEffect(() => {
-    const el = frame.current;
-    if (!el) return;
-    const measure = () => setFit(Math.min(1, el.clientWidth / SHEET_WIDTH));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return (
-    <div ref={frame} className="overflow-auto">
-      <motion.div key={`${doc.type}|${doc.serial}|${doc.personName}|${doc.options.language}`} variants={fadeIn} initial="hidden" animate="show" style={{ width: SHEET_WIDTH, zoom: fit * zoom }}>
-        <CertificateSheet doc={doc} profile={profile} highlight />
-      </motion.div>
-    </div>
-  );
-}
-
 /* ── Issued register ──────────────────────────────────────────────────── */
 
-function Register({ onReprint, pendingId }: { onReprint: (c: IssuedCertificate) => void; pendingId: string | null }) {
+function Register({ onReprint, pendingId, templates }: { onReprint: (c: IssuedCertificate) => void; pendingId: string | null; templates: CertificateTemplate[] }) {
+  const labelOf = (c: IssuedCertificate) => templates.find((t) => t.type === c.type)?.label ?? c.template?.label ?? templateOf(c.type).label;
   const query = useRegister(true);
   const [search, setSearch] = useState("");
   const [type, setType] = useState("all");
@@ -120,7 +99,7 @@ function Register({ onReprint, pendingId }: { onReprint: (c: IssuedCertificate) 
   useEffect(() => setPage(1), [search, type]);
   const columns: DataTableColumn<IssuedCertificate>[] = [
     { key: "serial", header: "Number", card: "title", sortValue: (c) => c.serial, render: (c) => <span className="font-medium tabular text-fg">{c.serial}</span> },
-    { key: "type", header: "Document", render: (c) => templateOf(c.type).label },
+    { key: "type", header: "Document", render: labelOf },
     { key: "name", header: "Issued to", sortValue: (c) => c.personName, render: (c) => <span className="text-fg">{c.personName}<span className="block text-xs text-fg-muted">{c.detail}</span></span> },
     { key: "date", header: "Date", sortValue: (c) => c.issuedOn, render: (c) => formatDay(c.issuedOn) },
     { key: "by", header: "Issued by", hideOnMobile: true, render: (c) => c.issuedBy },
@@ -140,7 +119,7 @@ function Register({ onReprint, pendingId }: { onReprint: (c: IssuedCertificate) 
     <Card title="Issued Register" icon={List} iconStyle="tile">
       <div className="mb-3 flex flex-wrap items-center gap-3">
         <SearchField label="Search the register" value={search} onChange={setSearch} />
-        <PremiumSelect size="pill" aria-label="Document" value={type} onChange={setType} options={[{ value: "all", label: "All documents" }, ...CERTIFICATE_TILES.map((t) => ({ value: t.type, label: t.label }))]} />
+        <PremiumSelect size="pill" aria-label="Document" value={type} onChange={setType} options={[{ value: "all", label: "All documents" }, ...templates.map((t) => ({ value: t.type, label: t.label }))]} />
       </div>
       <AsyncContent query={query} skeleton={<ListSkeleton rows={6} />} empty={{ title: "Nothing issued yet", icon: List }}>
         {(all) => {
@@ -157,13 +136,37 @@ function Register({ onReprint, pendingId }: { onReprint: (c: IssuedCertificate) 
   );
 }
 
+/* ── A template's own question ───────────────────────────────────────── */
+
+function QuestionField({ question: q, value, onChange }: { question: LetterInput; value: string; onChange: (v: string) => void }) {
+  const label = `${q.label}${q.required ? "" : " (optional)"}`;
+  return (
+    <FormField label={label} hint={q.hint}>
+      {q.kind === "paragraph" ? (
+        <Textarea rows={3} value={value} onChange={(e) => onChange(e.target.value)} />
+      ) : q.kind === "choice" ? (
+        <PremiumSelect aria-label={q.label} value={value} onChange={onChange} placeholder="Choose…" options={(q.choices ?? []).map((c) => ({ value: c, label: c }))} />
+      ) : q.kind === "date" ? (
+        <DateInput aria-label={q.label} value={value} onChange={(e) => onChange(e.target.value)} />
+      ) : (
+        <Input value={value} onChange={(e) => onChange(e.target.value)} />
+      )}
+    </FormField>
+  );
+}
+
 /* ── Page ─────────────────────────────────────────────────────────────── */
 
 /** /reports/certificates: official documents on the school's letterhead. */
 export function CertificatesPage() {
   const [url, setUrl] = useUrlState({ type: "transfer", class: "c10", view: "" });
-  const type: CertificateType = CERTIFICATE_TILES.some((t) => t.type === url.type) ? (url.type as CertificateType) : "transfer";
-  const staff = templateOf(type).who === "staff";
+  const templateList = useLetterTemplates();
+  const allTemplates = useMemo(() => (templateList.data ?? []).map((s) => s.template), [templateList.data]);
+  const ready = allTemplates.filter((t) => t.status !== "draft");
+  const template = ready.find((t) => t.type === url.type) ?? ready[0] ?? templateOf("transfer");
+  const type = template.type;
+  const staff = template.who === "staff";
+  const questions = template.inputs ?? [];
   const register = url.view === "register";
   const overview = useCertificateOverview();
   const reference = useReportReference();
@@ -188,6 +191,14 @@ export function CertificatesPage() {
     setFocus(null);
     setOptions((o) => ({ ...o, allowDues: false }));
   }, [type, classId]);
+  // Each template starts with its own switches and empty answers.
+  const defaults = template.defaults;
+  useEffect(() => {
+    setOptions((o) => ({ ...o, ...(defaults ?? { photo: true, qr: true, signature: true }), inputs: {} }));
+  }, [type, defaults]);
+  const answers = options.inputs ?? {};
+  const unanswered = questions.filter((q) => q.required && !answers[q.key]?.trim());
+  const setAnswer = (key: string, value: string) => setOptions((o) => ({ ...o, inputs: { ...o.inputs, [key]: value } }));
 
   const list = useMemo(() => {
     const needle = search.trim().toLowerCase();
@@ -203,21 +214,27 @@ export function CertificatesPage() {
 
   const today = overview.data?.today ?? "";
   const docFor = (p: CertificatePerson, offset: number): CertificateDoc => {
-    const next = overview.data!.nextSerial[type];
+    const next = overview.data!.nextSerial[type] ?? `${template.prefix}-0-0`;
     const sequence = Number(next.split("-").pop()) + offset;
+    // Unanswered questions show their label, so the preview reads sensibly.
+    const filled = Object.fromEntries(questions.map((q) => {
+      const v = answers[q.key]?.trim();
+      return [q.key, v ? (q.kind === "date" ? formatDay(v) : v) : `[${q.label}]`];
+    }));
     return {
       type,
-      serial: formatSerial(type, fiscalYearOf(today), sequence),
+      template,
+      serial: formatSerial(template.prefix, fiscalYearOf(today), sequence),
       date: today,
       personName: p.name,
       photoUrl: p.photoUrl,
       options,
-      fields: { ...p.fields, conduct: options.conduct, reason: options.reason, date: formatDay(today) },
+      fields: { ...p.fields, ...filled, conduct: options.conduct, reason: options.reason, date: formatDay(today) },
     };
   };
   const preview = person && overview.data ? docFor(person, chosen.length ? index : 0) : null;
   const photoOf = (id: string) => people.data?.find((p) => p.id === id)?.photoUrl ?? null;
-  const asDoc = (c: IssuedCertificate, duplicate: boolean): CertificateDoc => ({ type: c.type, serial: c.serial, date: c.issuedOn, personName: c.personName, photoUrl: photoOf(c.personId), fields: c.fields, options: c.options, duplicate });
+  const asDoc = (c: IssuedCertificate, duplicate: boolean): CertificateDoc => ({ type: c.type, template: c.template ?? allTemplates.find((t) => t.type === c.type), serial: c.serial, date: c.issuedOn, personName: c.personName, photoUrl: photoOf(c.personId), fields: c.fields, options: c.options, duplicate });
 
   const generate = () =>
     issue.mutate(
@@ -252,42 +269,60 @@ export function CertificatesPage() {
       description="Official documents with your letterhead. Details fill in by themselves."
       actions={
         <>
+          <Button variant="outline-primary" size="lg" shape="pill" asChild>
+            <Link to="/reports/templates">
+              <LayoutTemplate aria-hidden /> Templates
+            </Link>
+          </Button>
           <Button variant="outline-primary" size="lg" shape="pill" onClick={() => setUrl({ view: register ? "" : "register" })}>
             {register ? <ArrowLeft aria-hidden /> : <List aria-hidden />} {register ? "Back to documents" : "Issued Register"}
           </Button>
           {!register && (
-            <Button permission="reports.create" size="lg" shape="pill" disabled={!chosen.length || blocked || !profile.data} loading={issue.isPending} onClick={() => setConfirm(true)}>
+            <Button permission="reports.create" size="lg" shape="pill" disabled={!chosen.length || blocked || unanswered.length > 0 || !profile.data} loading={issue.isPending} onClick={() => setConfirm(true)}>
               <Printer aria-hidden /> Generate & Print{chosen.length > 1 ? ` (${chosen.length})` : ""}
             </Button>
           )}
         </>
       }
     >
-      <div role="radiogroup" aria-label="Document" className="grid grid-cols-2 gap-grid xl:grid-cols-5">
-        {CERTIFICATE_TILES.map((t) => {
-          const on = t.type === type;
-          const count = overview.data?.counts[t.type];
-          return (
-            <button
-              key={t.type}
-              type="button"
-              role="radio"
-              aria-checked={on}
-              onClick={() => setUrl({ type: t.type, view: "" })}
-              className="rounded-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
-            >
-              <Card interactive className={cn("flex h-full flex-col items-center gap-2 p-card text-center", on && "border-primary bg-primary-soft/50")}>
-                <IconTile icon={t.icon} size="lg" round />
-                <span className="text-sm font-semibold text-fg">{t.label}</span>
-                {count === undefined ? <Skeleton className="h-5 w-28 rounded-pill" /> : <StatusChip tone={on ? "success" : "neutral"}>{count} issued this year</StatusChip>}
-              </Card>
-            </button>
-          );
-        })}
+      <div role="radiogroup" aria-label="Document" className="grid grid-cols-2 gap-grid sm:grid-cols-3 xl:grid-cols-5">
+        {templateList.isPending
+          ? Array.from({ length: 5 }, (_, i) => <Skeleton key={i} className="h-36 rounded-card" />)
+          : ready.map((t) => {
+              const on = t.type === type;
+              const count = overview.data?.counts[t.type];
+              return (
+                <button
+                  key={t.type}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => setUrl({ type: t.type, view: "" })}
+                  className="rounded-card text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+                >
+                  <Card interactive className={cn("flex h-full flex-col items-center gap-2 p-card text-center", on && "border-primary bg-primary-soft/50")}>
+                    <IconTile icon={letterIcon(t.icon)} size="lg" round />
+                    <span className="text-sm font-semibold text-fg">{t.label}</span>
+                    {count === undefined ? <Skeleton className="h-5 w-28 rounded-pill" /> : <StatusChip tone={on ? "success" : "neutral"}>{count} issued this year</StatusChip>}
+                  </Card>
+                </button>
+              );
+            })}
+        {!templateList.isPending && (
+          <Link to="/reports/templates?new=1" className="rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60">
+            <span className="flex h-full min-h-36 flex-col items-center justify-center gap-2 rounded-card border-2 border-dashed border-border p-card text-center text-fg-muted transition-colors duration-fast hover:border-primary/60 hover:bg-primary-soft/40 hover:text-primary">
+              <span className="grid h-12 w-12 place-items-center rounded-full bg-surface-muted">
+                <Plus className="h-5 w-5" aria-hidden />
+              </span>
+              <span className="text-sm font-semibold">New template</span>
+              <span className="text-xs">Recommendation, relieving letter…</span>
+            </span>
+          </Link>
+        )}
       </div>
 
       {register ? (
-        <Register onReprint={copy} pendingId={reprint.isPending ? (reprint.variables ?? null) : null} />
+        <Register templates={allTemplates} onReprint={copy} pendingId={reprint.isPending ? (reprint.variables ?? null) : null} />
       ) : (
         <div className="grid grid-cols-1 items-start gap-grid md:grid-cols-2 2xl:grid-cols-cert">
           <Card
@@ -347,12 +382,16 @@ export function CertificatesPage() {
               <RuleToggleRow icon={Image} title="Include photo" checked={options.photo} onCheckedChange={(photo) => setOptions((o) => ({ ...o, photo }))} />
               <RuleToggleRow icon={QrCode} title="Include QR verification" checked={options.qr} onCheckedChange={(qr) => setOptions((o) => ({ ...o, qr }))} />
               <RuleToggleRow icon={PenLine} title="Add principal's digital signature" checked={options.signature} onCheckedChange={(signature) => setOptions((o) => ({ ...o, signature }))} />
-              {type !== "fee-clearance" && type !== "bonafide" && (
+              {template.body.ne.some((l) => l.trim()) ? null : <p className="text-xs text-fg-muted">This template is written in English only.</p>}
+              {questions.map((q) => (
+                <QuestionField key={q.key} question={q} value={answers[q.key] ?? ""} onChange={(v) => setAnswer(q.key, v)} />
+              ))}
+              {usesField(template, "conduct") && (
                 <FormField label="Conduct">
                   <PremiumSelect aria-label="Conduct" value={options.conduct} onChange={(conduct) => setOptions((o) => ({ ...o, conduct }))} options={CONDUCT_OPTIONS.map((v) => ({ value: v, label: v }))} />
                 </FormField>
               )}
-              {type === "transfer" && (
+              {usesField(template, "reason") && (
                 <FormField label="Reason for leaving">
                   <Input value={options.reason} onChange={(e) => setOptions((o) => ({ ...o, reason: e.target.value }))} />
                 </FormField>
@@ -382,7 +421,7 @@ export function CertificatesPage() {
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title={`Issue ${chosen.length} ${templateOf(type).label}${chosen.length === 1 ? "" : "s"}?`}
+        title={`Issue ${chosen.length} ${template.label}${chosen.length === 1 ? "" : "s"}?`}
         description="Each one gets the next number and is recorded in the Issued Register, then the print window opens."
         confirmLabel="Generate & Print"
         loading={issue.isPending}

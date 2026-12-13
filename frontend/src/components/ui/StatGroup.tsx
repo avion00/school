@@ -12,7 +12,8 @@ import { cn } from "@/lib/utils";
 
 export interface StatItem {
   label: string;
-  value: number | string;
+  /** A number counts up; anything else (text, a chip) renders as-is. */
+  value: number | ReactNode;
   format?: (n: number) => string;
   trend?: KpiTrend;
   hint?: ReactNode;

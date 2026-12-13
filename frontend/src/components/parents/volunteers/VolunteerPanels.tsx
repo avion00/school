@@ -26,7 +26,7 @@ import { useMatchPreview, useParentsBySkill, useToolWrite } from "@/hooks/parent
 import { useFormat } from "@/hooks/useFormat";
 import { usePrint } from "@/hooks/usePrint";
 import { useSchoolDocumentProfile } from "@/hooks/useSchoolDocumentProfile";
-import { formatSerial } from "@/lib/reports/certificates";
+import { formatSerial, templateOf } from "@/lib/reports/certificates";
 import { cn } from "@/lib/utils";
 import { parentToolsService, type VolunteerRow } from "@/services/parentToolsService";
 import type { VolunteerAvailability } from "@/types/parents";
@@ -65,7 +65,7 @@ export function VolunteersTable({ data }: { data: Overview }) {
         setSheets(
           list.map((c, i) => ({
             type: "volunteer",
-            serial: formatSerial("volunteer", Number(data.year), i + 1),
+            serial: formatSerial(templateOf("volunteer").prefix, Number(data.year), i + 1),
             date: new Date().toISOString().slice(0, 10),
             personName: c.name,
             photoUrl: null,

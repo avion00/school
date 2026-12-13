@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { ArrowUpRight, ChevronsUpDown, Settings, type LucideIcon } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 
@@ -104,7 +104,23 @@ function NavList({ items, active, onPick, onIntent }: { items: SettingsNavItem[]
  * Settings' own navigation: a tall panel with search beside the page on wide
  * screens, and one button that opens the same list as a sheet below `lg`.
  */
-export function SettingsNav({ items, active, onIntent }: { items: SettingsNavItem[]; active: string; onIntent?: (id: string) => void }) {
+export function SettingsNav({
+  items,
+  active,
+  onIntent,
+  title = "Settings",
+  subtitle,
+  searchBox,
+}: {
+  items: SettingsNavItem[];
+  active: string;
+  onIntent?: (id: string) => void;
+  /** The panel's heading (the platform console: "Platform Settings"). */
+  title?: string;
+  subtitle?: string;
+  /** Replaces the school settings search. */
+  searchBox?: ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const current = items.find((i) => i.id === active);
   const Icon = current?.icon ?? Settings;
@@ -122,11 +138,11 @@ export function SettingsNav({ items, active, onIntent }: { items: SettingsNavIte
               <Settings className="h-5 w-5" />
             </span>
             <div className="min-w-0">
-              <p className="text-title font-semibold leading-tight tracking-tight text-fg">Settings</p>
-              <p className="truncate text-xs text-fg-muted">{items.some((i) => i.group === GROUP_LABEL.school) ? "Your account and the school" : "Your account and preferences"}</p>
+              <p className="text-title font-semibold leading-tight tracking-tight text-fg">{title}</p>
+              <p className="truncate text-xs text-fg-muted">{subtitle ?? (items.some((i) => i.group === GROUP_LABEL.school) ? "Your account and the school" : "Your account and preferences")}</p>
             </div>
           </div>
-          <SettingsSearch />
+          {searchBox ?? <SettingsSearch />}
         </div>
         <nav aria-label={LABEL} data-nav-scroll className="nav-fade scrollbar-none min-h-0 flex-1 overflow-y-auto p-3">
           <NavList items={items} active={active} onIntent={onIntent} />
@@ -144,7 +160,7 @@ export function SettingsNav({ items, active, onIntent }: { items: SettingsNavIte
           <Icon className="h-5 w-5" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-2xs font-semibold uppercase tracking-wider text-fg-muted">Settings{current ? ` · ${current.group}` : ""}</span>
+          <span className="block truncate text-2xs font-semibold uppercase tracking-wider text-fg-muted">{title}{current ? ` · ${current.group}` : ""}</span>
           <span className="block truncate text-sm font-semibold text-fg">{current?.label ?? "Choose a section"}</span>
         </span>
         <span className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-primary">
@@ -152,9 +168,9 @@ export function SettingsNav({ items, active, onIntent }: { items: SettingsNavIte
           <ChevronsUpDown aria-hidden className="h-4 w-4" />
         </span>
       </button>
-      <Drawer open={open} onOpenChange={setOpen} side="bottom" title="Settings">
+      <Drawer open={open} onOpenChange={setOpen} side="bottom" title={title}>
         <div className="space-y-4 p-4">
-          <SettingsSearch />
+          {searchBox ?? <SettingsSearch />}
           <nav aria-label={LABEL}>
             <NavList items={items} active={active} onPick={() => setOpen(false)} onIntent={onIntent} />
           </nav>

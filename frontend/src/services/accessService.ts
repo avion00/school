@@ -10,6 +10,8 @@ import { MODULE_LABEL, MODULES, permissionLabel, type Permission } from "@/lib/a
 import { applyPermissionChange, canDeleteRole, canRenameRole, copyRole, validateRoleName, type Role } from "@/lib/access/roles";
 import { SCOPE_LABEL, type FieldRules, type ScopeKind } from "@/lib/access/scope";
 import { passwordRuleText, securityScore, type SecurityRules } from "@/lib/access/security";
+import { enforceValue, readRule, type RuleLock } from "@/lib/settings/platform/enforce";
+import { platformDef } from "@/lib/settings/platform/schema";
 import { addDays, daysBetween, formatDate } from "@/lib/finance/calendar";
 import { normalizePhone } from "@/lib/studentImport";
 import { departmentName } from "@/lib/teachers";
@@ -873,11 +875,15 @@ export function rulesProblem(r: SecurityRules): string | null {
   return null;
 }
 
+const ruleOf = (lock: RuleLock) => platformDef(lock.key).schoolRule!;
+
 function saveRules(next: SecurityRules) {
   assertCan("users.edit");
   db();
   const problem = rulesProblem(next);
   if (problem) throw new ServiceError(problem);
+  const weaker = Object.values(getSession().ruleLocks ?? {}).find((lock) => enforceValue(lock.kind, lock.value, readRule(next, ruleOf(lock))).clamped);
+  if (weaker) throw new ServiceError(`${weaker.note}: your school can be stricter, not weaker.`);
   const before = rules();
   const changed = RULE_TEXT.filter(([, , show]) => show(before) !== show(next));
   setSessionRules(structuredClone(next));

@@ -6,6 +6,7 @@ import { LEAVE_TYPE } from "@/components/teachers/meta";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-modal";
 import { DateInput } from "@/components/ui/DateInput";
+import { FileDropzone, FileRow } from "@/components/ui/FileDropzone";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
@@ -15,6 +16,9 @@ import { useAddLeave, useRejectLeave } from "@/hooks/teachers/useTeachers";
 import { isoDay } from "@/lib/dates";
 import type { LeaveRequest, LeaveType } from "@/types/teacher";
 import { schoolName } from "@/services/branding";
+
+const APPLICATION_ACCEPT = ".pdf,.jpg,.jpeg,.png";
+const APPLICATION_MAX = 5 * 1024 * 1024;
 
 const TYPES = (Object.keys(LEAVE_TYPE) as LeaveType[]).map((t) => ({ value: t, label: LEAVE_TYPE[t].label }));
 
@@ -62,6 +66,7 @@ export function AddLeaveDialog({ open, onOpenChange, teachers }: { open: boolean
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(today);
   const [reason, setReason] = useState("");
+  const [application, setApplication] = useState<File | null>(null);
   const [touched, setTouched] = useState(false);
 
   useEffect(() => {
@@ -71,6 +76,7 @@ export function AddLeaveDialog({ open, onOpenChange, teachers }: { open: boolean
       setFrom(today);
       setTo(today);
       setReason("");
+      setApplication(null);
       setTouched(false);
     }
   }, [open, today]);
@@ -79,12 +85,14 @@ export function AddLeaveDialog({ open, onOpenChange, teachers }: { open: boolean
     teacher: !teacherId ? "Choose a teacher" : undefined,
     to: to < from ? "The end date is before the start" : undefined,
     reason: !reason.trim() ? "Add a short reason" : undefined,
+    application: !application ? "Attach the leave application" : undefined,
   };
   const submit = () => {
     setTouched(true);
-    if (errors.teacher || errors.to || errors.reason) return;
+    if (errors.teacher || errors.to || errors.reason || !application) return;
+    const attachment = { name: application.name, kind: /\.pdf$/i.test(application.name) ? ("pdf" as const) : ("image" as const), size: application.size, url: URL.createObjectURL(application) };
     add.mutate(
-      { teacherId, type, from, to, reason: reason.trim() },
+      { teacherId, type, from, to, reason: reason.trim(), attachment },
       {
         onSuccess: (l) => {
           toast.success(`Leave request added for ${l.teacherName}.`, { description: "It's waiting for approval." });
@@ -119,6 +127,15 @@ export function AddLeaveDialog({ open, onOpenChange, teachers }: { open: boolean
           </div>
           <FormField label="Reason" required error={touched ? errors.reason : undefined}>
             <Textarea rows={2} value={reason} onChange={(e) => setReason(e.target.value)} />
+          </FormField>
+          <FormField label="Leave application" required hint="The signed letter or a medical note." error={touched ? errors.application : undefined}>
+            {application ? (
+              <div className="rounded-tile border border-border p-3">
+                <FileRow name={application.name} size={application.size} status="Attached" onRemove={() => setApplication(null)} />
+              </div>
+            ) : (
+              <FileDropzone compact accept={APPLICATION_ACCEPT} maxBytes={APPLICATION_MAX} hint="PDF, JPG or PNG · Max 5 MB" onFiles={([f]) => setApplication(f)} onError={(m) => toast.error(m)} />
+            )}
           </FormField>
         </div>
         <DialogFooter className="gap-2">

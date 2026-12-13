@@ -28,5 +28,6 @@ export function runReport(def: ReportDefinition, raw: FilterValues, reference: R
     generatedAt: now,
     signatures: def.signatures ?? [],
     insight: rows.length ? (def.insight?.(rows, filters) ?? null) : null,
+    profile: def.profile?.(filters) ?? null,
   };
 }

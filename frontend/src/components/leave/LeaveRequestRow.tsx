@@ -6,7 +6,8 @@ import { cn } from "@/lib/utils";
 /**
  * The visible part of a leave request (teachers and students): who, type
  * chips, dates, reason, and the decision buttons.
- *  - row: one line (Teacher › Leave); `aside` (balance) and `trailing` (expand) sit at the end.
+ *  - row: one line (Teacher › Leave); `aside` (balance) and `trailing` (expand) sit at the end,
+ *    `attachment` beside the reason.
  *  - columns: person · reason + attachment · stacked actions, with an optional
  *    full-width `note` underneath (Attendance › Leave Requests, AI auto-check).
  */
@@ -75,7 +76,12 @@ export function LeaveRequestRow({
           {chips}
           {meta && <span className="text-sm text-fg-muted">{meta}</span>}
         </p>
-        {reason && <p className="mt-0.5 truncate text-xs text-fg-muted">{reason}</p>}
+        {(reason || attachment) && (
+          <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+            {reason && <p className="min-w-0 truncate text-xs text-fg-muted">{reason}</p>}
+            {attachment}
+          </div>
+        )}
       </div>
       {aside}
       {actions}

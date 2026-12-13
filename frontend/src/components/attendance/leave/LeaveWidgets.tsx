@@ -147,7 +147,7 @@ export function StudentLeaveCard({
           <>
             <p className="flex items-center gap-1.5">
               <Smartphone className="h-3.5 w-3.5" aria-hidden />
-              {leave.submittedBy} · {leave.channel === "parent-app" ? "via Parent App" : "added by the office"}
+              {leave.submittedBy} · {leave.channel === "parent-app" ? "via Parent App" : leave.channel === "student-app" ? "via Student App" : "added by the office"}
             </p>
             <p className="flex items-center gap-1.5">
               <CalendarDays className="h-3.5 w-3.5" aria-hidden />
@@ -392,7 +392,7 @@ export function AttachmentPreviewDialog({ leave, onOpenChange }: { leave: Studen
       <DialogContent className="max-w-2xl rounded-card border-border bg-surface">
         <DialogHeader>
           <DialogTitle>{att?.name ?? "Attachment"}</DialogTitle>
-          <DialogDescription>{leave ? `From ${leave.submittedBy.toLowerCase()} of ${leave.student.name} · ${leave.classLabel}` : ""}</DialogDescription>
+          <DialogDescription>{leave ? `From ${leave.submittedBy === "Student" ? leave.student.name : `${leave.submittedBy.toLowerCase()} of ${leave.student.name}`} · ${leave.classLabel}` : ""}</DialogDescription>
         </DialogHeader>
         {att?.kind === "pdf" ? (
           url ? <iframe title={att.name} src={url} className="h-[28rem] w-full rounded-tile border border-border" /> : <Skeleton className="h-[28rem] w-full" />

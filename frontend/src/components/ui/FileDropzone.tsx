@@ -5,6 +5,8 @@ import { IconButton } from "@/components/ui/icon-button";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { formatBytes } from "@/lib/format";
+import { useUploadLimits } from "@/hooks/useUploadLimits";
+import { allowedExtensions, uploadKind, uploadMaxBytes } from "@/lib/settings/platform/ops";
 import { cn } from "@/lib/utils";
 
 
@@ -36,18 +38,21 @@ export function FileDropzone({
 }) {
   const id = useId();
   const [over, setOver] = useState(false);
-  const exts = accept.split(",").map((e) => e.trim().toLowerCase());
+  // The platform's upload limits (Platform Settings → Limits & Quotas) can only make these stricter.
+  const limits = useUploadLimits();
+  const exts = allowedExtensions(accept, limits);
+  const max = uploadMaxBytes(uploadKind(accept), maxBytes, limits);
 
   const take = (list: FileList | null) => {
     const files = Array.from(list ?? []);
     const ok = files.filter((f) => {
       const ext = `.${f.name.split(".").pop()?.toLowerCase()}`;
       if (!exts.includes(ext)) {
-        onError?.(`${f.name}: use ${exts.join(", ")} files.`);
+        onError?.(exts.length ? `${f.name}: use ${exts.join(", ")} files.` : `${f.name}: this file type isn't allowed.`);
         return false;
       }
-      if (f.size > maxBytes) {
-        onError?.(`${f.name} is larger than ${formatBytes(maxBytes)}.`);
+      if (f.size > max) {
+        onError?.(`${f.name} is ${formatBytes(f.size)}. The largest file allowed is ${formatBytes(max)}.`);
         return false;
       }
       return true;
@@ -82,6 +87,7 @@ export function FileDropzone({
         Drag &amp; drop your file here or <span className="text-primary underline-offset-2 hover:underline">Browse</span>
       </p>
       {hint && <p className="text-body text-fg-muted">{hint}</p>}
+      {max < maxBytes && <p className="text-xs text-fg-muted">Largest file: {formatBytes(max)}</p>}
     </label>
   );
 }

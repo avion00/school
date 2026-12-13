@@ -11,7 +11,7 @@ const WELCOME_MS = 1200;
 
 /** "Welcome, Rajan" with the school's own logo and name, then in. */
 export function WelcomeStep({ state, onDone }: { state: SignInState; onDone: () => void }) {
-  const { logo } = useProduct();
+  const { logo, showSchoolLogo } = useProduct();
   const heading = useRef<HTMLHeadingElement>(null);
   const done = useRef(onDone);
   done.current = onDone;
@@ -22,7 +22,7 @@ export function WelcomeStep({ state, onDone }: { state: SignInState; onDone: () 
   }, []);
 
   const school = state.school;
-  const mark = school ? school.logo : logo;
+  const mark = school && showSchoolLogo ? (school.logo ?? logo) : logo;
   const Fallback = school ? GraduationCap : ShieldCheck;
   return (
     <div className="flex flex-col items-center gap-4 py-6 text-center" aria-live="polite">

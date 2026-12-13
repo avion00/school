@@ -13,8 +13,7 @@ import { useFormat } from "@/hooks/useFormat";
 import { useMaintenance } from "@/hooks/useMaintenance";
 
 export function MaintenanceScreen({ onLogout }: { onLogout: () => void }) {
-  const message = useSchoolSetting("system.maintenanceMessage");
-  const until = useSchoolSetting("system.maintenanceUntil");
+  const { message, until } = useMaintenance();
   const support = useSchoolSetting("system.supportPhone");
   const format = useFormat();
   return (
@@ -48,14 +47,14 @@ export function MaintenanceScreen({ onLogout }: { onLogout: () => void }) {
 }
 
 export function MaintenanceBanner() {
-  const { on } = useMaintenance();
+  const { on, byPlatform } = useMaintenance();
   const { canOpen } = usePermissions();
   if (!on) return null;
   return (
     <div role="status" className="mx-4 mt-2 flex flex-wrap items-center gap-3 rounded-tile border border-warning/40 bg-warning-soft px-4 py-2 text-sm text-fg md:mx-6 print:hidden">
       <Wrench aria-hidden className="h-4 w-4 text-warning" />
-      <span className="min-w-0 flex-1">Maintenance mode is on. Most people can't use the app right now.</span>
-      {canOpen("/settings/system") && (
+      <span className="min-w-0 flex-1">{byPlatform ? "Platform maintenance is on. Most people can't use the app right now." : "Maintenance mode is on. Most people can't use the app right now."}</span>
+      {!byPlatform && canOpen("/settings/system") && (
         <Link to="/settings/system?field=system.maintenance" className="font-medium text-primary hover:underline">
           Manage
         </Link>

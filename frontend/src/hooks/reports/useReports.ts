@@ -6,7 +6,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClie
 import { toast } from "sonner";
 
 import { reportService } from "@/services/reportService";
-import type { BuilderSpec, CertificateOptions, CertificateType, DownloadRecord, FilterValues, LibraryData, OverviewQuery, ScheduleInput, SharedReport } from "@/types/reports";
+import type { BuilderSpec, CertificateOptions, CertificateTemplate, CertificateType, DownloadRecord, FilterValues, LibraryData, OverviewQuery, ScheduleInput, SharedReport } from "@/types/reports";
 
 export const reportKeys = {
   all: ["reports"] as const,
@@ -107,3 +107,15 @@ export const useCertificatePeople = (type: CertificateType, classId: string) =>
 export const useIssueCertificates = () => useWrite(({ type, ids, options }: { type: CertificateType; ids: string[]; options: CertificateOptions }) => reportService.issueCertificates(type, ids, options));
 export const useRegister = (enabled: boolean) => useQuery({ queryKey: reportKeys.q("certificates", "register"), queryFn: reportService.getRegister, enabled, staleTime: STALE });
 export const useReprint = () => useWrite(reportService.reprint);
+
+/* Letter templates */
+export const useLetterTemplates = () => useQuery({ queryKey: reportKeys.q("templates"), queryFn: reportService.getTemplates, staleTime: STALE });
+export const useLetterTemplate = (id: string | undefined) =>
+  useQuery({ queryKey: reportKeys.q("templates", id ?? "new"), queryFn: () => reportService.getTemplate(id!), enabled: Boolean(id), staleTime: STALE });
+export const useTemplatePeople = (who: CertificateTemplate["who"], classId: string) =>
+  useQuery({ queryKey: reportKeys.q("templates", "people", who, classId), queryFn: () => reportService.getTemplatePeople({ who, classId }), placeholderData: keepPreviousData, staleTime: STALE });
+export const useSaveTemplate = () => useWrite(reportService.saveTemplate);
+export const useDuplicateTemplate = () => useWrite(reportService.duplicateTemplate);
+export const useSetTemplateStatus = () => useWrite(reportService.setTemplateStatus);
+export const useDeleteTemplate = () => useWrite(reportService.deleteTemplate);
+export const useRestoreTemplate = () => useWrite(reportService.restoreTemplate);

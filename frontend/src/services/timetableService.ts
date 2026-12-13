@@ -559,6 +559,55 @@ function happeningNow(): HappeningNow {
   };
 }
 
+/** One period of a class's day as it will really run (for the student and parent apps). */
+export interface SectionDayPeriod {
+  slot: Slot;
+  /** With today's substitute / room change applied; null for breaks and free periods. */
+  lesson: LessonView | null;
+  /** The period was called off today. */
+  cancelled: boolean;
+  /** An event (sports day, assembly) replaces the lesson. */
+  event: SpecialDay | null;
+}
+
+export interface SectionDay {
+  date: string;
+  /** No school: a holiday, a day marked closed, or the weekly day off. */
+  closed: boolean;
+  reason: string | null;
+  /** True when the date runs the exam bell schedule. */
+  examDay: boolean;
+  schedule: { id: string; name: string; type: BellSchedule["type"] };
+  periods: SectionDayPeriod[];
+  /** False until a timetable is published (or the class has none yet). */
+  published: boolean;
+}
+
+/** A class's day as it runs: the date's bell schedule, its lessons, substitutions, cancellations and events. */
+function sectionDay(sectionId: string, date: string): SectionDay {
+  const day = schoolDayOf(parseIsoDay(date));
+  const sched = scheduleFor(date);
+  const schedule = { id: sched.id, name: sched.name, type: sched.type };
+  const holiday = holidayOnDate(date);
+  const res = resolveDate(date);
+  const special = specialDayOn(date);
+  const examDay = sched.type === "exam" || special?.source === "exam";
+  const reason = holiday ? holiday.name : res.closed ? res.reason : day === null ? "Weekly holiday" : (special?.reason ?? null);
+  if (day === null || holiday || res.closed) return { date, closed: true, reason, examDay: false, schedule, periods: [], published: Boolean(publishedVersion()) };
+  ensureDemoDay(date);
+  const adj = adjustmentsOn(date);
+  const running = new Map(lessonsOnDate(date, publishedLessons()).filter((x) => x.lesson.sectionId === sectionId).map((x) => [x.slot.id, x]));
+  const periods = [...sched.slots]
+    .sort((a, b) => a.order - b.order)
+    .map((slot): SectionDayPeriod => {
+      const x = running.get(slot.id);
+      if (!x) return { slot, lesson: null, cancelled: false, event: null };
+      const a = adj.get(`${sectionId}|${x.lesson.slotId}`);
+      return { slot, lesson: adjustedView(x.lesson, a), cancelled: a?.type === "cancelled", event: x.event };
+    });
+  return { date, closed: false, reason, examDay, schedule, periods, published: running.size > 0 };
+}
+
 function absentOn(date: string): Set<string> {
   return new Set(ref().input.approvedLeaves.filter((l) => l.from <= date && date <= l.to).map((l) => l.teacherId));
 }
@@ -1698,6 +1747,10 @@ export const timetableService = scopedService({
     }, EMPTY_REF),
   getOverview: (date: string) => mockRequest(() => (publishedVersion() ? overview(date) : null), null),
   getHappeningNow: () => mockRequest(() => (publishedVersion() ? happeningNow() : null), null),
+  /** A class's day as it really runs (holidays, the date's bells, substitutions). Callers scope the section. */
+  getSectionDay: (sectionId: string, date: string) => mockRequest(() => sectionDay(sectionId, date), null),
+  /** Sync version of getSectionDay (offline cache fills, tests). */
+  sectionDay: (sectionId: string, date: string) => sectionDay(sectionId, date),
   /** Sections whose published week no longer matches the curriculum. */
   getPeriodMismatches: () => mockRequest(() => (publishedVersion() ? periodMismatches() : []), []),
   getClassTimetable: (classId: string, sectionId: string, mode: "view" | "edit" = "view") => mockRequest(() => (publishedVersion() ? classTimetable(classId, sectionId, mode) : null), null),

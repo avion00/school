@@ -1,12 +1,14 @@
 /** One certificate or letter on the school's letterhead, for the preview and the printer. */
-import { memo, useId } from "react";
+import { memo, useId, useLayoutEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 import { GraduationCap } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
 import { PersonAvatar } from "@/components/ui/avatar";
 import { fillTemplate, qrPayload, templateOf } from "@/lib/reports/certificates";
+import { fadeIn } from "@/lib/motion";
 import { cn } from "@/lib/utils";
-import type { CertificateOptions, CertificateType, SchoolDocumentProfile } from "@/types/reports";
+import type { CertificateOptions, CertificateTemplate, CertificateType, SchoolDocumentProfile } from "@/types/reports";
 
 import { Letterhead, LetterheadFooter } from "./Letterhead";
 import { formatDay } from "./meta";
@@ -22,6 +24,8 @@ export interface CertificateDoc {
   options: CertificateOptions;
   /** A second copy of an issued document. */
   duplicate?: boolean;
+  /** The wording to print; defaults to the built-in template. */
+  template?: CertificateTemplate;
 }
 
 function Stamp({ top, bottom, image }: { top: string; bottom: string; image?: string | null }) {
@@ -49,11 +53,13 @@ function Stamp({ top, bottom, image }: { top: string; bottom: string; image?: st
 }
 
 export const CertificateSheet = memo(function CertificateSheet({ doc, profile, highlight, className }: { doc: CertificateDoc; profile: SchoolDocumentProfile; highlight?: boolean; className?: string }) {
-  const template = templateOf(doc.type);
-  const { language } = doc.options;
+  const template = doc.template ?? templateOf(doc.type);
+  // A template without Nepali wording prints in English.
+  const language = doc.options.language === "ne" && template.body.ne.some((l) => l.trim()) ? "ne" : "en";
   const principalSlot = profile.signatures.find((s) => s.role === "Principal");
   const principal = principalSlot?.name || profile.principal;
   const signatureImage = (role: string) => profile.signatures.find((s) => s.role === role)?.imageUrl;
+  const fields = { school: profile.name, principal, ...doc.fields };
   return (
     <article lang={language} className={cn("relative space-y-5 rounded-control border border-border bg-surface p-7 text-fg print:border-0", className)}>
       {doc.duplicate && (
@@ -63,7 +69,7 @@ export const CertificateSheet = memo(function CertificateSheet({ doc, profile, h
       <div className="flex items-start justify-between gap-4">
         {doc.options.photo && <span className="w-16 shrink-0" aria-hidden />}
         <div className="flex-1 text-center">
-          <h2 className="text-2xl font-semibold">{template.title[language]}</h2>
+          <h2 className="text-2xl font-semibold">{fillTemplate(template.title[language] || template.title.en, fields).map((p) => p.text).join("")}</h2>
           <p className="text-sm font-semibold tabular">{doc.serial}</p>
         </div>
         {doc.options.photo && <PersonAvatar name={doc.personName} src={doc.photoUrl} size="xl" className="rounded-control" />}
@@ -71,7 +77,7 @@ export const CertificateSheet = memo(function CertificateSheet({ doc, profile, h
       <div className="space-y-3 text-sm leading-relaxed">
         {template.body[language].map((line, i) => (
           <p key={i} className="whitespace-pre-wrap">
-            {fillTemplate(line, doc.fields).map((part, j) =>
+            {fillTemplate(line, fields).map((part, j) =>
               part.field ? (
                 <span key={j} className={cn("rounded-control font-semibold", highlight && "bg-primary-soft px-1.5 py-0.5 print:bg-transparent print:px-0")}>
                   {part.text}
@@ -110,3 +116,27 @@ export const CertificateSheet = memo(function CertificateSheet({ doc, profile, h
     </article>
   );
 });
+
+const SHEET_WIDTH = 640;
+
+/** A sheet scaled to fit its column (and zoomed). */
+export function ScaledSheet({ doc, profile, zoom = 1, animateKey }: { doc: CertificateDoc; profile: SchoolDocumentProfile; zoom?: number; animateKey?: string }) {
+  const frame = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(1);
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const measure = () => setFit(Math.min(1, el.clientWidth / SHEET_WIDTH));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <div ref={frame} className="overflow-auto">
+      <motion.div key={animateKey ?? `${doc.type}|${doc.serial}|${doc.personName}|${doc.options.language}`} variants={fadeIn} initial="hidden" animate="show" style={{ width: SHEET_WIDTH, zoom: fit * zoom }}>
+        <CertificateSheet doc={doc} profile={profile} highlight />
+      </motion.div>
+    </div>
+  );
+}

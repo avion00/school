@@ -7,6 +7,7 @@ import { LollipopChart } from "@/components/charts/ColumnChart";
 import { AttendanceBars, CollectFeeDialog, FeeStatusPanel } from "@/components/students/profile/ProfilePieces";
 import { AsyncContent } from "@/components/ui/AsyncContent";
 import { Card } from "@/components/ui/card";
+import { HomeworkSummaryCard } from "@/components/students/profile/HomeworkSummaryCard";
 import { ContactRow } from "@/components/ui/ContactRow";
 import { DataTable, TableSkeleton, type DataTableColumn } from "@/components/ui/DataTable";
 import { Divider } from "@/components/ui/Divider";
@@ -161,6 +162,9 @@ export function ProfileOverviewTab({ student }: { student: StudentProfile }) {
           </Card>
         </StaggerItem>
       </div>
+      <StaggerItem>
+        <HomeworkSummaryCard studentId={student.id} />
+      </StaggerItem>
       {fees.data && <CollectFeeDialog open={paying} onOpenChange={setPaying} studentId={student.id} studentName={student.name} due={fees.data.due} />}
     </Stagger>
   );

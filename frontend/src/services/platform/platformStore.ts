@@ -27,7 +27,7 @@ export interface PlatformSettings {
 export interface PlatformNotification {
   id: string;
   at: string;
-  type: "school-created" | "trial-ending" | "support-requested" | "support-decided" | "school-status";
+  type: "school-created" | "trial-ending" | "support-requested" | "support-decided" | "school-status" | "billing" | "settings";
   title: string;
   detail: string;
   schoolId?: SchoolId;

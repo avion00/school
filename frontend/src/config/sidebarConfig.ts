@@ -215,7 +215,7 @@ export const schoolAdminSidebar: NavGroup[] = [
         children: [
           { to: "/reports",         label: "Overview",        icon: LayoutDashboard },
           // Running, building and certificates all start from the library.
-          { to: "/reports/library", label: "Reports Library", icon: Library, activeOn: /^\/reports\/(run|builder|certificates)(\/|$)/ },
+          { to: "/reports/library", label: "Reports Library", icon: Library, activeOn: /^\/reports\/(run|builder|certificates|templates)(\/|$)/ },
           { to: "/reports/mine",    label: "My Reports",      icon: FolderOpen },
         ],
       },

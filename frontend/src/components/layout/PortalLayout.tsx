@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useAIEnabled } from "@/hooks/useAI";
 import { CircleHelp, CircleUser, Download, History, KeyRound, Settings, SlidersHorizontal, Users, GraduationCap } from "lucide-react";
 import { Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import { CredentialHost } from "@/components/auth/CredentialHost";
 import { usePermissions, useSession } from "@/components/access/useAccess";
 import { ViewAsBanner } from "@/components/access/ViewAsBanner";
 import { MaintenanceBanner, MaintenanceScreen } from "@/components/Maintenance";
+import { PlatformNotices } from "@/components/platform/PlatformNotices";
 import { useSetting } from "@/hooks/settings/useSettings";
 import { useFormatVersion } from "@/hooks/useFormat";
 import { useMaintenance } from "@/hooks/useMaintenance";
@@ -135,7 +137,25 @@ function brandFor(user: User | null, school: Branding): SidebarBrand {
 /** The AI service (and the data it reads) loads only when someone asks. */
 const askAi = (messages: AIChatMessage[]) => import("@/services/aiService").then((m) => m.aiService.chat(messages));
 
-export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal }) {
+export interface PortalLayoutProps {
+  nav: NavGroup[];
+  portal: Portal;
+  /**
+   * Phone and tablet frame (student app): below lg the sidebar gives way to
+   * this top bar and a bottom tab bar. Omit for the usual drawer layout.
+   */
+  mobile?: { topbar: ReactNode; tabBar: ReactNode };
+  /** The account menu's links (defaults per portal). */
+  accountLinks?: UserMenuLink[];
+  /** Where the messages button goes; null hides it. */
+  messagesPath?: string | null;
+  /** The portal's own search page (student app): search opens it instead of the staff command palette. */
+  searchPath?: string;
+  /** The search box's hint (defaults to the staff one). */
+  searchPlaceholder?: string;
+}
+
+export function PortalLayout({ nav, portal, mobile, accountLinks: linksOverride, messagesPath, searchPath, searchPlaceholder }: PortalLayoutProps) {
   const { user, logout, hasPermission } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -154,6 +174,8 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
   }, [user]);
 
   const isXl = useBreakpoint("xl");
+  const isLg = useBreakpoint("lg");
+  const compactFrame = !!mobile && !isLg;
   const [userCollapsed, setUserCollapsed] = useState(readCollapsed);
   const collapsed = !isXl || userCollapsed;
   const toggleCollapsed = () =>
@@ -212,12 +234,14 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
   const summary: UserSummary = USE_MOCKS ? { ...base, name: fullName || base.name, photoUrl: photo, role: roleName ?? base.role, school: school.name } : base;
   const brand = brandFor(user, school);
   const onLogout = () => void logout();
-  const accountLinks = USE_MOCKS ? ACCOUNT_LINKS : PORTAL[portal].links;
+  const accountLinks = linksOverride ?? (USE_MOCKS ? ACCOUNT_LINKS : PORTAL[portal].links);
+  const messages = messagesPath === undefined ? PORTAL[portal].messages : messagesPath;
   const maintenance = useMaintenance();
   const formats = useFormatVersion();
 
   // The assistant answers from school-wide figures.
-  const assistant = portal === "admin" && canOpen("/reports") && inPlan("/reports");
+  const aiAssistant = useAIEnabled("assistant");
+  const assistant = portal === "admin" && canOpen("/reports") && inPlan("/reports") && aiAssistant;
 
   const promo =
     portal === "admin" ? (
@@ -249,20 +273,26 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
       collapsed={collapsed}
       drawerOpen={drawerOpen}
       onDrawerOpenChange={setDrawerOpen}
+      railFrom={mobile ? "lg" : "md"}
+      bottomBar={mobile?.tabBar}
       sidebar={<Sidebar {...sidebarProps} collapsed={collapsed} footer={userCard("right")} />}
       drawerSidebar={<Sidebar {...sidebarProps} footer={userCard("top")} onNavigate={() => setDrawerOpen(false)} />}
       topbar={
+        compactFrame ? (
+          mobile.topbar
+        ) : (
         <Topbar
           user={summary}
           userLinks={accountLinks}
           onLogout={onLogout}
-          onSearch={(q) => navigate(`/search?q=${encodeURIComponent(q)}`)}
-          onOpenMessages={() => navigate(PORTAL[portal].messages)}
-          showMessages={inPlan(PORTAL[portal].messages)}
+          onSearch={(q) => navigate(`${searchPath ?? "/search"}?q=${encodeURIComponent(q)}`)}
+          searchPlaceholder={searchPlaceholder}
+          onOpenMessages={() => messages && navigate(messages)}
+          showMessages={!!messages && inPlan(messages)}
           onOpenNotifications={() => navigate("/notifications")}
           unreadNotifications={unread}
           notifications={USE_MOCKS ? <NotificationBell /> : undefined}
-          onOpenSearch={USE_MOCKS ? () => tools.openSearch() : undefined}
+          onOpenSearch={searchPath ? () => navigate(searchPath) : USE_MOCKS ? () => tools.openSearch() : undefined}
           onOpenHelp={USE_MOCKS ? () => tools.openHelp() : undefined}
           helpBadge={tools.hasNews}
           onOpenNav={() => setDrawerOpen(true)}
@@ -276,6 +306,7 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
           }
           onOpenAi={assistant ? () => setAiOpen(true) : undefined}
         />
+        )
       }
     >
       <TwoStepHost />
@@ -286,6 +317,7 @@ export function PortalLayout({ nav, portal }: { nav: NavGroup[]; portal: Portal 
       <TrialNotice />
       <ViewAsBanner />
       <MaintenanceBanner />
+      {USE_MOCKS && <PlatformNotices onLogout={onLogout} />}
       <OfflineBanner />
       {assistant && (
         <AIAssistantPanel open={aiOpen} onOpenChange={setAiOpen} onSend={askAi} suggestions={ASSISTANT_PROMPTS} />

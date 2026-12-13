@@ -39,7 +39,8 @@ export function mockUser(session: MockSession | null): User | null {
     full_name: platform ? identity.name : subject.name,
     is_platform_admin: false,
     is_superuser: false,
-    is_student: false,
+    // A student account opens the student app (/s); everyone else the staff frame.
+    is_student: !platform && subject.roles.length > 0 && subject.roles.every((r) => r.roleId === "student"),
     is_guardian: false,
     is_teacher: false,
     organization: school ? { id: school.id, name: school.name, slug: school.slug, region: "Nepal" } : null,

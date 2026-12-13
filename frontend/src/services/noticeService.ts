@@ -3,6 +3,8 @@ import { scopedService } from "@/services/tenantClient";
 import { pct } from "@/lib/communication/delivery";
 import { audienceOf, commNow, createMessage, db, liveRecipients, nextId, peopleCounts, releaseDue, send, touch } from "@/services/commStore";
 import { mockRequest, QUICK_DELAY, ServiceError } from "@/services/source";
+import { studentsReached } from "@/services/student/audience";
+import { emitNotification } from "@/services/notify";
 import type { AudienceRole, AudienceRule, Notice, NoticeCategory, NoticeStatus } from "@/types/communication";
 import { schoolName } from "@/services/branding";
 
@@ -102,6 +104,9 @@ function publish(id: string) {
   n.status = "published";
   n.publishAt = commNow();
   touch();
+  // Students it reaches see it in their app's bell.
+  const students = studentsReached(n.audience.rules);
+  if (students.length) emitNotification("student-notice", { id: n.id, to: { studentIds: students }, data: { title: n.title, from: n.author } });
 }
 
 function duplicate(id: string): string {

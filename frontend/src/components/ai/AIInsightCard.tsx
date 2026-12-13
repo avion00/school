@@ -2,12 +2,14 @@ import { useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Clock, Sparkles, type LucideIcon } from "lucide-react";
 
-import { AiBadge, AIThinking } from "@/components/ai/AiBits";
+import { AiBadge, AIThinking, AiUnavailable } from "@/components/ai/AiBits";
 import { AISuggestionRow } from "@/components/ai/AISuggestionRow";
 import { Card } from "@/components/ui/card";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { timeAgo } from "@/lib/format";
 import { DURATION, EASE_OUT, successCollapse } from "@/lib/motion";
+import { useAIEnabled, useAIGloballyOn } from "@/hooks/useAI";
+import type { AiFeatureId } from "@/lib/settings/platform/ops";
 import { cn } from "@/lib/utils";
 
 export interface AIInsightItem {
@@ -41,6 +43,8 @@ export interface AIInsightCardProps {
   rowAppearance?: "row" | "plain";
   className?: string;
   bodyClassName?: string;
+  /** The AI feature this card belongs to (Platform Settings → AI); off = hidden. */
+  feature?: AiFeatureId;
 }
 
 /**
@@ -62,9 +66,24 @@ export function AIInsightCard({
   rowAppearance = "row",
   className,
   bodyClassName,
+  feature = "insights",
 }: AIInsightCardProps) {
   const [dismissed, setDismissed] = useState<string[]>([]);
+  const on = useAIEnabled(feature);
+  const globalOn = useAIGloballyOn();
   const visible = items.filter((i) => !dismissed.includes(i.id));
+
+  if (!on) {
+    // Switched off for the whole platform: say so. Off for this plan or school: just not there.
+    if (globalOn) return null;
+    return (
+      <Card variant="ai" className={cn("overflow-hidden", className)}>
+        <div className="p-card">
+          <AiUnavailable />
+        </div>
+      </Card>
+    );
+  }
 
   return (
     <Card variant="ai" className={cn("h-full overflow-hidden", className)}>

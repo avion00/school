@@ -225,8 +225,17 @@ export function createMockStudents(now = new Date()): StudentProfile[] {
     taken.set(s.sectionId ?? "", used);
     s.roll = roll;
   });
+  // A school with a +2 (Class 11–12): one Science student, for the student app's senior view.
+  if (school.tag === "h") list.push(seniorStudent(school.profiledStudents, now));
   stampTenant(list, school.schoolId);
   return list;
+}
+
+/** Class 11 Science, Section A (the stream is the section's): Class 11 has no daily roster or timetable yet. */
+function seniorStudent(index: number, now: Date): StudentProfile {
+  const s = buildStudent(index, now);
+  const dob = new Date(now.getFullYear() - 17, 5, 9);
+  return { ...s, classId: "c11", className: "Class 11", sectionId: "c11-A", section: "A", roll: 1, status: "active", dateOfBirth: isoDate(dob), previousSchool: "Shree Janata Secondary School" };
 }
 
 /* ── Per-student records ──────────────────────────────────────────────── */

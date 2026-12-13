@@ -17,6 +17,7 @@ import { withTenant } from "@/lib/tenancy/context";
 import { MODULE_LABEL } from "@/lib/tenancy/modules";
 import { schoolProfileNow } from "@/services/schoolProfileService";
 import { validateNewSchool, type CreatedSchoolResult, type NewSchoolInput } from "@/services/platform/platformService";
+import { platformValue } from "@/services/platform/platformSettingsStore";
 import { platformState } from "@/services/platform/platformStore";
 import type { SchoolDocumentProfile } from "@/types/reports";
 import { MODULE_KEYS, type ModuleKey } from "@/types/tenancy";
@@ -29,7 +30,9 @@ const slugFrom = (name: string) => name.trim().toLowerCase().replace(/\s+.*$/, "
 export function CreateSchoolPage() {
   const plans = platformState().plans;
   const { create } = usePlatformActions();
-  const [values, setValues] = useState<NewSchoolInput>({ name: "", slug: "", code: "", planId: plans[0].id, modules: [...plans[0].modules], adminName: "", adminPhone: "", adminEmail: "" });
+  // The trial plan from Platform Settings → Defaults for New Schools.
+  const start = plans.find((p) => p.id === platformValue("defaults.trialPlan")) ?? plans[0];
+  const [values, setValues] = useState<NewSchoolInput>({ name: "", slug: "", code: "", planId: start.id, modules: [...start.modules], adminName: "", adminPhone: "", adminEmail: "" });
   const [tried, setTried] = useState(false);
   // The school's letterhead is read when it is made: reading it during a render would switch schools mid-draw.
   const [done, setDone] = useState<(CreatedSchoolResult & { profile: SchoolDocumentProfile }) | null>(null);

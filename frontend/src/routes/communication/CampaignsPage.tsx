@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { formatNumber } from "@/lib/format";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, BarChart3, CalendarClock, Copy, CreditCard, Megaphone, Pencil, Plus, RefreshCw, Send, ShieldCheck, Sparkles, TriangleAlert, XCircle } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
@@ -184,6 +185,9 @@ function CampaignKpis() {
               <div className="space-y-1.5">
                 <ProgressBar value={Math.min(100, Math.round((o.credits.balance / (o.credits.balance + o.credits.usedThisMonth)) * 100))} label="Credits left" />
                 <p className="text-xs text-fg-muted">≈ {Math.max(1, Math.round(o.credits.runwayDays / 7))} weeks at current use</p>
+                <p className="text-xs text-fg-muted">
+                  Rs {(o.credits.pricePaisa / 100).toFixed(2)} per SMS · Rs {formatNumber(Math.round(o.credits.spentThisMonthPaisa / 100))} this month
+                </p>
               </div>
             }
           />

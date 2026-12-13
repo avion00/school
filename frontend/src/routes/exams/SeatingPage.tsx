@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { PillBarChart } from "@/components/charts/ColumnChart";
 import { RingChart } from "@/components/charts/RingChart";
 import { ExamPage } from "@/components/exams/ExamPage";
-import { SchoolEmblem } from "@/components/exams/SchoolEmblem";
+import { AdmitCardSheet } from "@/components/exams/AdmitCardSheet";
 import { formatDay, formatRange, formatWeekday, weekdayName } from "@/components/exams/meta";
 import { SeatMap } from "@/components/exams/SeatMap";
 import { PrintSheet } from "@/components/print/PrintSheet";
@@ -32,11 +32,9 @@ import { useExamList, useExamReference } from "@/hooks/exams/useExams";
 import { useAssignDuty, useConfirmSeating, useDutySuggestions, useRegenerateSeating, useSaveSeatingRules, useSeating, useSwapSeats } from "@/hooks/exams/useExamWorkflows";
 import { usePrint } from "@/hooks/usePrint";
 import { useUrlState } from "@/hooks/useUrlState";
-import { formatTime } from "@/lib/attendance";
 import { cn } from "@/lib/utils";
 import { examService } from "@/services/examService";
 import type { AdmitCard, DutyView, ExamRoom, SeatingView, SeatView } from "@/types/exam";
-import { schoolName } from "@/services/branding";
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Couldn't do that. Please try again.");
 const shortName = (name: string) => name.replace(/^(Mr|Ms|Mrs|Dr)\.\s+/, "");
@@ -377,31 +375,7 @@ function Seating({ view, onDate, onRoom }: { view: SeatingView; onDate: (d: stri
         <PrintSheet title={`${view.exam.name} admit cards`}>
           <div className="grid grid-cols-2 gap-3 p-2 text-black">
             {printData.cards.map((c) => (
-              <article key={c.student.id} className="break-inside-avoid border border-black p-3 text-xs">
-                <SchoolEmblem className="mx-auto mb-1 h-10 w-10" />
-                <p className="text-center text-base font-semibold">{schoolName()}</p>
-                <p className="text-center">Admit Card · {c.exam.name}</p>
-                <p className="mt-2">
-                  <b>{c.student.name}</b> · {c.student.sectionShort} · Roll {c.student.roll}
-                </p>
-                <p>
-                  {c.room ?? "Room —"} · Seat {c.seat ?? "—"}
-                </p>
-                <table className="mt-2 w-full">
-                  <tbody>
-                    {c.papers.map((p) => (
-                      <tr key={`${p.date}-${p.subject}`}>
-                        <td>{formatWeekday(p.date)}</td>
-                        <td>{p.subject}</td>
-                        <td>
-                          {formatTime(p.start)}–{formatTime(p.end)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-                <p className="mt-3 text-right">Principal ____________</p>
-              </article>
+              <AdmitCardSheet key={c.student.id} card={c} />
             ))}
           </div>
         </PrintSheet>

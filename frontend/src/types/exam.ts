@@ -433,6 +433,8 @@ export interface ClassTest {
   aiNote: string | null;
   /** Average score (%) once marked. */
   avgScore: number | null;
+  /** Each student's marks (out of `maxMarks`) once marked; students see only their own. */
+  scores?: Record<string, number>;
 }
 
 export interface TestPolicy {

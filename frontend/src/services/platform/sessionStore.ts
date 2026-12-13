@@ -17,6 +17,8 @@ export interface MockSession {
   /** Platform scope: the support session this person is inside. */
   supportSessionId?: string;
   remember?: boolean;
+  /** When this sign-in began (Danger Zone sign-outs end older ones). */
+  startedAt?: string;
 }
 
 const KEY = platformKey("session");
@@ -51,7 +53,10 @@ export function subscribeMockSession(listener: () => void): () => void {
   return () => void listeners.delete(listener);
 }
 
-export function saveSession(next: MockSession | null) {
+export function saveSession(input: MockSession | null) {
+  // A new sign-in (another person, scope or school) starts now; switching within one keeps its start.
+  const same = input && session && input.identityId === session.identityId && input.scope === session.scope;
+  const next = input && !input.startedAt ? { ...input, startedAt: same && session?.startedAt ? session.startedAt : new Date().toISOString() } : input;
   session = next;
   const remembered = next && next.remember !== false;
   if (remembered) writeJson(KEY, next);

@@ -17,6 +17,7 @@ import { tenantState } from "@/lib/tenancy/tenantStore";
 import { formatDate, formatDateRange } from "@/lib/format";
 import { formatTime, fromMinutes, isWorkingDay, ratePct, toMinutes } from "@/lib/attendance";
 import { isoDay, parseIsoDay, shift } from "@/lib/dates";
+import { activeYears, currentYear, termOn } from "@/lib/settings/academicYear";
 import {
   createAttendanceSeed,
   DEFAULT_RULES,
@@ -33,7 +34,7 @@ import {
   notifyParents,
   reclassify,
 } from "@/services/automationService";
-import { assertCan, sectionLimit } from "@/services/accessSession";
+import { assertCan, sectionLimit, studentFilter } from "@/services/accessSession";
 import { schoolNow } from "@/services/clock";
 import { db as commDb, touch as commTouch } from "@/services/commStore";
 import { holidaysInRange } from "@/services/holidayService";
@@ -393,6 +394,8 @@ function tellClassTeachers(studentIds: string[], date: string, rule?: string) {
     const section = s.sectionById.get(st.sectionId);
     const [classId, letter = ""] = st.sectionId.split("-");
     emitNotification("student-absent", { id: `${id}:${date}`, member: id, auto: rule, to: { sectionIds: [st.sectionId], studentIds: [id] }, data: { person: st.name, className: `Class ${section?.label ?? ""}`, classId, section: letter, sectionId: st.sectionId, date: formatDate(date) } });
+    // The student's own app says so too (a mistake gets caught early).
+    emitNotification("student-marked-absent", { id: `${id}:${date}`, auto: rule, to: { studentIds: [id] }, data: { date: formatDate(date) } });
   }
 }
 
@@ -768,6 +771,165 @@ function spotlight(studentId: string): StudentSpotlight {
     weeks,
     last5: schoolDaysUntil(s.today, 5).map((date) => ({ date, status: statusOn(date) })),
   };
+}
+
+/** One student's own attendance at a glance (student app): today, this month, the present streak. */
+export interface OwnAttendance {
+  date: string;
+  /** A holiday or the weekly day off: nothing to mark. */
+  holiday: string | null;
+  status: AttendanceRecord["status"];
+  checkInAt: string | null;
+  method: CheckInMethod | null;
+  /** Attended ÷ marked school days this month; null before any are marked. */
+  monthPct: number | null;
+  monthDays: number;
+  /** School days in a row, present or late, up to the last marked one. */
+  streak: number;
+}
+
+function ownAttendance(studentId: string): OwnAttendance | null {
+  const s = db();
+  ensureToday();
+  const st = s.students.get(studentId);
+  if (!st) return null;
+  const allowed = studentFilter("attendance");
+  if (allowed && !allowed({ studentId, sectionId: st.sectionId })) throw new ServiceError("You can only see your own attendance.");
+  const today = s.today;
+  const holiday = holidayOn(today);
+  const rec = holiday ? null : (materialise(today).get(studentId) ?? null);
+  const monthStart = `${today.slice(0, 8)}01`;
+  const marked = schoolDaysUntil(today, 31)
+    .filter((d) => d >= monthStart)
+    .map((d) => materialise(d).get(studentId))
+    .filter((r): r is AttendanceRecord => !!r && r.status !== null && r.status !== "excused");
+  const attended = marked.filter((r) => r.status === "present" || r.status === "late").length;
+  let streak = 0;
+  for (const d of schoolDaysUntil(today, 90).reverse()) {
+    const status = materialise(d).get(studentId)?.status ?? null;
+    if (status === null && d === today) continue;
+    if (status === "present" || status === "late") streak++;
+    else if (status !== "excused") break;
+  }
+  return {
+    date: today,
+    holiday: holiday?.name ?? null,
+    status: rec?.status ?? null,
+    checkInAt: rec?.checkInAt ?? null,
+    method: rec?.method ?? null,
+    monthPct: marked.length ? Math.round((attended / marked.length) * 100) : null,
+    monthDays: marked.length,
+    streak,
+  };
+}
+
+/** One student's month, day by day (student app calendar). Own record only. */
+export interface OwnAttendanceDay {
+  date: string;
+  /** "holiday" for holidays and the weekly day off; null = not marked (or still to come). */
+  status: AttendanceRecord["status"] | "holiday";
+  holiday: string | null;
+  checkInAt: string | null;
+  method: CheckInMethod | null;
+  /** Why the student was away: the approved leave's reason, if any. */
+  reason: string | null;
+}
+
+export interface OwnAttendanceMonth {
+  month: string;
+  days: OwnAttendanceDay[];
+  monthStats: { pct: number | null; present: number; late: number; absent: number; excused: number };
+  term: { name: string; pct: number | null; present: number; late: number; absent: number; excused: number };
+  /** This school year's absences, latest first, with whether they were excused. */
+  absences: { date: string; excused: boolean; reason: string | null }[];
+  /** Pending and decided leave requests for this student. */
+  leaves: { id: string; from: string; to: string; reason: string; status: StudentLeaveRequest["status"]; submittedBy: string }[];
+}
+
+function assertOwn(studentId: string) {
+  const st = db().students.get(studentId);
+  const allowed = studentFilter("attendance");
+  if (!st || (allowed && !allowed({ studentId, sectionId: st.sectionId }))) throw new ServiceError("You can only see your own attendance.");
+  return st;
+}
+
+function ownMonth(studentId: string, month: string): OwnAttendanceMonth {
+  const s = db();
+  ensureToday();
+  assertOwn(studentId);
+  const leaveOf = (date: string) => s.leaves.find((l) => l.student.id === studentId && l.status === "approved" && l.from <= date && date <= l.to) ?? null;
+  const dayOf = (date: string): OwnAttendanceDay => {
+    const h = holidayOn(date);
+    if (h) return { date, status: "holiday", holiday: h.name, checkInAt: null, method: null, reason: null };
+    const r = date <= s.today ? (materialise(date).get(studentId) ?? null) : null;
+    const leave = r?.status === "excused" || r?.status === "absent" ? leaveOf(date) : null;
+    return { date, status: r?.status ?? null, holiday: null, checkInAt: r?.checkInAt ?? null, method: r?.method ?? null, reason: leave?.reason ?? r?.note ?? null };
+  };
+  const first = parseIsoDay(`${month}-01`);
+  const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  const days = Array.from({ length: count }, (_, i) => dayOf(`${month}-${String(i + 1).padStart(2, "0")}`));
+  const stats = (list: OwnAttendanceDay[]) => {
+    const n = (k: string) => list.filter((d) => d.status === k).length;
+    const present = n("present");
+    const late = n("late");
+    const absent = n("absent");
+    const counted = present + late + absent;
+    return { pct: counted ? Math.round(((present + late) / counted) * 100) : null, present, late, absent, excused: n("excused") };
+  };
+  const year = currentYear(activeYears());
+  const term = termOn(year, s.today);
+  const termFrom = term?.start ?? addDays(s.today, -90);
+  const yearFrom = year?.start ?? addDays(s.today, -180);
+  const span = (from: string) => {
+    const out: OwnAttendanceDay[] = [];
+    for (let d = from; d <= s.today; d = addDays(d, 1)) out.push(dayOf(d));
+    return out;
+  };
+  const termDays = span(termFrom);
+  const yearDays = termFrom <= yearFrom ? termDays : span(yearFrom);
+  return {
+    month,
+    days,
+    monthStats: stats(days.filter((d) => d.date <= s.today)),
+    term: { name: term?.name ?? "This term", ...stats(termDays) },
+    absences: yearDays
+      .filter((d) => d.status === "absent" || d.status === "excused")
+      .reverse()
+      .map((d) => ({ date: d.date, excused: d.status === "excused", reason: d.reason })),
+    leaves: s.leaves.filter((l) => l.student.id === studentId).map((l) => ({ id: l.id, from: l.from, to: l.to, reason: l.reason, status: l.status, submittedBy: l.submittedBy })),
+  };
+}
+
+/** A senior student asks for leave themselves; it joins the usual approval flow. */
+function requestOwnLeave(studentId: string, input: { type: StudentLeaveRequest["type"]; from: string; to: string; reason: string; attachmentName?: string | null }): StudentLeaveRequest {
+  const s = db();
+  const st = assertOwn(studentId);
+  if (!input.reason.trim()) throw new ServiceError("Say why you need leave.");
+  if (input.to < input.from) throw new ServiceError("The end date is before the start date.");
+  if (input.from < s.today) throw new ServiceError("Leave can't start in the past.");
+  if (s.leaves.some((l) => l.student.id === studentId && l.status === "pending" && l.from <= input.to && input.from <= l.to)) throw new ServiceError("You already asked for leave on these days.");
+  const l: StudentLeaveRequest = {
+    id: nextId("sl"),
+    student: ref(st),
+    classLabel: s.sectionById.get(st.sectionId)?.label ?? "",
+    sectionId: st.sectionId,
+    type: input.type,
+    from: input.from,
+    to: input.to,
+    days: schoolDaysBetween(input.from, input.to),
+    reason: input.reason.trim(),
+    submittedBy: "Student",
+    channel: "student-app",
+    attachment: input.attachmentName ? { name: input.attachmentName, kind: /\.pdf$/i.test(input.attachmentName) ? "pdf" : "image" } : null,
+    status: "pending",
+    submittedAt: new Date().toISOString(),
+    decidedAt: null,
+    rejectReason: null,
+  };
+  s.leaves.unshift(l);
+  touch();
+  emitNotification("student-leave-requested", { id: l.id, to: { sectionIds: [l.sectionId], studentIds: [l.student.id] }, data: { person: l.student.name, className: `Class ${l.classLabel}`, dates: formatDateRange(l.from, l.to), reason: l.reason } });
+  return { ...l };
 }
 
 /* ── Live & devices ───────────────────────────────────────────────────── */
@@ -1371,6 +1533,10 @@ export const attendanceService = scopedService({
     }, { changed: [] }),
   getPeriodAttendance: (sectionId: string, date: string) => mockRequest(() => periods(sectionId, date), []),
   getStudentSpotlight: (studentId: string) => mockRequest(() => spotlight(studentId), null),
+  /** The student app: one student's today / month / streak (own record only). */
+  getOwnAttendance: (studentId: string) => mockRequest(() => ownAttendance(studentId), null),
+  getOwnMonth: (studentId: string, month: string) => mockRequest(() => ownMonth(studentId, month), null),
+  requestOwnLeave: (studentId: string, input: { type: StudentLeaveRequest["type"]; from: string; to: string; reason: string; attachmentName?: string | null }) => mockRequest(() => requestOwnLeave(studentId, input), null),
 
   // Live monitor
   getLiveOverview: () => mockRequest(liveOverview, null),

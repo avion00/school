@@ -24,6 +24,7 @@ export const SECTION_LOADERS: Record<SettingsSectionId, Loader> = {
   data: () => import("./sections/DataSection").then((m) => m.DataSection),
   history: () => import("./sections/HistorySection").then((m) => m.HistorySection),
   system: () => import("./sections/SystemSection").then((m) => m.SystemSection),
+  billing: () => import("./sections/BillingSection").then((m) => m.BillingSection),
 };
 
 /** Sections already fetched, so opening one again draws it at once. */

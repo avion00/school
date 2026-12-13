@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { Camera, Database, HardDrive, LifeBuoy, MessageSquare, RotateCcw, Sparkles, Wallet, Wrench } from "lucide-react";
 
 import { useSession } from "@/components/access/useAccess";
@@ -17,14 +17,27 @@ import { Timeline } from "@/components/ui/Timeline";
 import { useDevices } from "@/hooks/attendance/useAttendance";
 import { useCredits } from "@/hooks/communication/useCommunication";
 import { useSetting, useSettingsDraft, useSettingsVersion } from "@/hooks/settings/useSettings";
+import { useAIGloballyOn } from "@/hooks/useAI";
 import { useFormat } from "@/hooks/useFormat";
+import { platformSetting, subscribeEnforced } from "@/services/platform/enforcedRules";
 import { formatBytes } from "@/lib/format";
 import { backups } from "@/services/backupService";
 import { resetDemoData } from "@/services/demoReset";
 import { getSettingsState, settingsKey } from "@/services/settingsStore";
 import { APP_VERSION, RELEASES } from "@/config/releases";
 
-const KEYS = ["system.maintenance", "system.maintenanceMessage", "system.maintenanceUntil", "system.maintenanceRoles", "system.supportEmail", "system.supportPhone", "system.supportFullAccess"] as const;
+const KEYS = ["system.maintenance", "system.maintenanceMessage", "system.maintenanceUntil", "system.maintenanceRoles", "system.supportEmail", "system.supportPhone", "system.supportFullAccess", "system.aiFeatures"] as const;
+
+/** The school's own AI switch; hidden while the platform doesn't let schools turn AI off. */
+function SchoolAiCard({ draft, canEdit }: { draft: ReturnType<typeof useSettingsDraft<(typeof KEYS)[number]>>; canEdit: boolean }) {
+  const mayTurnOff = useSyncExternalStore(subscribeEnforced, () => platformSetting("ai.schoolsCanTurnOff", true), () => true);
+  const globalOn = useAIGloballyOn();
+  return (
+    <SettingsCard title="AI features" icon={Sparkles} subtitle={globalOn ? undefined : "AI is switched off for every school by the platform right now."}>
+      {mayTurnOff ? <SettingField draft={draft} field="system.aiFeatures" disabled={!canEdit} /> : <p className="text-sm text-fg-muted">The platform keeps AI features on for every school.</p>}
+    </SettingsCard>
+  );
+}
 
 function Health() {
   const format = useFormat();
@@ -91,6 +104,7 @@ export function SystemSection() {
             </div>
           </SettingRow>
         </SettingsCard>
+        <SchoolAiCard draft={draft} canEdit={canEdit} />
         <SettingsCard title="Support contact" icon={LifeBuoy}>
           <SettingField draft={draft} field="system.supportEmail" type="email" disabled={!canEdit} />
           <SettingField draft={draft} field="system.supportPhone" type="tel" disabled={!canEdit} />

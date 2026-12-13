@@ -134,6 +134,8 @@ export interface Message {
   recipientCount: number;
   /** SMS credits charged. */
   credits: number;
+  /** What those credits cost, in paisa, at the platform's rate on the day (older sends: none). */
+  costPaisa?: number;
   /** 0–1 while sending. */
   progress?: number;
 }
@@ -183,6 +185,10 @@ export interface SmsCredits {
   dailyAverage: number;
   /** Days left at the current rate. */
   runwayDays: number;
+  /** The platform's price per SMS credit now, in paisa. */
+  pricePaisa: number;
+  /** This month's SMS cost, in paisa. */
+  spentThisMonthPaisa: number;
 }
 
 export interface FunnelStep {

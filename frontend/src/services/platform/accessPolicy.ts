@@ -14,9 +14,11 @@ import { platformCan } from "@/lib/access/platform";
 import { getMockSession, platformUserOf } from "@/services/platform/authSession";
 import { platformAudit } from "@/services/platform/platformAudit";
 import { findSchool, platformState, subscribePlatform } from "@/services/platform/platformStore";
+import { opsState } from "@/services/platform/platformOpsStore";
 import { setRunningRule } from "@/services/platform/running";
 import { currentSupport } from "@/services/platform/supportService";
 
+export const PAUSED_MESSAGE = "Changes are paused for every school while the platform team fixes a problem. You can still look things up.";
 export const SUSPENDED_MESSAGE = "This school's account is suspended — contact support.";
 
 let system = 0;
@@ -54,6 +56,7 @@ export function installTenancy() {
         throw new Error("You don't have access to that school.");
       }
     }
+    if (operation === "write" && opsState().paused) throw new Error(PAUSED_MESSAGE);
     const status = findSchool(schoolId)?.status;
     if (status === "suspended") throw new Error(SUSPENDED_MESSAGE);
     if (status === "archived") throw new Error("This school's account is closed.");

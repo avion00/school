@@ -273,6 +273,16 @@ export interface TeacherAttendanceQuery {
 export type LeaveType = "sick" | "casual" | "personal" | "annual";
 export type LeaveStatus = "pending" | "approved" | "rejected";
 
+/** The leave application a teacher attaches to a request (PDF or a photo of the letter). */
+export interface LeaveAttachment {
+  name: string;
+  kind: "pdf" | "image";
+  /** Bytes. */
+  size: number;
+  /** The uploaded file (object URL); mock attachments have none and are generated on view. */
+  url?: string;
+}
+
 export interface LeaveRequest {
   /** The owning school (see types/tenancy). */
   schoolId?: string;
@@ -288,6 +298,8 @@ export interface LeaveRequest {
   status: LeaveStatus;
   appliedAt: string;
   rejectReason?: string;
+  /** The leave application, when one was attached. */
+  attachment?: LeaveAttachment;
   /** Remaining balance for this leave type. */
   balance: number;
 }
@@ -355,6 +367,7 @@ export interface LeaveInput {
   from: string;
   to: string;
   reason: string;
+  attachment?: LeaveAttachment;
 }
 
 /* ── Performance ─────────────────────────────────────────────────────── */

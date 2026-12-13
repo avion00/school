@@ -10,6 +10,7 @@ import { accessNow, currentSubject } from "@/services/accessSession";
 import { isOnline, subscribeConnectivity } from "@/services/connectivity";
 import type { MarkStatus } from "@/types/attendance";
 import type { ComposeInput } from "@/services/messagingService";
+import type { SubmitInput } from "@/types/homework";
 
 export interface MarkPatch {
   theory?: number | null;
@@ -20,7 +21,9 @@ export interface MarkPatch {
 export type QueuedPayload =
   | { kind: "attendance"; records: { studentId: string; sectionId: string; date: string; status: MarkStatus | null }[]; base: Record<string, MarkStatus | null> }
   | { kind: "marks"; examId: string; studentId: string; subjectId: string; patch: MarkPatch; base: MarkPatch; who: string }
-  | { kind: "notice"; input: ComposeInput };
+  | { kind: "notice"; input: ComposeInput }
+  /** A student's homework, sent when the connection is back (idempotent by clientId). */
+  | { kind: "homework"; homeworkId: string; input: SubmitInput };
 
 export interface Conflict {
   /** "Aarav Sharma" */
@@ -105,6 +108,9 @@ async function apply(p: QueuedPayload, school: string) {
   } else if (p.kind === "marks") {
     const { examService } = await import("@/services/examService");
     await withTenant(school, () => examService.updateMark(p.examId, p.studentId, p.subjectId, p.patch));
+  } else if (p.kind === "homework") {
+    const { homeworkService } = await import("@/services/homeworkService");
+    await withTenant(school, () => homeworkService.submit(p.homeworkId, p.input));
   } else {
     const { messagingService } = await import("@/services/messagingService");
     await withTenant(school, () => messagingService.compose(p.input));

@@ -1,12 +1,15 @@
 import { useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Clock, FlaskConical, Palette, X } from "lucide-react";
+import { CalendarClock, Clock, CreditCard, FlaskConical, Palette, X } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 
 import { QuickSignIn } from "@/components/dev/QuickSignIn";
 import { TenantControls } from "@/components/dev/TenantControls";
 import { UserSwitcher } from "@/components/dev/UserSwitcher";
 import { MOCK_AUTH } from "@/services/source";
+import { getGatewayOutcome, setGatewayOutcome, subscribeGatewayOutcome, type GatewayStatus } from "@/services/payments";
+import { platformDayOffset, platformNow, setPlatformDayOffset, subscribePlatformSettings } from "@/services/platform/platformSettingsStore";
+import { runScheduled } from "@/services/platform/platformSettingsService";
 import { UtilityControls } from "@/components/dev/UtilityControls";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -70,6 +73,62 @@ function SchoolClockControls() {
   );
 }
 
+/** Time travel for the platform's own date (scheduled Platform Settings changes), in whole days. */
+function PlatformDateControls() {
+  const offset = useSyncExternalStore(subscribePlatformSettings, platformDayOffset, platformDayOffset);
+  const go = (days: number) => {
+    setPlatformDayOffset(days);
+    runScheduled();
+  };
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-fg-muted">
+        <CalendarClock className="h-3.5 w-3.5" aria-hidden />
+        Platform date
+      </p>
+      <p className="text-sm text-fg" aria-live="polite">
+        <span className="tabular font-semibold">{new Date(platformNow()).toLocaleDateString()}</span>
+        <span className="text-fg-muted"> · {offset ? `+${offset} ${offset === 1 ? "day" : "days"}` : "today"}</span>
+      </p>
+      <div className="flex flex-wrap gap-1.5">
+        {[1, 7, 30].map((d) => (
+          <Button key={d} size="xs" variant={offset === d ? "soft" : "outline"} onClick={() => go(d)}>
+            +{d} {d === 1 ? "day" : "days"}
+          </Button>
+        ))}
+        <Button size="xs" variant="ghost" disabled={!offset} onClick={() => go(0)}>
+          Today
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** What the mock payment gateways answer (eSewa, Khalti, Fonepay, ConnectIPS). */
+function GatewayControls() {
+  const outcome = useSyncExternalStore(subscribeGatewayOutcome, getGatewayOutcome, getGatewayOutcome);
+  return (
+    <div className="space-y-2 border-t border-border pt-4">
+      <p className="flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-fg-muted">
+        <CreditCard className="h-3.5 w-3.5" aria-hidden />
+        Payment gateways answer
+      </p>
+      <SegmentedControl<GatewayStatus>
+        ariaLabel="Payment gateways answer"
+        semantics="radio"
+        size="sm"
+        value={outcome}
+        onChange={setGatewayOutcome}
+        options={[
+          { value: "succeeded", label: "Success" },
+          { value: "failed", label: "Failure" },
+          { value: "pending", label: "Pending" },
+        ]}
+      />
+    </div>
+  );
+}
+
 /**
  * DEV ONLY (rendered behind import.meta.env.DEV in main.tsx, so it is not in
  * production builds). Try theme settings and force mock services into
@@ -128,6 +187,8 @@ export function ThemeDevPanel() {
                   />
                 </div>
                 <SchoolClockControls />
+                <PlatformDateControls />
+                <GatewayControls />
                 {MOCK_AUTH && <QuickSignIn />}
                 {MOCK_AUTH && <TenantControls />}
                 <UserSwitcher />

@@ -3,6 +3,8 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { useSchoolSetting, useSettingsVersion } from "@/hooks/settings/useSettings";
 import { useFormatVersion } from "@/hooks/useFormat";
+import { useProduct } from "@/hooks/useProduct";
+import { setUiLanguage } from "@/lib/i18n/t";
 import { getSettingsState } from "@/services/settingsStore";
 import { startSettingsAutomation } from "@/services/systemAutomation";
 import { USE_MOCKS } from "@/services/source";
@@ -19,7 +21,11 @@ export function SettingsEffects() {
   const version = useSettingsVersion();
   const formats = useFormatVersion();
   const name = useSchoolSetting("school.name");
-  const favicon = useSchoolSetting("school.favicon");
+  const own = useSchoolSetting("school.favicon");
+  const language = useSchoolSetting("regional.language");
+  // A school without its own icon shows the product's (Platform Settings → General & Branding).
+  const product = useProduct();
+  const favicon = own ?? product.favicon;
   const previous = useRef(getSettingsState().school);
   const lastFormats = useRef(formats);
 
@@ -36,6 +42,9 @@ export function SettingsEffects() {
   useEffect(() => {
     document.title = name;
   }, [name]);
+
+  // t() speaks the school's language (Languages & Translations holds the words).
+  useEffect(() => setUiLanguage(language), [language]);
 
   useEffect(() => {
     if (!favicon) return;

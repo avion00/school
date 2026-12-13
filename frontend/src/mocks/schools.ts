@@ -5,18 +5,16 @@
  */
 import { currentSchoolId } from "@/lib/tenancy/context";
 import { ANNAPURNA_ID, EVEREST_ID, HIMALAYAN_ID, idTag, SUNRISE_ID } from "@/lib/tenancy/ids";
-import { MODULE_KEYS, type Plan, type School, type SchoolId } from "@/types/tenancy";
+import { toTenancyPlan } from "@/lib/billing/sync";
+import { SEED_PLANS } from "@/mocks/billing";
+import type { Plan, School, SchoolId } from "@/types/tenancy";
 import type { SchoolTemplates } from "@/mocks/platform";
 
 /* ── Plans and schools ────────────────────────────────────────────────── */
 
-const ALL = [...MODULE_KEYS];
-
-export const DEMO_PLANS: Plan[] = [
-  { id: "plan-premium", name: "Premium", modules: ALL, excludedFeatures: [], limits: { students: 1500, staff: 150, smsPerMonth: 25_000, storageMb: 51_200 }, priceNpr: 18_000 },
-  { id: "plan-standard", name: "Standard", modules: ALL, excludedFeatures: ["communication.campaigns", "reports.builder"], limits: { students: 500, staff: 60, smsPerMonth: 10_000, storageMb: 20_480 }, priceNpr: 9_000 },
-  { id: "plan-trial", name: "Trial", modules: ["dashboard", "students", "teachers", "attendance", "finance", "communication", "users", "settings"], excludedFeatures: [], limits: { students: 200, staff: 25, smsPerMonth: 2_000, storageMb: 5_120 }, priceNpr: 0 },
-];
+/** The tenancy view of the billing plans: module gates and limits read these. */
+export const DEMO_PLANS: Plan[] = SEED_PLANS.map(toTenancyPlan);
+const planById = (id: string) => DEMO_PLANS.find((p) => p.id === id)!;
 
 const school = (plan: Plan, s: Omit<School, "planId" | "enabledModules" | "excludedFeatures" | "limits" | "timezone" | "createdBy">): School => ({
   ...s,
@@ -29,12 +27,12 @@ const school = (plan: Plan, s: Omit<School, "planId" | "enabledModules" | "exclu
 });
 
 export const DEMO_SCHOOLS: School[] = [
-  school(DEMO_PLANS[0], { id: SUNRISE_ID, slug: "sunrise", code: "SUN01", name: "Sunrise Academy", shortName: "Sunrise", status: "active", createdAt: "2021-04-01T09:00:00" }),
-  school(DEMO_PLANS[1], { id: HIMALAYAN_ID, slug: "himalayan", code: "HIM02", name: "Himalayan Secondary School", shortName: "Himalayan", status: "active", createdAt: "2023-05-14T10:00:00" }),
+  school(planById("plan-premium"), { id: SUNRISE_ID, slug: "sunrise", code: "SUN01", name: "Sunrise Academy", shortName: "Sunrise", status: "active", createdAt: "2021-04-01T09:00:00" }),
+  school(planById("plan-standard"), { id: HIMALAYAN_ID, slug: "himalayan", code: "HIM02", name: "Himalayan Secondary School", shortName: "Himalayan", status: "active", createdAt: "2023-05-14T10:00:00" }),
   // The trial ends 12 days after the demo's "today" (26 Nov 2025).
-  school(DEMO_PLANS[2], { id: EVEREST_ID, slug: "everest", code: "EVE03", name: "Everest English School", shortName: "Everest", status: "trial", createdAt: "2025-11-08T11:00:00", trialEndsAt: "2025-12-08" }),
+  school(planById("plan-starter"), { id: EVEREST_ID, slug: "everest", code: "EVE03", name: "Everest English School", shortName: "Everest", status: "trial", createdAt: "2025-11-08T11:00:00", trialEndsAt: "2025-12-08" }),
   // Suspended, to show what its people see after signing in.
-  school(DEMO_PLANS[1], { id: ANNAPURNA_ID, slug: "annapurna", code: "ANN04", name: "Annapurna Valley School", shortName: "Annapurna", status: "suspended", createdAt: "2024-02-01T10:00:00" }),
+  school(planById("plan-standard"), { id: ANNAPURNA_ID, slug: "annapurna", code: "ANN04", name: "Annapurna Valley School", shortName: "Annapurna", status: "suspended", createdAt: "2024-02-01T10:00:00" }),
 ];
 
 /* ── Seed profiles ────────────────────────────────────────────────────── */

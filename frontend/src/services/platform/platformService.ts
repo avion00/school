@@ -12,16 +12,21 @@ import { withTenant } from "@/lib/tenancy/context";
 import { SLUG_PATTERN, CODE_PATTERN, schoolAddress } from "@/lib/tenancy/resolve";
 import { daysBetween } from "@/lib/finance/calendar";
 import { ACCESS_TODAY } from "@/services/accessSession";
-import { getRosterFacts } from "@/services/attendanceService";
 import { db as accessDb } from "@/services/accessStore";
 import { platformRequest, QUICK_DELAY, ServiceError } from "@/services/source";
-import { getStaffFacts } from "@/services/teacherService";
 import { asSystem } from "@/services/platform/accessPolicy";
+import { followSchoolPlan, followSchoolStatus, startTrial, trialEndFor } from "@/services/platform/billingService";
+import { headCounts } from "@/services/platform/headCounts";
 import { getMockSession, identityById, membershipFor, platformUserOf } from "@/services/platform/authSession";
 import { platformAudit } from "@/services/platform/platformAudit";
+import { platformValue } from "@/services/platform/platformSettingsStore";
 import { addSchool, findSchool, nextPlatformId, notifyPlatform, platformState, removeSchool, requireSchool, saveSchool, schools } from "@/services/platform/platformStore";
 import { currentSupport, manageSchool, openSupport, requestSupport, supportSessions } from "@/services/platform/supportService";
 import type { ModuleKey, Plan, School, SchoolLimits, SchoolStatus, SupportMode } from "@/types/tenancy";
+
+
+/** Names no school can take (Platform Settings → Domains & URLs), and the console's own. */
+const reservedSlug = (slug: string) => slug === platformState().settings.platformSubdomain || slug === "www" || (platformValue("domains.reserved") as string[]).includes(slug);
 
 export interface SchoolRow extends School {
   planName: string;
@@ -69,22 +74,7 @@ function actor(permission: PlatformPermission) {
   return { id: identity.id, name: identity.name, role: user.platformRoles[0] };
 }
 
-/** Head-counts of one school: nothing else leaves its partition. */
-export function headCounts(schoolId: string) {
-  return asSystem(() =>
-    withTenant(schoolId, () => {
-      const users = accessDb().users;
-      const signIns = users.map((u) => u.lastLoginAt).filter((x): x is string => !!x).sort();
-      return {
-        students: getRosterFacts().students().length,
-        // Teachers and non-teaching staff on the rolls.
-        staff: getStaffFacts().timetableInput().teachers.filter((t) => t.active).length + accessDb().staff.filter((s) => s.active).length,
-        activeUsers: users.filter((u) => u.status === "active").length,
-        lastActivity: signIns[signIns.length - 1] ?? null,
-      };
-    }),
-  );
-}
+export { headCounts };
 
 const planName = (id: string) => platformState().plans.find((p) => p.id === id)?.name ?? id;
 
@@ -125,7 +115,8 @@ export function validateNewSchool(input: NewSchoolInput, existing: readonly Scho
   const errors: Partial<Record<keyof NewSchoolInput, string>> = {};
   if (input.name.trim().length < 3) errors.name = "Enter the school's name.";
   if (!SLUG_PATTERN.test(input.slug)) errors.slug = "Use 2–30 small letters, digits or hyphens, starting with a letter.";
-  else if (input.slug === platformState().settings.platformSubdomain || input.slug === "www" || existing.some((s) => s.slug === input.slug)) errors.slug = "That web address is taken.";
+  else if (reservedSlug(input.slug)) errors.slug = "That name is reserved for the product's own pages.";
+  else if (existing.some((s) => s.slug === input.slug)) errors.slug = "That web address is taken.";
   if (!CODE_PATTERN.test(input.code)) errors.code = "Use 3–8 capital letters or digits.";
   else if (existing.some((s) => s.code === input.code)) errors.code = "Another school has that code.";
   const emailTaken = /@/.test(input.adminEmail) && !isAvailable(credentialIndex(), "email", input.adminEmail);
@@ -151,9 +142,10 @@ export function createSchool(input: NewSchoolInput): CreatedSchoolResult {
   const modules = [...new Set<ModuleKey>(["dashboard", "users", "settings", ...input.modules])];
   const school: School = {
     id, slug: input.slug, code: input.code, name: input.name.trim(), shortName: input.name.trim().split(/\s+/)[0],
-    status: plan.priceNpr === 0 ? "trial" : "active", planId: plan.id, enabledModules: modules.filter((m) => plan.modules.includes(m) || m === "users" || m === "settings" || m === "dashboard"),
+    // Every new school starts on a trial of its plan (Plans & Billing holds the subscription).
+    status: "trial", planId: plan.id, enabledModules: modules.filter((m) => plan.modules.includes(m) || m === "users" || m === "settings" || m === "dashboard"),
     excludedFeatures: [...plan.excludedFeatures], limits: { ...plan.limits }, timezone: "Asia/Kathmandu", createdAt: new Date().toISOString(), createdBy: by.name,
-    ...(plan.priceNpr === 0 && { trialEndsAt: new Date(Date.parse(ACCESS_TODAY) + 30 * 86_400_000).toISOString().slice(0, 10) }),
+    trialEndsAt: trialEndFor(plan.id),
   };
   addSchool(school, { schoolId: id, adminName: input.adminName.trim(), adminEmail: input.adminEmail.trim().toLowerCase(), adminPhone: input.adminPhone.trim(), templates: structuredClone(platformState().settings.templates) });
   // The School Admin's account, its membership and its first sign-in.
@@ -168,6 +160,7 @@ export function createSchool(input: NewSchoolInput): CreatedSchoolResult {
     }),
   );
   platformAudit.record({ actor: by, action: "school-created", item: `School created: ${school.name} (${school.code})`, targets: [id] });
+  startTrial(school, { name: input.adminName.trim(), phone: input.adminPhone.trim() }, by);
   platformAudit.record({ actor: by, action: "school-admin-account", item: `Login details issued; shown once · ${school.name}`, targets: [id, credential.accountId] });
   notifyPlatform({ at: new Date().toISOString(), type: "school-created", title: `${school.name} was created`, detail: `${plan.name} plan · School Admin ${credential.username}`, schoolId: id });
   return { school, address: schoolAddress(school, platformState().settings.baseDomain), adminEmail: input.adminEmail.trim(), credential };
@@ -178,6 +171,7 @@ export function setSchoolStatus(schoolId: string, status: "active" | "suspended"
   const school = requireSchool(schoolId);
   const next: School = { ...school, status: status === "active" && school.trialEndsAt && school.trialEndsAt >= ACCESS_TODAY ? "trial" : status };
   saveSchool(next);
+  followSchoolStatus(schoolId, status, by);
   const word = status === "suspended" ? "suspended" : "reactivated";
   platformAudit.record({ actor: by, action: `school-${word}`, item: `${school.name} ${word}`, targets: [schoolId] });
   notifyPlatform({ at: new Date().toISOString(), type: "school-status", title: `${school.name} ${word}`, detail: `By ${by.name}`, schoolId });
@@ -210,7 +204,8 @@ export function validateSchoolEdit(id: string, input: SchoolEdit): Partial<Recor
   if (input.name.trim().length < 3) errors.name = "Enter the school's name.";
   if (!input.shortName.trim()) errors.shortName = "Enter a short name.";
   if (!SLUG_PATTERN.test(input.slug)) errors.slug = "Use 2–30 small letters, digits or hyphens, starting with a letter.";
-  else if (input.slug === platformState().settings.platformSubdomain || input.slug === "www" || others.some((s) => s.slug === input.slug)) errors.slug = "That web address is taken.";
+  else if (reservedSlug(input.slug)) errors.slug = "That name is reserved for the product's own pages.";
+  else if (others.some((s) => s.slug === input.slug)) errors.slug = "That web address is taken.";
   if (!CODE_PATTERN.test(input.code)) errors.code = "Use 3–8 capital letters or digits.";
   else if (others.some((s) => s.code === input.code)) errors.code = "Another school has that code.";
   if (!platformState().plans.some((p) => p.id === input.planId)) errors.planId = "Choose a plan.";
@@ -243,6 +238,7 @@ export function updateSchool(id: string, input: SchoolEdit): School {
     trialEndsAt: input.status === "trial" ? input.trialEndsAt : undefined,
   };
   saveSchool(next);
+  if (plan.id !== school.planId) followSchoolPlan(id, plan.id, by);
   const changed = (Object.keys(input) as (keyof SchoolEdit)[]).filter((k) => JSON.stringify(input[k]) !== JSON.stringify(schoolToEdit(school)[k]));
   platformAudit.record({ actor: by, action: "school-updated", item: `${next.name} updated${changed.length ? `: ${changed.join(", ")}` : ""}`, targets: [id] });
   if (school.status !== next.status) notifyPlatform({ at: new Date().toISOString(), type: "school-status", title: `${next.name} is now ${next.status}`, detail: `By ${by.name}`, schoolId: id });

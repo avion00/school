@@ -355,8 +355,8 @@ export interface StudentLeaveRequest {
   to: string;
   days: number;
   reason: string;
-  submittedBy: "Father" | "Mother" | "Guardian" | "Office";
-  channel: "parent-app" | "office";
+  submittedBy: "Father" | "Mother" | "Guardian" | "Office" | "Student";
+  channel: "parent-app" | "office" | "student-app";
   attachment: { name: string; kind: "image" | "pdf" } | null;
   status: StudentLeaveStatus;
   submittedAt: string;

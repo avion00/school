@@ -404,6 +404,7 @@ function toLeaveRequest(l: SeedLeave): LeaveRequest {
     status: l.status,
     appliedAt: l.appliedAt,
     rejectReason: l.rejectReason,
+    attachment: l.attachment,
     balance: t ? remainingFor(l.teacherId, l.type) : 0,
   };
 }

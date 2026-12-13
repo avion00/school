@@ -5,7 +5,8 @@ import { QRCodeSVG } from "qrcode.react";
 
 import { SchoolEmblem } from "@/components/exams/SchoolEmblem";
 import { PersonAvatar } from "@/components/ui/avatar";
-import { bsYear, parseIsoDay } from "@/lib/dates";
+import { bsYearOf } from "@/lib/communication/bs";
+import { parseIsoDay } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { ReportCardData, ReportCardSettings, ReportTemplate } from "@/types/exam";
 
@@ -45,7 +46,7 @@ export function ReportCard({ data, template, display, scale = 1, print = false, 
   const zoom = print ? A4_WIDTH_PX / (SHEET_W_REM * rootFontPx()) : scale;
   const box: CSSProperties = print ? { width: "210mm", height: "296.5mm" } : { width: `${SHEET_W_REM * scale}rem`, height: `${SHEET_H_REM * scale}rem` };
   const sheet: CSSProperties = { width: `${SHEET_W_REM}rem`, height: `${SHEET_H_REM}rem`, transform: zoom === 1 ? undefined : `scale(${zoom})` };
-  const title = `Progress Report · ${exam.name.replace(/ Exam$/, " Examination")} ${bsYear(exam.startDate)}`;
+  const title = `Progress Report · ${exam.name.replace(/ Exam$/, " Examination")} ${bsYearOf(exam.startDate)}`;
 
   const summary: { label: string; value: ReactNode }[] = [
     { label: "GPA", value: r.gpa?.toFixed(1) ?? "—" },

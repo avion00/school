@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import {
-  AlertCircle, ArrowRight, Bookmark, CalendarClock, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileText, FileX,
-  Hash, Printer, Share2, SlidersHorizontal, Star, Users, ZoomIn, ZoomOut, Eye, Lock, type LucideIcon,
+  Bookmark, CalendarClock, ChevronDown, ChevronLeft, ChevronRight, Clock, Database, Download, FileSpreadsheet, FileText, FileX, Filter,
+  Hash, MousePointerClick, Printer, RefreshCw, Share2, SlidersHorizontal, ZoomIn, ZoomOut, Eye, Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -22,7 +22,6 @@ import { Dropdown } from "@/components/ui/Dropdown";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FormField } from "@/components/ui/form-field";
 import { IconButton } from "@/components/ui/icon-button";
-import { IconTile } from "@/components/ui/IconTile";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -38,20 +37,22 @@ import { filtersFromParams, filtersToParams, optionsFor, resolveFilters } from "
 import { pagesOf } from "@/lib/reports/runner";
 import type { FilterDef, FilterValues, ReportFormat, ReportInfo, ReportReference, ReportResult, ReportStat, SchoolDocumentProfile } from "@/types/reports";
 import { formatNumber } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
 /** The width a page is laid out at before it is scaled to fit. */
 const PAGE_WIDTH = { portrait: 760, landscape: 980 } as const;
 const ZOOM = { min: 0.6, max: 1.6, step: 0.15 } as const;
 
-const STAT_ICON: LucideIcon[] = [Users, CheckCircle2, Hash, Star, AlertCircle];
+/** Secondary header buttons shrink to round icons below 2xl. */
+const SQUEEZE = "max-2xl:w-11 max-2xl:gap-0 max-2xl:px-0";
 
-function FilterFields({ defs, values, reference, onChange }: { defs: FilterDef[]; values: FilterValues; reference: ReportReference; onChange: (next: FilterValues) => void }) {
+function FilterFields({ defs, values, reference, onChange, stacked }: { defs: FilterDef[]; values: FilterValues; reference: ReportReference; onChange: (next: FilterValues) => void; stacked?: boolean }) {
   // A new class can invalidate the section or student, so the whole set is resolved again.
   const set = (key: string, value: string) => onChange(resolveFilters(defs, { ...values, [key]: value }, reference));
   return (
     <>
       {defs.map((def) => (
-        <div key={def.key} className={def.kind === "student" || def.kind === "exam" ? "w-full sm:w-64" : "w-full sm:w-44"}>
+        <div key={def.key} className={stacked ? "w-full" : def.kind === "student" || def.kind === "exam" ? "w-full sm:w-64" : "w-full sm:w-44"}>
           {def.kind === "threshold" ? (
             <ThresholdSlider label={`${def.label} attendance`} value={Number(values[def.key])} min={def.min} max={def.max} step={def.step} format={(v) => `${v}%`} onChange={(v) => set(def.key, String(v))} />
           ) : (
@@ -69,22 +70,23 @@ function FilterFields({ defs, values, reference, onChange }: { defs: FilterDef[]
   );
 }
 
+const SUMMARY_COLS: Record<number, string> = { 1: "lg:grid-cols-1", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4", 5: "lg:grid-cols-5" };
+
 function Summary({ stats }: { stats: ReportStat[] }) {
+  // One row across the page, whatever the number of figures.
   return (
-    <ul className="grid grid-cols-2 gap-grid md:grid-cols-3 2xl:grid-cols-5">
+    <ul className={cn("grid grid-cols-2 gap-grid", stats.length >= 3 && "md:grid-cols-3", SUMMARY_COLS[Math.min(stats.length, 5)])}>
       {stats.map((s, i) => (
-        <li key={s.label}>
+        <li key={s.label} className={cn(stats.length % 2 === 1 && i === stats.length - 1 && "col-span-2 md:col-span-1")}>
           <KpiCard
-            iconStyle="tile"
-            icon={STAT_ICON[i % STAT_ICON.length]}
-            iconTone={s.tone}
-            tone={s.tone === "danger" ? "danger" : "default"}
+            highlighted={i === 0 && s.tone !== "danger"}
+            tone={s.tone === "danger" ? "danger" : s.tone === "warning" ? "warning" : "default"}
             label={s.label}
             value={s.value}
-            valueSize="md"
             valueCaption={s.hint}
             link={s.to ? { to: s.to, label: `${s.label}: ${s.value}` } : undefined}
             wrapLabel
+            className="h-full"
           />
         </li>
       ))}
@@ -95,7 +97,8 @@ function Summary({ stats }: { stats: ReportStat[] }) {
 /** The A4 preview: scaled to the card's width, with zoom and pages. */
 function Preview({ result, profile }: { result: ReportResult; profile: SchoolDocumentProfile }) {
   const navigate = useNavigate();
-  const pages = pagesOf(result);
+  // A profile is one page, whatever its number of lines.
+  const pages = result.profile ? [result.rows] : pagesOf(result);
   const [page, setPage] = useState(0);
   const [zoom, setZoom] = useState(1);
   const frame = useRef<HTMLDivElement>(null);
@@ -114,21 +117,37 @@ function Preview({ result, profile }: { result: ReportResult; profile: SchoolDoc
   }, [width]);
   const current = Math.min(page, pages.length - 1);
   return (
-    <Card title="Preview" icon={Eye} iconStyle="tile">
-      <div ref={frame} className="overflow-auto rounded-tile border border-border bg-surface">
-        <motion.div key={`${key}|${current}`} variants={fadeIn} initial="hidden" animate="show" className="p-5" style={{ width, zoom: fit * zoom }}>
-          <ReportPageSheet result={result} profile={profile} page={current} pages={pages} onRowClick={(row) => row.to && navigate(row.to)} />
-        </motion.div>
+    <Card className="p-0">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/70 px-card py-4">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-fg">Preview</h2>
+          <p className="text-sm text-fg-muted">
+            {result.profile ? `${result.profile.name} · ${result.profile.line}` : `A4 ${result.layout} · ${pages.length} ${pages.length === 1 ? "page" : "pages"} · ${formatNumber(result.rows.length)} ${result.rows.length === 1 ? "entry" : "entries"}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-pill border border-border bg-surface p-0.5">
+            <IconButton icon={ZoomOut} size="sm" label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom((z) => Math.max(ZOOM.min, z - ZOOM.step))} />
+            <button type="button" onClick={() => setZoom(1)} className="min-w-12 rounded-pill px-1 text-xs font-medium tabular text-fg-muted hover:text-fg" title="Reset zoom">
+              {Math.round(zoom * 100)}%
+            </button>
+            <IconButton icon={ZoomIn} size="sm" label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom((z) => Math.min(ZOOM.max, z + ZOOM.step))} />
+          </div>
+          <div className="flex items-center rounded-pill border border-border bg-surface p-0.5">
+            <IconButton icon={ChevronLeft} size="sm" label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)} />
+            <span className="px-1.5 text-xs font-medium tabular text-fg" aria-live="polite">
+              Page {current + 1} of {pages.length}
+            </span>
+            <IconButton icon={ChevronRight} size="sm" label="Next page" disabled={current >= pages.length - 1} onClick={() => setPage(current + 1)} />
+          </div>
+        </div>
       </div>
-      <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
-        <IconButton icon={ZoomOut} size="sm" variant="outline" label="Zoom out" disabled={zoom <= ZOOM.min} onClick={() => setZoom((z) => Math.max(ZOOM.min, z - ZOOM.step))} />
-        <IconButton icon={ZoomIn} size="sm" variant="outline" label="Zoom in" disabled={zoom >= ZOOM.max} onClick={() => setZoom((z) => Math.min(ZOOM.max, z + ZOOM.step))} />
-        <div className="flex items-center gap-1 rounded-pill border border-border px-1">
-          <IconButton icon={ChevronLeft} size="sm" label="Previous page" disabled={current === 0} onClick={() => setPage(current - 1)} />
-          <span className="px-1 text-sm tabular text-fg" aria-live="polite">
-            Page {current + 1} of {pages.length}
-          </span>
-          <IconButton icon={ChevronRight} size="sm" label="Next page" disabled={current >= pages.length - 1} onClick={() => setPage(current + 1)} />
+      {/* The page sits on a soft desk, like paper. */}
+      <div className="rounded-b-card bg-surface-muted/70 p-3 sm:p-5">
+        <div ref={frame} className="overflow-auto">
+          <motion.div key={`${key}|${current}`} variants={fadeIn} initial="hidden" animate="show" className="mx-auto rounded-control bg-surface p-5 shadow-card ring-1 ring-border/60" style={{ width, zoom: fit * zoom }}>
+            <ReportPageSheet result={result} profile={profile} page={current} pages={pages} onRowClick={(row) => row.to && navigate(row.to)} />
+          </motion.div>
         </div>
       </div>
     </Card>
@@ -138,15 +157,15 @@ function Preview({ result, profile }: { result: ReportResult; profile: SchoolDoc
 function RunSkeleton() {
   return (
     <div className="space-y-grid">
-      <div className="grid grid-cols-2 gap-grid md:grid-cols-3 2xl:grid-cols-5">
-        {[0, 1, 2, 3, 4].map((i) => (
-          <KpiCardSkeleton key={i} tile />
+      <div className="grid grid-cols-2 gap-grid lg:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <KpiCardSkeleton key={i} />
         ))}
       </div>
-      <Card className="space-y-3 p-card">
-        <Skeleton className="h-6 w-40" />
-        <Skeleton className="h-96 w-full rounded-tile" />
-      </Card>
+      <div className="grid grid-cols-1 gap-grid xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <Skeleton className="h-[32rem] w-full rounded-card" />
+        <Skeleton className="h-80 w-full rounded-card" />
+      </div>
     </div>
   );
 }
@@ -171,11 +190,20 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
   const result = query.data ?? undefined;
   const changed = JSON.stringify(draft) !== applied;
 
+  const announce = useRef(false);
   const show = (values: FilterValues) => {
+    announce.current = true;
     setParams(filtersToParams(info.filters, values, reference), { replace: true });
     setSheet(false);
     if (JSON.stringify(values) === applied) void query.refetch();
   };
+  // Say so when a requested run arrives, so the button visibly did something.
+  const stamp = query.isFetching ? null : result?.generatedAt;
+  useEffect(() => {
+    if (!stamp || !announce.current || !result) return;
+    announce.current = false;
+    toast.success("Report updated", { description: result.profile ? `Showing ${result.profile.name} · ${result.profile.line}` : `${formatNumber(result.rows.length)} ${result.rows.length === 1 ? "entry" : "entries"}${result.filterLine ? ` · ${result.filterLine}` : ""}` });
+  }, [stamp, result]);
 
   // A format chip in the library: run, then print or download straight away.
   const action = params.get("do");
@@ -193,7 +221,8 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
     else if (action === "pdf" || action === "excel" || action === "csv") void exportAs(result, action);
   }, [action, ready, result, setParams, printReports, exportAs]);
 
-  const fields = <FilterFields defs={info.filters} values={draft} reference={reference} onChange={setDraft} />;
+  const fields = <FilterFields defs={info.filters} values={draft} reference={reference} onChange={setDraft} stacked />;
+  const running = query.isFetching && !query.isPending;
 
   return (
     <ReportsPage
@@ -203,24 +232,24 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
       actions={
         <>
           {info.custom ? (
-            <Button permission="reports.create" asChild variant="outline-primary" shape="pill">
+            <Button permission="reports.create" asChild variant="outline-primary" size="lg" shape="pill" className={SQUEEZE} title="Edit">
               <Link to={`/reports/builder/${info.id.replace(/^custom-/, "")}`}>
-                <SlidersHorizontal aria-hidden /> Edit
+                <SlidersHorizontal aria-hidden /> <span className="max-2xl:sr-only">Edit</span>
               </Link>
             </Button>
           ) : (
-            <Button permission="reports.create" variant="outline-primary" shape="pill" onClick={() => setDialog("save")}>
-              <Bookmark aria-hidden /> Save
+            <Button permission="reports.create" variant="outline-primary" size="lg" shape="pill" className={SQUEEZE} title="Save" onClick={() => setDialog("save")}>
+              <Bookmark aria-hidden /> <span className="max-2xl:sr-only">Save</span>
             </Button>
           )}
-          <Button permission="reports.create" variant="outline-primary" shape="pill" onClick={() => setDialog("schedule")}>
-            <CalendarClock aria-hidden /> Schedule
+          <Button permission="reports.create" variant="outline-primary" size="lg" shape="pill" className={SQUEEZE} title="Schedule" onClick={() => setDialog("schedule")}>
+            <CalendarClock aria-hidden /> <span className="max-2xl:sr-only">Schedule</span>
           </Button>
-          <Button permission="reports.export" variant="outline-primary" shape="pill" onClick={() => setDialog("share")}>
-            <Share2 aria-hidden /> Share
+          <Button permission="reports.export" variant="outline-primary" size="lg" shape="pill" className={SQUEEZE} title="Share" onClick={() => setDialog("share")}>
+            <Share2 aria-hidden /> <span className="max-2xl:sr-only">Share</span>
           </Button>
-          <Button permission="reports.export" variant="outline-primary" shape="pill" disabled={!result || !profile.data} onClick={() => result && printReports([result])}>
-            <Printer aria-hidden /> Print
+          <Button permission="reports.export" variant="outline-primary" size="lg" shape="pill" className={SQUEEZE} title="Print" disabled={!result || !profile.data} onClick={() => result && printReports([result])}>
+            <Printer aria-hidden /> <span className="max-2xl:sr-only">Print</span>
           </Button>
           <Dropdown<ReportFormat>
             onSelect={(format) => result && void exportAs(result, format)}
@@ -230,7 +259,7 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
               { value: "csv", label: "CSV", icon: FileText },
             ]}
             trigger={
-              <Button permission="reports.export" shape="pill" disabled={!result || !profile.data} loading={status === "working"} success={status === "done"}>
+              <Button permission="reports.export" size="lg" shape="pill" disabled={!result || !profile.data} loading={status === "working"} success={status === "done"}>
                 {status === "idle" && <Download aria-hidden />} Download <ChevronDown aria-hidden />
               </Button>
             }
@@ -238,62 +267,80 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
         </>
       }
     >
-      {info.filters.length > 0 && (
-        <Card className="relative z-10 space-y-2 p-card">
-          {phone ? (
-            <Button variant="outline" shape="pill" onClick={() => setSheet(true)}>
-              <SlidersHorizontal aria-hidden /> Filters
-            </Button>
-          ) : (
-            <div className="flex flex-wrap items-end gap-4">
-              {fields}
-              <Button size="lg" shape="pill" className="ml-auto" onClick={() => show(draft)} loading={query.isFetching && !query.isPending}>
-                Show Report
-              </Button>
-            </div>
-          )}
-          {changed && !phone && <p className="text-xs text-warning">Choose “Show Report” to apply your changes.</p>}
-          {result && <TrustLine result={result} />}
-        </Card>
-      )}
-      {!info.filters.length && result && <TrustLine result={result} />}
-
       <AsyncContent query={query} skeleton={<RunSkeleton />} empty={{ title: "That report couldn't be prepared", icon: FileX }}>
         {(data) => (
           <div className="space-y-grid">
             {data.summary.length > 0 && <Summary stats={data.summary} />}
-            {data.chart && (
-              <Card title={data.chart.title} className="overflow-hidden">
-                <ColumnChart title={data.chart.title} data={data.chart.points} formatValue={(v) => formatValue(v, data.chart!.unit, true)} valueLabels={data.chart.points.length <= 14} defaultActive={-1} height={160} max={data.chart.unit === "percent" ? 100 : undefined} />
-              </Card>
-            )}
-            {data.rows.length === 0 ? (
-              <Card className="p-card">
-                <EmptyState icon={FileX} title="No records for these choices" description={`${data.filterLine || data.title} has nothing to show. Try another date or class.`} />
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 items-start gap-grid xl:grid-cols-main-rail">
-                <div className="min-w-0">{profile.data ? <Preview result={data} profile={profile.data} /> : <Skeleton className="h-96 w-full rounded-card" />}</div>
-                <aside className="space-y-grid">
-                  {data.rows.some((r) => r.to) && (
-                    <Card className="flex items-center gap-3 p-card">
-                      <IconTile icon={ArrowRight} />
-                      <p className="text-sm text-fg">Choose any line to open the record behind it.</p>
-                    </Card>
-                  )}
-                  {data.insight && (
-                    <Card variant="ai" className="space-y-2 p-card">
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <h2 className="font-semibold text-fg">Summary</h2>
-                        <AiBadge />
+            <div className="grid grid-cols-1 items-start gap-grid xl:grid-cols-[minmax(0,1fr)_20rem] 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+              {/* Options first on small screens, beside the report on wide ones. */}
+              <aside className="space-y-grid xl:sticky xl:top-24 xl:order-last">
+                {info.filters.length > 0 && (
+                  <Card className="relative z-10 p-0">
+                    <div className="flex items-center justify-between gap-2 border-b border-border/70 px-card py-4">
+                      <div>
+                        <h2 className="text-base font-semibold text-fg">Report options</h2>
+                        <p className="text-xs text-fg-muted">Choose, then show the report.</p>
                       </div>
-                      <p className="text-sm text-fg">{data.insight}</p>
-                      <p className="text-xs text-fg-muted">Explains the figures. It does not change any record.</p>
-                    </Card>
-                  )}
-                </aside>
+                      <SlidersHorizontal className="h-4 w-4 text-fg-muted" aria-hidden />
+                    </div>
+                    <div className="space-y-4 p-card">
+                      {phone ? (
+                        <Button variant="outline" shape="pill" className="w-full" onClick={() => setSheet(true)}>
+                          <SlidersHorizontal aria-hidden /> Change filters
+                        </Button>
+                      ) : (
+                        fields
+                      )}
+                      <AnimatePresence initial={false}>
+                        {changed && !phone && (
+                          <motion.p initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden rounded-control bg-warning-soft px-3 py-2 text-xs font-medium text-warning" role="status">
+                            Changes not applied yet.
+                          </motion.p>
+                        )}
+                      </AnimatePresence>
+                      {!phone && (
+                        <Button size="lg" shape="pill" className="w-full" onClick={() => show(draft)} loading={running}>
+                          {changed ? <Eye aria-hidden /> : <RefreshCw aria-hidden />} {changed ? "Show Report" : "Refresh Report"}
+                        </Button>
+                      )}
+                    </div>
+                  </Card>
+                )}
+                <Details result={data} />
+                {!data.profile && data.rows.some((r) => r.to) && (
+                  <p className="flex items-start gap-2.5 px-1 text-xs leading-relaxed text-fg-muted">
+                    <MousePointerClick className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden /> Choose any line to open the record behind it.
+                  </p>
+                )}
+                {data.insight && (
+                  <Card variant="ai" className="space-y-2 p-card">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h2 className="font-semibold text-fg">Summary</h2>
+                      <AiBadge />
+                    </div>
+                    <p className="text-sm text-fg">{data.insight}</p>
+                    <p className="text-xs text-fg-muted">Explains the figures. It does not change any record.</p>
+                  </Card>
+                )}
+              </aside>
+
+              <div className={cn("min-w-0 space-y-grid transition-opacity duration-normal", running && "opacity-60")}>
+                {data.chart && (
+                  <Card title={data.chart.title} className="overflow-hidden">
+                    <ColumnChart title={data.chart.title} data={data.chart.points} formatValue={(v) => formatValue(v, data.chart!.unit, true)} valueLabels={data.chart.points.length <= 14} defaultActive={-1} height={160} max={data.chart.unit === "percent" ? 100 : undefined} />
+                  </Card>
+                )}
+                {data.rows.length === 0 ? (
+                  <Card className="p-card">
+                    <EmptyState icon={FileX} title="No records for these choices" description={`${data.filterLine || data.title} has nothing to show. Try another date or class.`} />
+                  </Card>
+                ) : profile.data ? (
+                  <Preview result={data} profile={profile.data} />
+                ) : (
+                  <Skeleton className="h-96 w-full rounded-card" />
+                )}
               </div>
-            )}
+            </div>
           </div>
         )}
       </AsyncContent>
@@ -372,12 +419,26 @@ function Report({ info, reference }: { info: ReportInfo; reference: ReportRefere
 }
 
 /** When it was made, what was chosen and where the figures come from. */
-function TrustLine({ result }: { result: ReportResult }) {
+function Details({ result }: { result: ReportResult }) {
+  const rows: { icon: typeof Clock; label: string; value: string }[] = [
+    ...(result.profile ? [] : [{ icon: Hash, label: "Entries", value: formatNumber(result.rows.length) }]),
+    ...(result.filterLine ? [{ icon: Filter, label: "Showing", value: result.filterLine }] : []),
+    { icon: Clock, label: "Generated", value: formatStamp(result.generatedAt) },
+    { icon: Database, label: "Source", value: result.source },
+  ];
   return (
-    <p className="text-xs text-fg-muted">
-      Generated {formatStamp(result.generatedAt)} · {formatNumber(result.rows.length)} {result.rows.length === 1 ? "entry" : "entries"}
-      {result.filterLine && ` · ${result.filterLine}`} · From: {result.source}
-    </p>
+    <Card className="p-0">
+      <h2 className="border-b border-border/70 px-card py-4 text-base font-semibold text-fg">Report details</h2>
+      <dl className="divide-y divide-border/60 px-card">
+        {rows.map((r) => (
+          <div key={r.label} className="flex items-start gap-3 py-3">
+            <r.icon className="mt-0.5 h-4 w-4 shrink-0 text-fg-muted" aria-hidden />
+            <dt className="w-20 shrink-0 text-xs text-fg-muted">{r.label}</dt>
+            <dd className="min-w-0 flex-1 text-xs font-medium text-fg">{r.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Card>
   );
 }
 

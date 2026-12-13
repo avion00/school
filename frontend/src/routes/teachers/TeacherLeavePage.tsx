@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Bell, CalendarDays, ChevronLeft, ChevronRight, FileText, Plus, Repeat, Scale, Send, TrendingUp, Users } from "lucide-react";
+import { Bell, CalendarDays, FileText, Plus, Repeat, Scale, Send, TrendingUp, Users } from "lucide-react";
 import { toast } from "sonner";
 
 import { PillBarChart } from "@/components/charts/ColumnChart";
@@ -7,6 +7,8 @@ import { RingChart } from "@/components/charts/RingChart";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { LiveBadge } from "@/components/live/Live";
 import { AddLeaveDialog, LeavePolicyDialog, RejectLeaveDialog } from "@/components/teachers/leave/LeaveDialogs";
+import { LeaveAttachmentDialog } from "@/components/teachers/leave/LeaveAttachmentDialog";
+import { LeaveNepaliCalendar } from "@/components/teachers/leave/LeaveNepaliCalendar";
 import { LeaveRequestCard } from "@/components/teachers/leave/LeaveRequestCard";
 import { SubstitutionTimeline } from "@/components/teachers/leave/SubstitutionTimeline";
 import { AsyncContent } from "@/components/ui/AsyncContent";
@@ -14,11 +16,9 @@ import { AvatarGroup } from "@/components/ui/avatar-group";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DataTable, TableSkeleton, type DataTableColumn } from "@/components/ui/DataTable";
-import { IconButton } from "@/components/ui/icon-button";
+import { TableSkeleton } from "@/components/ui/DataTable";
 import { KpiCard, KpiCardSkeleton } from "@/components/ui/KpiCard";
 import { ListSkeleton } from "@/components/ui/ListItem";
-import { MonthCalendar } from "@/components/ui/MonthCalendar";
 import { ProgressBar } from "@/components/ui/ProgressBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { ChartSkeleton } from "@/components/ui/skeleton";
@@ -28,39 +28,58 @@ import {
   useApproveLeave,
   useAssignSubstitute,
   useLeaveBalances,
-  useLeaveCalendar,
   useLeaveOverview,
   useLeaveRequests,
   useSubstitutions,
 } from "@/hooks/teachers/useTeachers";
 import { isoDay } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { LeaveBalance, LeaveRequest } from "@/types/teacher";
-import { formatDate } from "@/lib/format";
 
 const left = (b: { total: number; used: number }) => b.total - b.used;
 
-const BALANCE_COLUMNS: DataTableColumn<LeaveBalance>[] = [
-  {
-    key: "teacher", header: "Teacher",
-    render: (b) => (
-      <span className="flex items-center gap-2">
-        <PersonAvatar name={b.name} src={b.photoUrl} size="sm" />
-        <span className="truncate font-medium text-fg">{b.name}</span>
-      </span>
-    ),
-  },
-  {
-    key: "sick", header: "Sick",
-    render: (b) => (
-      <span className="block w-16">
-        <span className="text-xs font-medium tabular text-fg">{left(b.sick)} days</span>
-        <ProgressBar value={left(b.sick)} max={b.sick.total} size="xs" label={`${b.name}: ${left(b.sick)} sick days left`} className="mt-1" />
-      </span>
-    ),
-  },
-  { key: "casual", header: "Casual", render: (b) => <span className="tabular">{left(b.casual)} days</span> },
-  { key: "annual", header: "Annual", hideOnMobile: true, render: (b) => <span className="tabular">{left(b.annual)} days</span> },
-];
+const BALANCE_KINDS = [
+  { key: "sick", label: "Sick" },
+  { key: "casual", label: "Casual" },
+  { key: "annual", label: "Annual" },
+] as const;
+
+/** Leave days left per teacher: name, then sick · casual · annual, each with a small bar. Fixed columns, so it never scrolls sideways. */
+function BalanceList({ rows }: { rows: LeaveBalance[] }) {
+  return (
+    <div className="min-w-0" role="table" aria-label="Leave days left per teacher">
+      <div role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,4.25rem))] items-center gap-3 border-b border-border px-1 pb-2 text-xs font-medium text-fg-muted">
+        <span role="columnheader">Teacher</span>
+        {BALANCE_KINDS.map((k) => (
+          <span key={k.key} role="columnheader" className="text-right">
+            {k.label}
+          </span>
+        ))}
+      </div>
+      <div role="rowgroup">
+        {rows.map((b) => (
+          <div key={b.teacherId} role="row" className="grid grid-cols-[minmax(0,1fr)_repeat(3,minmax(0,4.25rem))] items-center gap-3 border-b border-border/60 px-1 py-2.5 last:border-0">
+            <span role="cell" className="flex min-w-0 items-center gap-2">
+              <PersonAvatar name={b.name} src={b.photoUrl} size="sm" />
+              <span className="truncate text-sm font-medium text-fg">{b.name}</span>
+            </span>
+            {BALANCE_KINDS.map((k) => {
+              const n = left(b[k.key]);
+              const low = n / Math.max(1, b[k.key].total) <= 0.25;
+              return (
+                <span key={k.key} role="cell" className="min-w-0 text-right">
+                  <span className={cn("text-sm font-semibold tabular", low ? "text-danger" : "text-fg")}>{n}</span>
+                  <span className="text-xs text-fg-muted tabular">/{b[k.key].total}</span>
+                  <ProgressBar value={n} max={b[k.key].total} size="xs" label={`${b.name}: ${n} of ${b[k.key].total} ${k.label.toLowerCase()} days left`} className="mt-1" />
+                </span>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 const RANGES = [
   { value: "6", label: "6M" },
@@ -77,9 +96,7 @@ export function TeacherLeavePage() {
   const balances = useLeaveBalances();
   const approve = useApproveLeave();
   const assign = useAssignSubstitute();
-  const [month, setMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1));
-  const monthKey = `${month.getFullYear()}-${String(month.getMonth() + 1).padStart(2, "0")}`;
-  const calendar = useLeaveCalendar(monthKey);
+  const [viewing, setViewing] = useState<LeaveRequest | null>(null);
   const [rejecting, setRejecting] = useState<LeaveRequest | null>(null);
   const [adding, setAdding] = useState(false);
   const [policy, setPolicy] = useState(false);
@@ -116,8 +133,6 @@ export function TeacherLeavePage() {
     );
   };
 
-  const calendarDays = useMemo(() => new Map((calendar.data ?? []).map((d) => [d.date, d.people])), [calendar.data]);
-  const isCurrentMonth = monthKey === today.slice(0, 7);
 
   return (
     <div className="space-y-6">
@@ -198,7 +213,15 @@ export function TeacherLeavePage() {
                 {(list) => (
                   <div className="space-y-1">
                     {list.map((l, i) => (
-                      <LeaveRequestCard key={l.id} leave={l} defaultOpen={i === 0} approving={approvingId === l.id} onApprove={() => onApprove(l)} onReject={() => setRejecting(l)} />
+                      <LeaveRequestCard
+                        key={l.id}
+                        leave={l}
+                        defaultOpen={i === 0}
+                        approving={approvingId === l.id}
+                        onApprove={() => onApprove(l)}
+                        onReject={() => setRejecting(l)}
+                        onViewAttachment={() => setViewing(l)}
+                      />
                     ))}
                   </div>
                 )}
@@ -232,69 +255,36 @@ export function TeacherLeavePage() {
           </StaggerItem>
         </div>
 
-        <div className="grid gap-grid lg:grid-cols-2 2xl:grid-cols-dash-4-3-3">
-          <StaggerItem>
-            <Card
-              title="Leave Calendar"
-              icon={CalendarDays}
-              className="h-full"
-              subtitle={formatDate(month, { style: "monthYearLong" })}
-              actions={
-                <>
-                  <IconButton icon={ChevronLeft} label="Previous month" size="sm" variant="outline" onClick={() => setMonth((d) => new Date(d.getFullYear(), d.getMonth() - 1, 1))} />
-                  <IconButton icon={ChevronRight} label="Next month" size="sm" variant="outline" onClick={() => setMonth((d) => new Date(d.getFullYear(), d.getMonth() + 1, 1))} />
-                </>
-              }
-            >
-              {calendar.isError && (
-                <p role="alert" className="mb-3 flex items-center justify-between gap-3 rounded-tile bg-danger-soft px-3 py-2 text-xs text-danger">
-                  Couldn't load leave for this month.
-                  <Button variant="outline" size="xs" shape="pill" onClick={() => void calendar.refetch()}>
-                    Try again
-                  </Button>
-                </p>
-              )}
-              <div className={calendar.isPlaceholderData ? "opacity-60 transition-opacity duration-normal" : "transition-opacity duration-normal"}>
-                <MonthCalendar
-                  month={month}
-                  compact
-                  today={isCurrentMonth ? today : undefined}
-                  days={Object.fromEntries([...calendarDays.entries()].map(([d, people]) => [d, { tone: "info" as const, label: `On leave: ${people.map((p) => p.name).join(", ")}` }]))}
-                  renderDay={(d) => {
-                    const people = calendarDays.get(d);
-                    return people?.length ? <AvatarGroup items={people.map((p) => ({ id: p.id, name: p.name, imageUrl: p.photoUrl ?? undefined }))} size="xs" maxVisible={2} /> : null;
-                  }}
-                />
-              </div>
-            </Card>
-          </StaggerItem>
-          <StaggerItem>
+        <StaggerItem>
+          <Card className="min-w-0 overflow-hidden p-card">
+            <LeaveNepaliCalendar today={today} />
+          </Card>
+        </StaggerItem>
+
+        <div className="grid gap-grid lg:grid-cols-2">
+          <StaggerItem className="min-w-0">
             <Card
               title="Leave Balance"
               icon={Scale}
               className="h-full"
+              subtitle="Days left this year"
               actions={
-                <Button variant="link" size="sm" onClick={() => setAllBalances((v) => !v)}>
-                  {allBalances ? "Show fewer" : "View all"}
-                </Button>
+                (balances.data?.length ?? 0) > 5 ? (
+                  <Button variant="link" size="sm" onClick={() => setAllBalances((v) => !v)}>
+                    {allBalances ? "Show fewer" : `View all ${balances.data?.length}`}
+                  </Button>
+                ) : undefined
               }
             >
-              <AsyncContent query={balances} skeleton={<TableSkeleton rows={4} />} empty={{ title: "No teachers yet", icon: Scale }}>
-                {(rows) => (
-                  <DataTable
-                    empty={{ title: "No leave balances", description: "Add teachers to see their leave days." }} caption="Leave days left per teacher"
-                    columns={BALANCE_COLUMNS}
-                    rows={[...rows].sort((a, b) => left(a.sick) + left(a.casual) - (left(b.sick) + left(b.casual)))}
-                    rowKey={(b) => b.teacherId}
-                    pageSize={allBalances ? 8 : 4}
-                    density="compact"
-                    minWidth="min-w-0"
-                  />
-                )}
+              <AsyncContent query={balances} skeleton={<TableSkeleton rows={4} />} empty={{ title: "No teachers yet", description: "Add teachers to see their leave days.", icon: Scale }}>
+                {(rows) => {
+                  const sorted = [...rows].sort((a, b) => left(a.sick) + left(a.casual) - (left(b.sick) + left(b.casual)));
+                  return <BalanceList rows={allBalances ? sorted : sorted.slice(0, 5)} />;
+                }}
               </AsyncContent>
             </Card>
           </StaggerItem>
-          <StaggerItem className="lg:col-span-2 2xl:col-span-1">
+          <StaggerItem className="min-w-0">
             <Card title="Leave Trend" icon={TrendingUp} className="h-full" actions={<SegmentedControl options={RANGES} value={range} onChange={setRange} size="sm" ariaLabel="Trend range" />}>
               <AsyncContent query={overview} skeleton={<ChartSkeleton bars={6} height="h-48" />}>
                 {(o) => (
@@ -318,6 +308,19 @@ export function TeacherLeavePage() {
         </div>
       </Stagger>
 
+      <LeaveAttachmentDialog
+        leave={viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
+        approving={Boolean(viewing && approvingId === viewing.id)}
+        onApprove={(l) => {
+          onApprove(l);
+          setViewing(null);
+        }}
+        onReject={(l) => {
+          setViewing(null);
+          setRejecting(l);
+        }}
+      />
       <RejectLeaveDialog leave={rejecting} onOpenChange={(o) => !o && setRejecting(null)} />
       <AddLeaveDialog open={adding} onOpenChange={setAdding} teachers={teachers} />
       <LeavePolicyDialog open={policy} onOpenChange={setPolicy} />

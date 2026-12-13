@@ -15,6 +15,7 @@ import { detectAnomalies } from "@/lib/exams/marksValidation";
 import { hashSeed, mulberry32 } from "@/lib/exams/random";
 import { generateRoutine } from "@/lib/exams/routine";
 import { generateSeating } from "@/lib/exams/seating";
+import { toSchoolDate } from "@/lib/exams/examClock";
 import type { RosterStudent } from "@/types/attendance";
 import type {
   Chapter,
@@ -55,6 +56,8 @@ export interface ExamSeedInput {
   assignments: { sectionId: string; subjectId: string; teacherId: string | null }[];
   approvedLeaves: { teacherId: string; from: string; to: string }[];
   students: RosterStudent[];
+  /** The student app's demo class and student (8A), seeded to match the Results designs. */
+  demo?: { sectionId: string; studentId: string } | null;
   holidays: { from: string; to: string }[];
   rooms: { id: string; name: string; type: string }[];
 }
@@ -322,7 +325,8 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
     routinePublishedAt: ago(500),
     seatingConfirmedAt: ago(495),
     marksLockedAt: ago(470),
-    resultsPublishedAt: ago(460),
+    // Out about two weeks after the exam ended (never in the future).
+    resultsPublishedAt: add(src.endDate, -364 + 14) < today ? `${add(src.endDate, -364 + 14)}T10:00:00.000Z` : ago(460),
     createdAt: ago(520),
   });
   const exams = [t1, t2, fin, last("ex-p1", "First Terminal Exam", t1), last("ex-p2", "Second Terminal Exam", t2), last("ex-p3", "Final Exam", fin)];
@@ -532,6 +536,7 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
 
   /* First Terminal marks for every student, with last session's final as history. */
   const marks: MarksEntry[] = [];
+  const abilityOf = new Map<string, number>();
   const previous: Record<string, number> = {};
   for (const st of input.students) {
     const sec = input.sections.find((x) => x.id === st.sectionId);
@@ -552,6 +557,7 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
       const theory = absent ? null : Math.round(setup.theoryFM * pct);
       const practical = absent || !setup.practicalFM ? null : Math.round(setup.practicalFM * Math.min(1, 0.72 + pct * 0.25));
       marks.push({ examId: t1.id, studentId: st.id, sectionId: st.sectionId, subjectId, theory, practical, absent });
+      abilityOf.set(st.id, ability);
       // Weaker students did worse still in last session's final, so this exam shows a gain.
       previous[`${st.id}|${subjectId}`] = Math.round(Math.min(98, Math.max(15, (ability + (r() - 0.5) * 0.1 - (ability < 0.58 ? 0.1 : 0)) * 100)));
     }
@@ -580,6 +586,45 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
     raw.find((f) => f.studentId === typo?.id && f.subjectId === "math"),
   ].filter((f): f is NonNullable<typeof f> => Boolean(f));
   const flags: MarksFlag[] = designed.map((f, i) => ({ ...f, id: `flag-${i + 1}`, resolved: false }));
+
+  /* The demo student (8A), as in the Results designs: First Terminal GPA 3.40 with
+     Science strongest and Mathematics to practise; last year's Final GPA 3.20.
+     English keeps the class-wide 72 / 24 (a designed anomaly). Set after the
+     anomaly check, so the admin flags don't change. */
+  const demo = input.demo ? input.students.find((st) => st.id === input.demo!.studentId && st.sectionId === input.demo!.sectionId) : undefined;
+  if (demo) {
+    const plan: [string, number, number | undefined, number][] = [
+      ["nepali", 58, 21, 76],
+      ["math", 64, undefined, 69],
+      ["science", 73, 25, 89],
+      ["social", 57, 21, 75],
+      ["computer", 35, 42, 69],
+    ];
+    for (const [subjectId, theory, practical, before] of plan) {
+      setMark(demo.id, subjectId, theory, practical);
+      previous[`${demo.id}|${subjectId}`] = before;
+    }
+    previous[`${demo.id}|english`] = 88;
+  }
+
+  /* Last session's Final, as marks: each student's subject % from `previous`, split
+     into theory and practical. Results come from the grading engine like any exam. */
+  const lastFinal = exams.find((e) => e.id === "ex-p3");
+  if (lastFinal)
+    for (const st of input.students) {
+      const sec = input.sections.find((x) => x.id === st.sectionId);
+      if (!sec) continue;
+      for (const subjectId of EXAM_SUBJECTS) {
+        const pct = previous[`${st.id}|${subjectId}`];
+        if (pct === undefined) continue;
+        const setup = defaultSetup(lastFinal.id, sec.classId, sec.grade, subjectId);
+        const full = setup.theoryFM + (setup.practicalFM || 0);
+        const total = Math.round((pct / 100) * full);
+        const practical = setup.practicalFM ? Math.min(setup.practicalFM, total, Math.round(setup.practicalFM * Math.min(1, 0.72 + (pct / 100) * 0.25))) : null;
+        const theory = Math.max(0, Math.min(setup.theoryFM, total - (practical ?? 0)));
+        marks.push({ examId: lastFinal.id, studentId: st.id, sectionId: st.sectionId, subjectId, theory, practical, absent: false });
+      }
+    }
 
   /* First Terminal marks sheets: mostly approved; in classes 6–10 some are only
      verified or entered (the post-result re-check), plus the flagged ones. */
@@ -668,6 +713,13 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
   addTest("c6-A", "math", thisWeek[5], "weekly", "pending");
   addTest(seedSection("c5-B"), "social", add(weekStartDay, 7), "monthly", "pending");
   addTest(b8, "science", add(weekStartDay, 7), "monthly", "pending");
+  // 8A (the student app's demo class) has two tests coming up this week and next.
+  // The holidays are school dates; in demo mode the exam calendar runs on another date.
+  const closed = (d: string) => { const s = toSchoolDate(d); return input.holidays.some((h) => h.from <= s && s <= h.to); };
+  const ahead = (days: number) => Array.from({ length: 30 }, (_, i) => add(today, days + i)).find((d) => !isSaturday(d) && !closed(d)) ?? null;
+  const soon = [ahead(2), ahead(4)];
+  if (soon[0]) addTest("c8-A", "math", soon[0], "weekly");
+  if (soon[1] && soon[1] !== soon[0]) addTest("c8-A", "science", soon[1], "weekly");
   /* Three teachers behind schedule: five tests due so far, some not held. */
   const behind: { name: string; done: number }[] = [
     { name: "Sita Gurung", done: 4 },
@@ -709,6 +761,65 @@ export function createExamSeed(input: ExamSeedInput): ExamSeed {
       heldBy.set(t.teacherId, held + 1);
     }
     t.avgScore = 72 + spread[scored++ % spread.length];
+  }
+
+  /* The demo class's marked tests earlier this session (before this month, so the
+     admin month views don't change): topics are Class 8 chapters, which the student
+     app turns into chapter-wise performance. The demo student's marks are fixed. */
+  const demoTests: [string, string, ClassTest["kind"], number, number, number][] = [
+    // subject, topic, kind, days ago, class average %, demo student's marks
+    ["math", "Triangles and quadrilaterals test", "weekly", 95, 74, 18],
+    ["math", "Factorisation test", "weekly", 80, 72, 16],
+    ["science", "Heat and light test", "monthly", 70, 71, 42],
+    ["math", "Linear equations test", "monthly", 60, 66, 28],
+    ["computer", "Variables and loops test", "weekly", 55, 76, 18],
+    ["nepali", "पदवर्ग test", "weekly", 50, 70, 15],
+    ["english", "Tenses test", "weekly", 45, 75, 16],
+    ["math", "Quadratic equations test", "weekly", 38, 62, 10],
+    ["social", "Map work test", "weekly", 30, 73, 17],
+    ["math", "Circle theorems test", "weekly", 26, 68, 14],
+  ];
+  const before = (days: number) => {
+    let d = add(today, -days);
+    if (d >= monthStart) d = add(monthStart, -2);
+    while (isSaturday(d) || closed(d)) d = add(d, -1);
+    return d;
+  };
+  const demoTestScores = new Map<string, number>();
+  if (input.demo && input.sections.some((x) => x.id === input.demo!.sectionId))
+    for (const [subjectId, topic, kind, days, avg, mine] of demoTests) {
+      const sectionId = input.demo.sectionId;
+      const test: ClassTest = {
+        id: `ct-${classTests.length + 1}`,
+        sessionId,
+        kind,
+        teacherId: teacherOf(sectionId, subjectId),
+        sectionId,
+        subjectId,
+        date: before(days),
+        maxMarks: kind === "monthly" ? policy.monthlyMax : policy.weeklyMax,
+        topic,
+        approval: "approved",
+        aiNote: null,
+        avgScore: avg,
+      };
+      classTests.push(test);
+      demoTestScores.set(test.id, mine);
+    }
+  // Every marked test keeps each student's marks, spread around the class average by ability.
+  const bySection = new Map<string, RosterStudent[]>();
+  for (const st of input.students) bySection.set(st.sectionId, [...(bySection.get(st.sectionId) ?? []), st]);
+  for (const t of classTests) {
+    if (t.avgScore === null) continue;
+    const rr = mulberry32(hashSeed(`ct-scores-${t.id}`));
+    const scores: Record<string, number> = {};
+    for (const st of bySection.get(t.sectionId) ?? []) {
+      const pct = Math.min(1, Math.max(0.2, t.avgScore / 100 + ((abilityOf.get(st.id) ?? 0.67) - 0.67) * 0.8 + (rr() - 0.5) * 0.12));
+      scores[st.id] = Math.round(pct * t.maxMarks);
+    }
+    const mine = demoTestScores.get(t.id);
+    if (mine !== undefined && input.demo) scores[input.demo.studentId] = mine;
+    t.scores = scores;
   }
 
   /* Report cards for First Terminal: AI-drafted remarks, a few still pending. */

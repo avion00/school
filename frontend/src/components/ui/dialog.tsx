@@ -16,7 +16,7 @@ const DialogOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "fixed inset-0 z-50 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "fixed inset-0 z-50 bg-black/45 backdrop-blur-[3px] data-[state=open]:animate-overlay-in data-[state=closed]:animate-overlay-out",
       className,
     )}
     {...props}
@@ -27,10 +27,13 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 const DialogContent = React.forwardRef<
   React.ElementRef<typeof DialogPrimitive.Content>,
   React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content>
->(({ className, children, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
+>(({ className, children, style, onOpenAutoFocus, onCloseAutoFocus, ...props }, ref) => {
   // Radix returns focus to a <DialogTrigger>; dialogs opened from code have none, so
   // remember what had focus as this one opens and go back there on close.
   const opener = React.useRef<HTMLElement | null>(null);
+  // The padding as variables, so a <DialogFooter> can run edge to edge (dialogs that
+  // set their own padding keep theirs).
+  const pad = /(^|\s)p-0(\s|$)/.test(className ?? "") ? "0px" : /(^|\s)p-card(\s|$)/.test(className ?? "") ? "var(--space-card)" : "1.5rem";
   return (
   <DialogPortal>
     <DialogOverlay />
@@ -47,15 +50,24 @@ const DialogContent = React.forwardRef<
         event.preventDefault();
         el.focus();
       }}
+      style={{ ["--dlg-pad" as string]: pad, ...style }}
       className={cn(
-        "fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 sm:rounded-lg",
+        // Centred with margins, not a transform, so the open / close motion can use transform freely.
+        "fixed inset-0 z-50 m-auto grid h-fit max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-lg gap-5 overflow-y-auto overscroll-contain",
+        "rounded-card border border-border/60 bg-surface p-[var(--dlg-pad)] text-fg shadow-pop outline-none",
+        "data-[state=open]:animate-dialog-in data-[state=closed]:animate-dialog-out motion-reduce:!animate-none",
         className,
       )}
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-sm opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none">
-        <X className="h-4 w-4" />
+      <DialogPrimitive.Close
+        className={cn(
+          "absolute right-3.5 top-3.5 z-20 grid h-9 w-9 place-items-center rounded-pill text-fg-muted transition-colors duration-fast",
+          "hover:bg-surface-muted hover:text-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:pointer-events-none",
+        )}
+      >
+        <X className="h-[18px] w-[18px]" aria-hidden />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>
     </DialogPrimitive.Content>
@@ -68,7 +80,7 @@ DialogContent.displayName = DialogPrimitive.Content.displayName;
 function DialogHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex flex-col space-y-1.5 text-center sm:text-left", className)}
+      className={cn("flex flex-col gap-1.5 pr-10 text-left", className)}
       {...props}
     />
   );
@@ -78,7 +90,9 @@ function DialogFooter({ className, ...props }: React.HTMLAttributes<HTMLDivEleme
   return (
     <div
       className={cn(
-        "flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2",
+        // Stays in view at the bottom while a long dialog scrolls.
+        "sticky bottom-[calc(var(--dlg-pad)*-1)] z-10 -mx-[var(--dlg-pad)] -mb-[var(--dlg-pad)] flex flex-col-reverse gap-2 border-t border-border/60 bg-surface/95 px-[var(--dlg-pad)] py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-end",
+        "rounded-b-card",
         className,
       )}
       {...props}
@@ -92,7 +106,7 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn("text-lg font-semibold leading-none tracking-tight", className)}
+    className={cn("text-xl font-semibold leading-tight tracking-tight text-fg", className)}
     {...props}
   />
 ));
@@ -104,7 +118,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-sm leading-relaxed text-fg-muted", className)}
     {...props}
   />
 ));

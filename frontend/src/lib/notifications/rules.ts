@@ -228,7 +228,14 @@ export const RULES = {
     recipients: [{ to: "roles", roles: ["principal", "exam-coordinator"] }, { to: "parents" }, { to: "students" }],
     title: (d) => `Results published: ${s(d, "exam")}`,
     detail: (d) => s(d, "summary"),
-    route: (_, id, portal) => (portal === "parent" ? "/parent" : portal === "student" ? "/student/results" : `/exams/${id}/results`),
+    route: (_, id, portal) => (portal === "parent" ? "/parent" : portal === "student" ? `/student/results/${id}` : `/exams/${id}/results`),
+  }),
+  "report-card-available": rule({
+    label: "Report card available", category: "exams", priority: "info", module: "exams", eventId: "exams.results",
+    recipients: [{ to: "students" }],
+    title: (d) => `Report card ready: ${s(d, "exam")}`,
+    detail: () => "Open it to view, print or save as PDF",
+    route: (_, id, portal) => (portal === "student" ? `/student/results/${id}/report-card` : `/exams/${id}/results`),
   }),
 
   /* ── Attendance ─────────────────────────────────────────────────── */
@@ -450,7 +457,7 @@ export const RULES = {
   "maintenance-scheduled": rule({
     label: "Maintenance notices", category: "system", priority: "info", module: "settings",
     recipients: [{ to: "users" }, { to: "roles", roles: ["school-admin", "principal"] }],
-    title: () => "Maintenance mode is on",
+    title: (d) => s(d, "title") || "Maintenance mode is on",
     detail: (d) => s(d, "message"),
     route: () => "/settings/system",
     mutable: false,
@@ -484,6 +491,26 @@ export const RULES = {
     route: () => "/settings/system",
     mutable: false,
     includeActor: true,
+  }),
+
+  "subscription-billing": rule({
+    label: "Subscription & billing", category: "system", priority: "info", module: "settings",
+    recipients: [{ to: "users" }],
+    title: (d) => s(d, "title"),
+    detail: (d) => s(d, "message"),
+    route: () => "/settings/billing",
+    mutable: false,
+    external: ["email"],
+  }),
+
+  "platform-setting-changed": rule({
+    label: "Changes by the platform", category: "security", priority: "info", module: "settings",
+    recipients: [{ to: "users" }],
+    title: (d) => `${s(d, "product")} changed a rule for your school: ${s(d, "setting")}`,
+    detail: (d) => join(s(d, "detail"), s(d, "when")),
+    route: () => "/users/security",
+    mutable: false,
+    external: ["email"],
   }),
 
   /* ── Security and access ────────────────────────────────────────── */
@@ -596,6 +623,101 @@ export const RULES = {
     actions: [OPEN("Review")],
     escalation: "approval-reminder",
     mutable: false,
+  }),
+
+  /* ── Student app (sent to the student; parents hear through Communication) ── */
+  "homework-assigned": rule({
+    label: "New homework", category: "academics", priority: "info", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `New homework: ${s(d, "subject")}`,
+    detail: (d) => join(s(d, "title"), d.due ? `Due ${s(d, "due")}` : false),
+    route: (_, id, portal) => (portal === "student" ? (id.startsWith("hw-") ? `/student/homework/${id}` : "/student/homework") : "/academics"),
+  }),
+  "homework-submitted": rule({
+    label: "Homework sent (confirmation)", category: "academics", priority: "info", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `Submitted: ${s(d, "title")}`,
+    detail: (d) => join(s(d, "subject"), d.when ? s(d, "when") : false),
+    route: (_, id, portal) => (portal === "student" ? (id.startsWith("hw-") ? `/student/homework/${id}` : "/student/homework") : "/academics"),
+  }),
+  "homework-due-today": rule({
+    label: "Homework due today", category: "academics", priority: "action", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => (Number(d.count) > 1 ? `${s(d, "count")} homework due today` : `Due today: ${s(d, "title")}`),
+    detail: (d) => s(d, "detail"),
+    route: by("/academics", { student: "/student/homework" }),
+  }),
+  "homework-overdue": rule({
+    label: "Overdue homework", category: "academics", priority: "action", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `Overdue: ${s(d, "title")}`,
+    detail: (d) => join(s(d, "subject"), d.until ? `You can still send it until ${s(d, "until")}` : false),
+    route: (_, id, portal) => (portal === "student" ? (id.startsWith("hw-") ? `/student/homework/${id}` : "/student/homework") : "/academics"),
+  }),
+  "homework-checked": rule({
+    label: "Homework checked", category: "academics", priority: "info", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `Homework checked: ${s(d, "subject")}`,
+    detail: (d) => join(s(d, "title"), d.marks ? s(d, "marks") : false, d.feedback ? s(d, "feedback") : false),
+    route: (_, id, portal) => (portal === "student" ? (id.startsWith("hw-") ? `/student/homework/${id}` : "/student/homework") : "/academics"),
+  }),
+  "homework-returned": rule({
+    label: "Homework returned for correction", category: "academics", priority: "action", module: "academics", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `Please redo: ${s(d, "subject")}`,
+    detail: (d) => join(s(d, "title"), d.feedback ? s(d, "feedback") : false),
+    route: (_, id, portal) => (portal === "student" ? (id.startsWith("hw-") ? `/student/homework/${id}` : "/student/homework") : "/academics"),
+  }),
+  "admit-card-ready": rule({
+    label: "Admit card ready", category: "exams", priority: "info", module: "exams", eventId: "exams.routine",
+    recipients: [{ to: "students" }],
+    title: (d) => `Admit card ready: ${s(d, "exam")}`,
+    detail: (d) => s(d, "detail"),
+    route: by("/exams", { student: "/student/exams" }),
+  }),
+  "student-timetable-change": rule({
+    label: "Timetable changes", category: "timetable", priority: "info", module: "timetable", eventId: "timetable.change",
+    recipients: [{ to: "students" }],
+    title: (d) => s(d, "title"),
+    detail: (d) => join(s(d, "when"), s(d, "detail")),
+    route: by("/timetable", { student: "/student/timetable" }),
+  }),
+  "student-notice": rule({
+    label: "New notices", category: "messages", priority: "info", module: "communication", eventId: "messages.notice",
+    recipients: [{ to: "students" }],
+    title: (d) => `Notice: ${s(d, "title")}`,
+    detail: (d) => s(d, "from"),
+    route: by("/communication/notices", { student: "/student/notices" }),
+  }),
+  "student-event-reminder": rule({
+    label: "Event reminders", category: "events", priority: "info", module: "communication", eventId: "events.reminder",
+    recipients: [{ to: "students" }],
+    title: (d) => `Coming up: ${s(d, "title")}`,
+    detail: (d) => join(s(d, "when"), s(d, "place")),
+    route: (_, id, portal) => (portal === "student" ? `/student/notices?tab=events&event=${encodeURIComponent(id)}` : "/communication/calendar"),
+  }),
+  "student-exam-reminder": rule({
+    label: "Exam reminders", category: "exams", priority: "info", module: "exams", eventId: "exams.routine",
+    recipients: [{ to: "students" }],
+    title: (d) => `${s(d, "exam")} starts ${s(d, "when")}`,
+    detail: (d) => s(d, "detail"),
+    route: by("/exams", { student: "/student/exams" }),
+  }),
+  "student-marked-absent": rule({
+    label: "Marked absent", category: "attendance", priority: "info", module: "attendance", eventId: "attendance.absence",
+    recipients: [{ to: "students" }],
+    title: () => "You were marked absent",
+    detail: (d) => join(s(d, "date"), "Talk to your class teacher if this is wrong"),
+    route: by("/attendance", { student: "/student/attendance" }),
+    mutable: false,
+  }),
+  "student-profile-correction": rule({
+    label: "Profile corrections from students", category: "approvals", priority: "action", module: "students",
+    recipients: [{ to: "roles", roles: ["school-admin", "principal", "office-admin"] }],
+    title: (d) => `Profile correction: ${s(d, "person")}`,
+    detail: (d) => join(s(d, "className"), s(d, "detail")),
+    route: () => "/students/list",
+    actions: [OPEN("Open students")],
   }),
 } satisfies Record<string, NotificationRule>;
 

@@ -21,6 +21,8 @@ import { useAuth } from "@/lib/auth";
 import { activeHref } from "@/lib/navigation";
 import { preloadWhenIdle } from "@/lib/routePreload";
 import { platformState, platformVersion, subscribePlatform, updatePlatform } from "@/services/platform/platformStore";
+import { useBrowserTab } from "@/hooks/useBrowserTab";
+import { useProduct } from "@/hooks/useProduct";
 import { endSupport } from "@/services/platform/supportService";
 
 function PlatformBell() {
@@ -89,7 +91,9 @@ export function PlatformLayout() {
     { to: "/platform", label: "Platform dashboard", icon: UserRound },
     { to: "/platform/account", label: "Password & Security", icon: KeyRound },
   ];
-  const brand = { name: platformState().settings.productName, tagline: "Platform console", mark: ShieldCheck, logo: platformState().settings.logo };
+  const product = useProduct();
+  useBrowserTab(`${product.productName} · Platform console`, product.favicon);
+  const brand = { name: product.productName, tagline: "Platform console", mark: ShieldCheck, logo: product.logo };
   const groups = superAdmin ? platformSidebar : platformSidebar.filter((g) => g.label !== PLATFORM_PEOPLE_GROUP);
   const sidebarProps = { brand, groups, activeHref: activeHref(pathname, groups), onLogout };
   const userCard = (side: "top" | "right") => (

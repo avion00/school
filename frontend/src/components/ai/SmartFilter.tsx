@@ -3,6 +3,8 @@ import { motion } from "framer-motion";
 import { Loader2, Sparkles, X } from "lucide-react";
 
 import { fastTransition } from "@/lib/motion";
+import { useAIEnabled } from "@/hooks/useAI";
+import type { AiFeatureId } from "@/lib/settings/platform/ops";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,6 +18,7 @@ export function SmartFilter({
   onSubmit,
   onClear,
   className,
+  feature = "smart-search",
 }: {
   /** Shown in the collapsed chip as a hint. */
   example: string;
@@ -25,7 +28,10 @@ export function SmartFilter({
   onSubmit: (text: string) => Promise<string>;
   onClear?: () => void;
   className?: string;
+  /** The AI feature (Platform Settings → AI); off = hidden. */
+  feature?: AiFeatureId;
 }) {
+  const on = useAIEnabled(feature);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -47,6 +53,8 @@ export function SmartFilter({
       setBusy(false);
     }
   };
+
+  if (!on) return null;
 
   const chip = "inline-flex h-10 items-center gap-2 rounded-pill border border-ai/30 bg-ai-light px-4 text-sm font-medium text-ai";
 

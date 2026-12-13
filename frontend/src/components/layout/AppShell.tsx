@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
  * tinted page background with a soft brand glow.
  *  - ≥ md: sidebar rail (icon-only when `collapsed`), container inset and rounded
  *  - < md: full-bleed; the sidebar opens as a drawer (`drawerOpen`)
+ *  - `railFrom="lg"` (student app): the rail starts at lg; below it a
+ *    `bottomBar` (tab bar) sits under the content instead of a drawer
  * Purely presentational; see PortalLayout for the wired-up version.
  */
 export function AppShell({
@@ -17,6 +19,8 @@ export function AppShell({
   collapsed,
   drawerOpen,
   onDrawerOpenChange,
+  railFrom = "md",
+  bottomBar,
   children,
 }: {
   sidebar: ReactNode;
@@ -26,6 +30,10 @@ export function AppShell({
   collapsed: boolean;
   drawerOpen: boolean;
   onDrawerOpenChange: (open: boolean) => void;
+  /** Where the sidebar rail starts (default md). */
+  railFrom?: "md" | "lg";
+  /** Pinned under the content below `railFrom` (a bottom tab bar). */
+  bottomBar?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -40,7 +48,8 @@ export function AppShell({
       <div className="relative flex h-full overflow-hidden bg-shell  md:shadow-shell print:block print:h-auto print:overflow-visible print:rounded-none print:shadow-none">
         <aside
           className={cn(
-            "relative z-10 hidden shrink-0 overflow-hidden border-r border-border/60 md:block print:hidden",
+            "relative z-10 hidden shrink-0 overflow-hidden border-r border-border/60 print:hidden",
+            railFrom === "lg" ? "lg:block" : "md:block",
             "transition-[width] duration-slow ease-out motion-reduce:transition-none",
             collapsed ? "w-sidebar-collapsed" : "w-sidebar",
           )}
@@ -58,6 +67,7 @@ export function AppShell({
           <main id="main-content" tabIndex={-1} className="relative flex-1 overflow-y-auto focus:outline-none print:overflow-visible">
             {children}
           </main>
+          {bottomBar && <div className={cn("relative z-20 shrink-0 print:hidden", railFrom === "lg" ? "lg:hidden" : "md:hidden")}>{bottomBar}</div>}
         </div>
       </div>
 

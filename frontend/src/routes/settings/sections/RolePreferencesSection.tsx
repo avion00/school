@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowUp, BellRing, Home, LayoutDashboard, SlidersHorizontal, Smartphone } from "lucide-react";
+import { ArrowDown, ArrowUp, BellRing, GraduationCap, Home, LayoutDashboard, SlidersHorizontal, Smartphone } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 
 import { usePermissions, useSession } from "@/components/access/useAccess";
@@ -24,7 +24,10 @@ import { completeWidgets, DASHBOARD_WIDGETS, moveWidget, type DashboardTab } fro
 import { ACCESS_TODAY } from "@/services/accessSession";
 import type { NotifyChannel, PersonalKey } from "@/types/settings";
 
-const KEYS = ["roles.homePage", "roles.widgets", "roles.personalise", "roles.notificationChannels", "roles.features"] as const;
+const KEYS = ["roles.homePage", "roles.widgets", "roles.personalise", "roles.notificationChannels", "roles.features", "roles.studentLoginFrom", "roles.studentJuniorFrom", "roles.studentJuniorTo", "roles.studentJuniorScores", "roles.studentScoresFrom", "roles.studentShowRank", "roles.studentShowClassAverage", "roles.studentAdmitHoldDues"] as const;
+
+/** Class 1 … 12, for the student app's age rules. */
+const CLASS_OPTIONS = Array.from({ length: 12 }, (_, i) => ({ value: String(i + 1), label: `Class ${i + 1}` }));
 
 const TAB_LABEL: Record<DashboardTab, string> = { overview: "Overview", academics: "Academics", finance: "Finance" };
 
@@ -126,6 +129,35 @@ function RoleSettings({ roleId, onDirty }: { roleId: string; onDirty: (dirty: bo
           </div>
         </SettingRow>
       </SettingsCard>
+
+      {roleId === "student" && (
+        <SettingsCard title="Student app by age" icon={GraduationCap} subtitle="Who can sign in, and who gets the simpler junior app">
+          <SettingRow {...row("roles.studentLoginFrom")}>
+            <PremiumSelect aria-label="Student login from class" className="w-full" value={String(v["roles.studentLoginFrom"])} onChange={(x) => draft.set("roles.studentLoginFrom", Number(x))} options={CLASS_OPTIONS} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentJuniorFrom")}>
+            <PremiumSelect aria-label="Junior mode from class" className="w-full" value={String(v["roles.studentJuniorFrom"])} onChange={(x) => draft.set("roles.studentJuniorFrom", Number(x))} options={CLASS_OPTIONS} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentJuniorTo")}>
+            <PremiumSelect aria-label="Junior mode up to class" className="w-full" value={String(v["roles.studentJuniorTo"])} onChange={(x) => draft.set("roles.studentJuniorTo", Number(x))} options={CLASS_OPTIONS.filter((o) => Number(o.value) >= v["roles.studentJuniorFrom"])} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentJuniorScores")}>
+            <Switch aria-label="Show marks to junior students" checked={v["roles.studentJuniorScores"]} onCheckedChange={(on) => draft.set("roles.studentJuniorScores", on)} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentScoresFrom")}>
+            <PremiumSelect aria-label="Percentages and rank from class" className="w-full" value={String(v["roles.studentScoresFrom"])} onChange={(x) => draft.set("roles.studentScoresFrom", Number(x))} options={CLASS_OPTIONS} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentShowRank")}>
+            <Switch aria-label="Show rank to students" checked={v["roles.studentShowRank"]} onCheckedChange={(on) => draft.set("roles.studentShowRank", on)} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentShowClassAverage")}>
+            <Switch aria-label="Show class averages to students" checked={v["roles.studentShowClassAverage"]} onCheckedChange={(on) => draft.set("roles.studentShowClassAverage", on)} />
+          </SettingRow>
+          <SettingRow {...row("roles.studentAdmitHoldDues")}>
+            <Switch aria-label="Hold admit cards for unpaid fees" checked={v["roles.studentAdmitHoldDues"]} onCheckedChange={(on) => draft.set("roles.studentAdmitHoldDues", on)} />
+          </SettingRow>
+        </SettingsCard>
+      )}
 
       {features.length > 0 && (
         <SettingsCard title={`${role.name} app features`} icon={Smartphone}>

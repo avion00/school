@@ -1,7 +1,7 @@
 /** Display maps for Reports: icons, area colours, occasions and cell formats. */
 import {
   Award, BadgeCheck, Banknote, BarChart3, BookOpen, Briefcase, Cake, CalendarCheck, CalendarDays, Clock, FileText, GraduationCap, Landmark, List,
-  Mail, ShieldCheck, Star, Trophy, Users, Wallet, Zap, type LucideIcon,
+  Handshake, Heart, Mail, Medal, ScrollText, ShieldCheck, Star, Trophy, Users, Wallet, Zap, type LucideIcon,
 } from "lucide-react";
 
 import { formatCount, formatDate, formatDateTime, formatMoney, formatNumber, formatPercent, formatTime } from "@/lib/format";
@@ -51,6 +51,26 @@ export const CERTIFICATE_TILES: { type: CertificateType; label: string; icon: Lu
   { type: "fee-clearance", label: "Fee Clearance", icon: BadgeCheck },
   { type: "experience", label: "Staff Experience Letter", icon: Briefcase },
 ];
+
+/** Icons a letter template can carry (key stored on the template). */
+export const LETTER_ICONS: Record<string, LucideIcon> = {
+  "file-text": FileText,
+  award: Award,
+  mail: Mail,
+  "badge-check": BadgeCheck,
+  briefcase: Briefcase,
+  star: Star,
+  trophy: Trophy,
+  medal: Medal,
+  handshake: Handshake,
+  "shield-check": ShieldCheck,
+  scroll: ScrollText,
+  wallet: Wallet,
+  "graduation-cap": GraduationCap,
+  heart: Heart,
+};
+
+export const letterIcon = (key: string | undefined): LucideIcon => (key && LETTER_ICONS[key]) || FileText;
 
 export const FORMAT_LABEL: Record<ReportFormat, string> = { pdf: "PDF", excel: "Excel", csv: "CSV" };
 

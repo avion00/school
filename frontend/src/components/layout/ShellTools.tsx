@@ -2,6 +2,7 @@
  * The search palette and help panel the shell owns: opened from the topbar,
  * by keyboard (Ctrl/⌘ K), or by any page through services/helpBus.
  */
+import { useReleases } from "@/hooks/useReleases";
 import { tenantKey } from "@/lib/tenancy/storage";
 import { lazy, Suspense, useEffect, useState } from "react";
 
@@ -30,7 +31,9 @@ export function useShellTools(pathname: string) {
   // The news stays on screen for the visit that first shows it.
   const [news, setNews] = useState(false);
   useEffect(() => setSeen(seenBy(user.id)), [user.id]);
-  const hasNews = seen !== APP_VERSION;
+  // The newest release, including notes published from Platform Settings.
+  const latest = useReleases()[0]?.id ?? APP_VERSION;
+  const hasNews = seen !== latest;
   // Loaded the first time it's asked for, then kept so closing animates.
   const [wanted, setWanted] = useState({ search: false, help: false });
 
@@ -44,11 +47,11 @@ export function useShellTools(pathname: string) {
     setHelp({ open: true, support });
     if (hasNews) {
       try {
-        window.localStorage.setItem(seenKey(user.id), APP_VERSION);
+        window.localStorage.setItem(seenKey(user.id), latest);
       } catch {
         /* Shown again next time. */
       }
-      setSeen(APP_VERSION);
+      setSeen(latest);
     }
   };
 

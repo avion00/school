@@ -23,6 +23,7 @@ import type {
   EmploymentType,
   Feedback,
   Gender,
+  LeaveAttachment,
   LeaveStatus,
   LeaveType,
   PerformanceScore,
@@ -356,6 +357,7 @@ export interface SeedLeave {
   status: LeaveStatus;
   appliedAt: string;
   rejectReason?: string;
+  attachment?: LeaveAttachment;
 }
 
 /** Teachers who will check in "live" during the demo (one never does). */
@@ -386,14 +388,14 @@ function buildLeaves(teachers: Teacher[], today: Date): SeedLeave[] {
   const ago = (hours: number) => shift(today, { hours: -hours }).toISOString();
   const leaves: SeedLeave[] = [
     // On leave today (approved): drives substitutions and "On Leave" everywhere.
-    { id: "lv-001", teacherId: byName("Shova Sharma"), type: "sick", from: d(0), to: d(0), reason: "Fever and rest needed.", status: "approved", appliedAt: ago(20) },
-    { id: "lv-002", teacherId: byName("Neha Gupta"), type: "casual", from: d(0), to: d(1), reason: "Family function.", status: "approved", appliedAt: ago(52) },
+    { id: "lv-001", teacherId: byName("Shova Sharma"), type: "sick", from: d(0), to: d(0), reason: "Fever and rest needed.", status: "approved", appliedAt: ago(20), attachment: { name: "medical-note.pdf", kind: "pdf", size: 182_000 } },
+    { id: "lv-002", teacherId: byName("Neha Gupta"), type: "casual", from: d(0), to: d(1), reason: "Family function.", status: "approved", appliedAt: ago(52), attachment: { name: "leave-application.pdf", kind: "pdf", size: 96_000 } },
     { id: "lv-003", teacherId: byName("Hari Karki"), type: "personal", from: d(-1), to: d(0), reason: "Bank and land office work.", status: "approved", appliedAt: ago(80) },
     // Waiting for approval.
-    { id: "lv-004", teacherId: byName("Priya Sharma"), type: "sick", from: d(1), to: d(2), reason: "Fever and rest needed.", status: "pending", appliedAt: ago(3) },
-    { id: "lv-005", teacherId: byName("Rohan Thapa"), type: "casual", from: d(1), to: d(1), reason: "Personal work.", status: "pending", appliedAt: ago(6) },
+    { id: "lv-004", teacherId: byName("Priya Sharma"), type: "sick", from: d(1), to: d(2), reason: "Fever and rest needed.", status: "pending", appliedAt: ago(3), attachment: { name: "medical-certificate.pdf", kind: "pdf", size: 214_000 } },
+    { id: "lv-005", teacherId: byName("Rohan Thapa"), type: "casual", from: d(1), to: d(1), reason: "Personal work.", status: "pending", appliedAt: ago(6), attachment: { name: "leave-application.jpg", kind: "image", size: 1_240_000 } },
     { id: "lv-006", teacherId: byName("Anita Karki"), type: "personal", from: d(2), to: d(3), reason: "Medical checkup.", status: "pending", appliedAt: ago(9) },
-    { id: "lv-007", teacherId: byName("Sujan Rai"), type: "annual", from: d(7), to: d(9), reason: "Family trip to Pokhara.", status: "pending", appliedAt: ago(26) },
+    { id: "lv-007", teacherId: byName("Sujan Rai"), type: "annual", from: d(7), to: d(9), reason: "Family trip to Pokhara.", status: "pending", appliedAt: ago(26), attachment: { name: "annual-leave-application.pdf", kind: "pdf", size: 128_000 } },
   ];
   // History: ~45 leaves over the last six months.
   const rand = rngFor("leave-history");

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useFeature } from "@/hooks/useFeature";
 import { Camera, CreditCard, Gauge, MonitorCheck, MoreVertical, Pencil, QrCode, Radio, RotateCw, ScanFace, Timer, Trash2, Video, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -55,6 +56,8 @@ const DEVICE_KIND: Record<DeviceKind, { label: string; icon: LucideIcon }> = {
 
 export function LiveKpis() {
   const q = useLiveOverview();
+  // Face recognition is in pilot (Platform Settings → Feature Flags: face-attendance).
+  const face = useFeature("face-attendance");
   return (
     <AsyncContent
       query={q}
@@ -65,7 +68,7 @@ export function LiveKpis() {
     >
       {(o) =>
         o && (
-          <div className={KPI_GRID}>
+          <div className={face ? KPI_GRID : "grid gap-grid sm:grid-cols-3"}>
             <StaggerItem>
               <KpiCard
                 highlighted
@@ -97,7 +100,7 @@ export function LiveKpis() {
                 trend={{ value: `${Math.abs(o.avgCheckInSec.delta)} sec`, direction: o.avgCheckInSec.delta >= 0 ? "up" : "down", positive: "down" }}
               />
             </StaggerItem>
-            <StaggerItem>
+            {face && <StaggerItem>
               <KpiCard
                 label="Recognition Accuracy"
                 icon={ScanFace}
@@ -105,7 +108,7 @@ export function LiveKpis() {
                 aside={<RingChart value={o.accuracy.value} tone="present" thickness={9} className="h-20 w-20" label={`Face recognition accuracy ${o.accuracy.value}%`} />}
                 trend={{ value: `${o.accuracy.delta}%`, direction: "up" }}
               />
-            </StaggerItem>
+            </StaggerItem>}
           </div>
         )
       }

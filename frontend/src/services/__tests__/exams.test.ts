@@ -48,8 +48,9 @@ describe("exam store", () => {
   it("student results come from the exam store", () => {
     const facts = getExamFacts();
     const results = facts.studentResults("stu-0001");
-    expect(results.length).toBe(1);
-    expect(results[0].result.subjects).toHaveLength(6);
+    // Last session's Final (seeded from last year's marks) and this year's First Terminal.
+    expect(results.map((x) => x.exam.id)).toEqual(["ex-p3", "ex-t1"]);
+    expect(results[1].result.subjects).toHaveLength(6);
   });
 
   it("creates an exam from a draft: setups auto-filled, setters from assignments, papers and reminders", async () => {
@@ -154,10 +155,16 @@ describe("exam workflows", () => {
     }
     const res = await examService.getResults("ex-t2");
     expect(res?.checklist.calculated).toBe(true);
-    const { getExamFacts: facts } = await import("@/services/examService");
+    const { getExamFacts: facts, getStudentExamFacts } = await import("@/services/examService");
+    // Marked and approved but not published: the student app sees nothing of it.
+    const before = getStudentExamFacts("stu-0001");
+    expect(before.results().some((x) => x.exam.id === "ex-t2")).toBe(false);
+    expect(before.sectionStats("ex-t2")).toBeNull();
     const pub = await examService.publishResults("ex-t2", { students: true, parents: true, holdUnpaid: false, scheduleFor: null }).catch((e: Error) => e);
     expect(pub).not.toBeInstanceOf(Error);
-    expect(facts().studentResults("stu-0001").length).toBe(2);
+    // Last year's Final, the First Terminal and this newly published exam.
+    expect(facts().studentResults("stu-0001").length).toBe(3);
+    expect(getStudentExamFacts("stu-0001").results().some((x) => x.exam.id === "ex-t2")).toBe(true);
     const g = await examService.getGrading();
     if (!g) return;
     g.schemes[0].bands = g.schemes[0].bands.map((b) => (b.grade === "A+" ? { ...b, min: 92 } : b.grade === "A" ? { ...b, max: 91 } : b));

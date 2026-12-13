@@ -19,7 +19,8 @@ import { StatusChip } from "@/components/ui/StatusChip";
 import { Textarea } from "@/components/ui/textarea";
 import { pageName } from "@/config/pageNames";
 import { helpFor, SHORTCUTS } from "@/config/help";
-import { APP_VERSION, RELEASES } from "@/config/releases";
+import { APP_VERSION } from "@/config/releases";
+import { useReleases } from "@/hooks/useReleases";
 import { useSchoolSetting } from "@/hooks/settings/useSettings";
 import { useFormat } from "@/hooks/useFormat";
 import { fastTransition } from "@/lib/motion";
@@ -42,6 +43,7 @@ function Content({ pathname, support, hasNews }: { pathname: string; support: Su
   const [expanded, setExpanded] = useState<string | null>(support ? null : (articles[0]?.id ?? null));
   const format = useFormat();
   const supportRef = useRef<HTMLElement>(null);
+  const news = useReleases();
   useEffect(() => {
     if (support) window.setTimeout(() => supportRef.current?.scrollIntoView({ block: "start" }), 250);
   }, [support]);
@@ -52,9 +54,9 @@ function Content({ pathname, support, hasNews }: { pathname: string; support: Su
         <Card variant="dark-pattern" className="p-card" role="status">
           <p className="flex items-center gap-2 text-title font-semibold">
             <Sparkles aria-hidden className="h-5 w-5" />
-            What's new in {APP_VERSION}
+            What's new in {news[0].id}
           </p>
-          <p className="mt-2 text-sm text-primary-foreground/90">{RELEASES[0].detail}</p>
+          <p className="mt-2 text-sm text-primary-foreground/90">{news[0].detail}</p>
         </Card>
       )}
 
@@ -121,7 +123,7 @@ function Content({ pathname, support, hasNews }: { pathname: string; support: Su
           What's new
         </h2>
         <ul className="space-y-3">
-          {RELEASES.slice(0, 3).map((r, i) => (
+          {news.slice(0, 3).map((r, i) => (
             <li key={r.id} className="rounded-tile border border-border p-3">
               <p className="flex flex-wrap items-center gap-2 text-sm font-medium text-fg">
                 {r.title}

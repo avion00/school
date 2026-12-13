@@ -1,9 +1,11 @@
 /** Development: force the situations the utility pages handle. */
 import { useState, useSyncExternalStore } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Wrench } from "lucide-react";
 import { toast } from "sonner";
 
 import { setSimulation, simulationOn } from "@/components/notifications/simulation";
+import { useSession } from "@/components/access/useAccess";
 import { Button } from "@/components/ui/button";
 import { useOnline } from "@/hooks/useOnline";
 import { loadNotifications } from "@/hooks/notifications/useNotifications";
@@ -15,6 +17,15 @@ import { requestThrow } from "./throwStore";
 
 export function UtilityControls() {
   useOnline();
+  const qc = useQueryClient();
+  const studentId = useSession().user.links?.studentId ?? null;
+  const checkHomework = async () => {
+    const { devCheckLatest } = await import("@/services/homeworkService");
+    const title = devCheckLatest(studentId!);
+    if (!title) return toast.info("No sent homework is waiting to be checked.");
+    void qc.invalidateQueries({ queryKey: ["student-app"] });
+    toast.success(`Teacher checked “${title}”.`);
+  };
   const offline = useSyncExternalStore(subscribeConnectivity, isForcedOffline);
   const [simulated, setSimulated] = useState(simulationOn);
 
@@ -40,6 +51,11 @@ export function UtilityControls() {
         <Button size="xs" variant="outline" onClick={requestThrow}>
           Page error
         </Button>
+        {studentId && (
+          <Button size="xs" variant="outline" onClick={() => void checkHomework()}>
+            Teacher checks homework
+          </Button>
+        )}
         <Button size="xs" variant="outline" onClick={() => void loadNotifications().then((s) => s.advance(31)).then((n) => toast.info(`31 minutes later: ${n} escalations.`))}>
           +31 min
         </Button>

@@ -29,6 +29,7 @@ export function SettingRow({
   help,
   source,
   roleId,
+  enforced,
   onReset,
   resetLabel = "Reset to school default",
   error,
@@ -47,6 +48,8 @@ export function SettingRow({
   help?: ReactNode;
   source?: SettingSource;
   roleId?: string;
+  /** The platform holds this value: "Set by platform (min 10)". */
+  enforced?: string;
   onReset?: () => void;
   resetLabel?: string;
   error?: string;
@@ -93,7 +96,7 @@ export function SettingRow({
             <label id={labelId} htmlFor={controlId} className="text-sm font-medium text-fg">
               {title}
             </label>
-            {source && <SourceBadge source={source} roleId={roleId} />}
+            {(source || enforced) && <SourceBadge source={source ?? "enforced"} roleId={roleId} enforced={enforced} />}
             {edited && (
               <span className="flex items-center gap-1.5 text-xs text-success">
                 <span aria-hidden className="h-1.5 w-1.5 rounded-pill bg-success" />

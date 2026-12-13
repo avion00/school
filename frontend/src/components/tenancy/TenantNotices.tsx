@@ -7,7 +7,10 @@ import { Clock3, LifeBuoy, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 
+import { useSession } from "@/components/access/useAccess";
 import { Button } from "@/components/ui/button";
+import { useSchoolBilling } from "@/hooks/useBillingLedger";
+import { formatMoney } from "@/lib/format";
 import { StatusChip } from "@/components/ui/StatusChip";
 import { useTenant } from "@/hooks/useTenant";
 import { limitMessage } from "@/lib/tenancy/modules";
@@ -66,9 +69,36 @@ export function SupportBanner() {
   );
 }
 
-/** A school on trial is told how long is left. */
+/** School Admin: trial ending in 7 days or less, an overdue invoice, or the grace period, with "Pay now". */
+function BillingNotice() {
+  const navigate = useNavigate();
+  const { data } = useSchoolBilling();
+  const x = data?.banner;
+  if (!x) return null;
+  const days = `${x.days} ${x.days === 1 ? "day" : "days"}`;
+  const text =
+    x.kind === "trial-ending"
+      ? { lead: x.days <= 0 ? "Your trial ends today." : `Your trial ends in ${days}.`, rest: "Pay the first invoice to keep everything running." }
+      : x.kind === "overdue"
+        ? { lead: `An invoice is ${days} overdue.`, rest: `${formatMoney(x.amount)} to pay.` }
+        : { lead: `Payment is ${days} late.`, rest: `Pay ${formatMoney(x.amount)} to avoid suspension.` };
+  return (
+    <Banner tone={x.kind === "trial-ending" ? "info" : "warning"} icon={x.kind === "trial-ending" ? Clock3 : TriangleAlert}>
+      <p className="min-w-0 flex-1">
+        <span className="font-medium">{text.lead}</span> <span className="text-fg-muted">{text.rest}</span>
+      </p>
+      <Button size="xs" onClick={() => navigate(`/settings/billing?pay=${x.invoiceId ?? "all"}`)}>
+        Pay now
+      </Button>
+    </Banner>
+  );
+}
+
+/** A school on trial is told how long is left (a School Admin sees the billing notice instead). */
 export function TrialNotice() {
   const { school } = useTenant();
+  const session = useSession();
+  if (MOCK_AUTH && school && session.user.roles.some((r) => r.roleId === "school-admin")) return <BillingNotice />;
   if (school?.status !== "trial" || !school.trialEndsAt) return null;
   const left = daysBetween(ACCESS_TODAY, school.trialEndsAt);
   return (

@@ -138,6 +138,14 @@ export const ALL_FEATURES: FeatureFlag[] = [
   "student.results",
   "student.homework",
   "student.notices",
+  "student.attendance",
+  "student.messages",
+  "student.requests",
+  "student.fees",
+  "student.aiHelper",
+  "student.quizzes",
+  "student.onlineClasses",
+  "student.leave",
 ];
 
 export const DEFAULT_LETTERHEAD_FIELDS: LetterheadFields = { nameNe: false, motto: false, address: true, phone: true, email: true, website: false, registrationNo: false, panNo: false };
@@ -274,6 +282,14 @@ export const SETTINGS = {
   "roles.widgets": json<WidgetPref[]>("role-preferences", "Dashboard widgets", "Which dashboard cards show, and in what order.", [], z.array(z.object({ id: z.string(), visible: z.boolean() })), { levels: ["school", "role"], keywords: ["dashboard", "cards"] }),
   "roles.personalise": json<PersonalKey[]>("role-preferences", "What people may change", "Choices people can make for themselves.", ["mode"], z.array(z.enum(ALL_PERSONAL as [PersonalKey, ...PersonalKey[]])), { levels: ["school", "role"], keywords: ["personalise", "allow", "theme"] }),
   "roles.notificationChannels": json<NotifyChannel[]>("role-preferences", "Default notification channels", "How this role gets messages unless they choose otherwise.", ["app", "sms", "email"], channels, { levels: ["school", "role"], keywords: ["sms", "email"] }),
+  "roles.studentLoginFrom": num("role-preferences", "Student login from class", "Younger classes can't sign in; their parents see everything in the Parent app.", 4, 1, 12, { levels: ["school", "role"], keywords: ["student app", "login", "age", "junior"] }),
+  "roles.studentJuniorFrom": num("role-preferences", "Junior mode from class", "A simpler Home and More menu for younger students.", 4, 1, 12, { levels: ["school", "role"], keywords: ["student app", "junior", "simple"] }),
+  "roles.studentJuniorTo": num("role-preferences", "Junior mode up to class", "Students above this class get the full app.", 6, 1, 12, { levels: ["school", "role"], keywords: ["student app", "junior", "simple"] }),
+  "roles.studentJuniorScores": flag("role-preferences", "Show marks to junior students", "Off: junior students see grades and remarks, without percentages or rank.", false, { levels: ["school", "role"], keywords: ["student app", "junior", "rank", "percentage"] }),
+  "roles.studentScoresFrom": num("role-preferences", "Percentages and rank from class", "Students below this class see grades and GPA, without percentages, rank or class averages.", 1, 1, 12, { levels: ["school", "role"], keywords: ["student app", "results", "percentage", "rank", "class average"] }),
+  "roles.studentShowRank": flag("role-preferences", "Show rank to students", "Students see their place in the section (“5 of 42”) on their results.", true, { levels: ["school", "role"], keywords: ["student app", "results", "rank", "position"] }),
+  "roles.studentShowClassAverage": flag("role-preferences", "Show class averages to students", "Students see the section's average next to their own marks. Never other students' marks.", true, { levels: ["school", "role"], keywords: ["student app", "results", "class average"] }),
+  "roles.studentAdmitHoldDues": flag("role-preferences", "Hold admit cards for unpaid fees", "Students with dues see “Contact the office” instead of their admit card. Amounts are never shown to students.", false, { levels: ["school", "role"], keywords: ["student app", "admit card", "fees", "dues"] }),
   "roles.features": json<Partial<Record<FeatureFlag, boolean>>>("role-preferences", "App features", "What parents and students can do in their apps.", {}, z.record(z.boolean()) as z.ZodType<Partial<Record<FeatureFlag, boolean>>>, { levels: ["school", "role"], keywords: ["parent app", "student app"] }),
 
   /* ── Notifications & Messaging ───────────────────────────────────── */
@@ -323,6 +339,7 @@ export const SETTINGS = {
   "system.maintenanceRoles": json<string[]>("system", "Roles that can still sign in", "These roles keep working during maintenance.", ["school-admin", "principal"], z.array(z.string()).refine((r) => r.includes("school-admin"), "School Admin must always keep access."), { sensitive: true }),
   "system.supportEmail": text("system", "Support email", "Where staff send problems with the system.", "", email, { sensitive: true, keywords: ["help", "contact"] }),
   "system.supportPhone": text("system", "Support phone", "A number to call about the system.", "", phone, { sensitive: true, keywords: ["help", "contact"] }),
+  "system.aiFeatures": flag("system", "AI features", "Turn off to hide every ✨ AI feature in this school. Nothing is sent to the AI while it is off.", true, { keywords: ["ai", "assistant", "artificial intelligence"] }),
   "system.supportFullAccess": flag("system", "Allow full support access without approval", "Off: the platform's support team needs a School Admin's approval before they can change anything. Read-only access never needs it.", false, { sensitive: true, requiresConfirm: true, keywords: ["support", "access", "approval"] }),
 };
 
@@ -351,6 +368,14 @@ export const FEATURE_LABEL: Record<FeatureFlag, string> = {
   "student.results": "See results",
   "student.homework": "See homework",
   "student.notices": "See notices",
+  "student.attendance": "See attendance",
+  "student.messages": "Messages",
+  "student.requests": "Requests",
+  "student.fees": "See fees",
+  "student.aiHelper": "AI Study Helper",
+  "student.quizzes": "Quizzes",
+  "student.onlineClasses": "Online classes",
+  "student.leave": "Leave requests (Class 11–12)",
 };
 
 export const PERSONAL_LABEL: Record<PersonalKey, string> = {

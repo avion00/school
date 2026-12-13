@@ -73,6 +73,9 @@ import { emitNotification } from "@/services/notify";
 import { formatNumber } from "@/lib/format";
 import { auditService } from "@/services/auditService";
 import { assertPlanLimit } from "@/services/platform/plan";
+import { platformSetting } from "@/services/platform/enforcedRules";
+import { platformFlagAllows } from "@/services/platformFlags";
+import { ServiceError } from "@/services/source";
 import { parentGroupIds } from "@/services/parentGroups";
 
 /* ── Clock ────────────────────────────────────────────────────────────── */
@@ -509,8 +512,12 @@ export function createMessage(input: SendInput & { at?: string; createdBy?: stri
   };
   if (input.live && (m.status === "sending" || m.status === "sent")) {
     const recipients = materialise(m, input.spreadSeconds ?? 8);
+    // Platform caps (Platform Settings → Limits) and the SMS kill switch (Feature Flags).
+    assertPlatformCaps(m);
     // Counted against the plan's monthly SMS: refused as a whole at the limit.
     if (m.credits) assertPlanLimit("smsPerMonth", smsUsedThisMonth(), m.credits);
+    // Priced at the platform's rate on the day it is sent; older sends keep their price.
+    m.costPaisa = m.credits * platformSetting("sms.costPerSms", DEFAULT_SMS_PAISA);
     s.recipients.set(m.id, recipients);
     s.creditsSpent += m.credits;
   } else if (m.status !== "sent") {
@@ -533,6 +540,30 @@ export function createMessage(input: SendInput & { at?: string; createdBy?: stri
 function announceNotice(m: Message) {
   const contactIds = resolveAudience(m.audience, directory(), m.channels).contacts.map((c) => c.id);
   emitNotification("notice-published", { id: m.noticeId!, to: { contactIds }, data: { title: m.content.title, audience: m.audience.label } });
+}
+
+/** The rate seeded history was charged at (Platform Settings → SMS → Cost per SMS default). */
+export const DEFAULT_SMS_PAISA = 60;
+
+/** Refuses a send over the platform's caps, or SMS while the platform has SMS switched off. */
+function assertPlatformCaps(m: Message) {
+  if (m.credits && platformFlagAllows("sms-gateway-off") === false) throw new ServiceError("SMS sending is paused by the platform for now. Send by app or email, or try again later.");
+  const bulk = platformSetting("limits.bulkMaxRecipients", 3000);
+  if (m.recipientCount > bulk) throw new ServiceError(`One message can go to at most ${formatNumber(bulk)} people. Split the audience into smaller groups.`);
+  const cap = platformSetting("limits.smsDailyCap", 5000);
+  if (m.credits && smsUsedToday() + m.credits > cap) throw new ServiceError(`This would pass today's safety limit of ${formatNumber(cap)} SMS credits. Try again tomorrow, or ask support to raise it.`);
+}
+
+/** SMS credits this school has used today. */
+export function smsUsedToday(): number {
+  const today = commToday();
+  return db().messages.reduce((n, m) => n + (m.sentAt?.startsWith(today) ? m.credits : 0), 0);
+}
+
+/** What this month's SMS cost, in paisa (each send at the price it was charged). */
+export function smsSpentThisMonthPaisa(): number {
+  const month = commToday().slice(0, 7);
+  return db().messages.reduce((n, m) => n + (m.sentAt?.startsWith(month) ? (m.costPaisa ?? m.credits * DEFAULT_SMS_PAISA) : 0), 0);
 }
 
 /** SMS credits this school has used in the current month. */

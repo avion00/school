@@ -146,6 +146,8 @@ export interface ReportDefinition {
   title?: (filters: FilterValues) => string;
   /** Signature lines under the table. */
   signatures?: string[];
+  /** One person's page, drawn as a profile. */
+  profile?: (filters: FilterValues) => ReportProfile | null;
   /** One plain sentence about the figures (shown as an AI summary). */
   insight?: (rows: ReportRow[], filters: FilterValues) => string | null;
 }
@@ -159,8 +161,36 @@ export type ReportMeta = Pick<
 /** What the Run Report page needs before running. */
 export type ReportInfo = ReportMeta & { layout: PrintOrientation; custom: boolean };
 
+/** One person on a page (Student Profile), printed as a profile, not a table. */
+export interface ReportProfile {
+  name: string;
+  photoUrl: string | null;
+  /** "Class 1 A · Roll 8" */
+  line: string;
+  idLine: string;
+  link?: string;
+  details: { label: string; value: string }[];
+  attendance: { period: string; pct: number; present: number; late: number; absent: number; excused: number; link?: string } | null;
+  exam: {
+    name: string;
+    percentage: number;
+    gpa: number | null;
+    grade: string;
+    rank: number | null;
+    classSize: number;
+    result: "pass" | "fail" | "withheld";
+    total: number;
+    full: number;
+    subjects: { name: string; marks: number; full: number; percentage: number; grade: string; passed: boolean; absent: boolean }[];
+    link?: string;
+  } | null;
+  fees: { due: number; lines: number; link?: string };
+}
+
 export interface ReportResult {
   reportId: string;
+  /** Set when the report is about one person. */
+  profile?: ReportProfile | null;
   title: string;
   subtitle: string;
   description: string;
@@ -382,14 +412,27 @@ export interface DownloadRecord {
 }
 
 export interface PackSection {
-  id: "attendance" | "exams" | "fees" | "staff" | "attention";
+  id: "attendance" | "exams" | "fees" | "staff" | "attention" | "enrolment" | "syllabus" | "collection" | "houses" | "workload";
   label: string;
   reportId: string | null;
   included: boolean;
+  /** One line on what the part shows. */
+  description?: string;
+}
+
+/** What "Edit contents" saves. */
+export interface PackEdit {
+  title: string;
+  /** A short note printed on the cover page. */
+  note: string;
+  /** Section ids in print order. */
+  order: string[];
+  included: string[];
 }
 
 export interface MonthlyPack {
   title: string;
+  note: string;
   monthLabel: string;
   sections: PackSection[];
   scheduleId: string | null;
@@ -448,8 +491,59 @@ export type AskResult =
 
 /* ── Certificates & letters ───────────────────────────────────────────── */
 
-export type CertificateType = "transfer" | "character" | "bonafide" | "fee-clearance" | "experience" | "volunteer";
+/** The school's own templates add their ids (`tpl-…`) to the built-in ones. */
+export type BuiltInCertificate = "transfer" | "character" | "bonafide" | "fee-clearance" | "experience" | "volunteer";
+export type CertificateType = BuiltInCertificate | (string & {});
 export type CertificateLanguage = "en" | "ne";
+export type CertificateAudience = "student" | "staff" | "parent";
+
+/** A detail the person issuing types in, because the school doesn't keep it. */
+export interface LetterInput {
+  /** The placeholder name: `{key}` in the wording. */
+  key: string;
+  label: string;
+  kind: "text" | "paragraph" | "date" | "choice";
+  /** Choice only. */
+  choices?: string[];
+  required: boolean;
+  hint?: string;
+}
+
+/** A certificate or letter layout: built in, or written by the school. */
+export interface CertificateTemplate {
+  /** The template id. */
+  type: CertificateType;
+  label: string;
+  /** One line, shown in the template list. */
+  description?: string;
+  /** Number prefix: "TC" gives TC-2082-0001. */
+  prefix: string;
+  who: CertificateAudience;
+  signatures: string[];
+  /** Paragraphs with {field} placeholders. Nepali may be left empty. */
+  body: Record<CertificateLanguage, string[]>;
+  title: Record<CertificateLanguage, string>;
+  /** Key into the letter icon set (components/reports/meta). */
+  icon?: string;
+  builtIn?: boolean;
+  /** Drafts are not offered on Certificates & Letters. */
+  status?: "active" | "draft";
+  inputs?: LetterInput[];
+  /** Starting switches when issuing. */
+  defaults?: Pick<CertificateOptions, "photo" | "qr" | "signature">;
+  updatedAt?: string;
+  updatedBy?: string;
+}
+
+export interface TemplateSummary {
+  template: CertificateTemplate;
+  /** Issued this fiscal year. */
+  issued: number;
+  lastIssued: string | null;
+  nextSerial: string;
+  /** A built-in template whose wording the school changed. */
+  edited: boolean;
+}
 
 export interface CertificatePerson {
   id: string;
@@ -472,6 +566,8 @@ export interface CertificateOptions {
   reason: string;
   /** Issue a transfer certificate even though fees are owed. */
   allowDues: boolean;
+  /** Answers to the template's own questions. */
+  inputs?: Record<string, string>;
 }
 
 export interface IssuedCertificate {
@@ -490,6 +586,8 @@ export interface IssuedCertificate {
   fields: Record<string, string>;
   options: CertificateOptions;
   reprints: number;
+  /** The wording as printed, so a reprint matches even after the template changes. */
+  template?: CertificateTemplate;
 }
 
 export interface CertificateOverview {

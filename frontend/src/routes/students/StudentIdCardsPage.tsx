@@ -6,7 +6,7 @@ import { toast } from "sonner";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PrintSheet } from "@/components/print/PrintSheet";
-import { formatDateDMY } from "@/components/students/meta";
+import { idCardPerson, idCardValidTill } from "@/components/students/idCardPerson";
 import { PersonAvatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import { ColorSwatchPicker } from "@/components/ui/ColorSwatchPicker";
 import { EmptyState, ErrorState } from "@/components/ui/EmptyState";
 import { SearchField } from "@/components/ui/FilterBar";
 import { IconButton } from "@/components/ui/icon-button";
-import { IdCard, type IdCardFace, type IdCardOrientation, type IdCardPerson, type IdCardSchool, type IdCardTemplate } from "@/components/ui/IdCard";
+import { IdCard, type IdCardFace, type IdCardOrientation, type IdCardSchool, type IdCardTemplate } from "@/components/ui/IdCard";
 import { ListSkeleton } from "@/components/ui/ListItem";
 import { PremiumSelect } from "@/components/ui/PremiumSelect";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -49,20 +49,8 @@ const THUMB_SCALE = 0.32;
 
 type FaceMode = IdCardFace | "both";
 
-function toPerson(d: IdCardData, school: string): IdCardPerson {
-  return {
-    name: d.name,
-    subtitle: `${d.className} · Section ${d.section ?? "—"}${d.roll !== null ? ` · Roll ${d.roll}` : ""}`,
-    idNo: d.admissionNo,
-    dateOfBirth: formatDateDMY(d.dateOfBirth),
-    bloodGroup: d.bloodGroup,
-    phone: d.phone,
-    emergencyPhone: d.emergencyPhone,
-    address: d.address,
-    photoUrl: d.photoUrl,
-    qrValue: `${school}|${d.admissionNo}|${d.name}`,
-  };
-}
+/** The printed card and the student app share one builder (and one QR payload). */
+const toPerson = idCardPerson;
 
 /** Students › ID Card Generator (design image 8). Pre-selects ?ids=. */
 export function StudentIdCardsPage() {
@@ -109,7 +97,7 @@ export function StudentIdCardsPage() {
   const data = cards.data ?? [];
   const current = data[Math.min(index, data.length - 1)];
   const year = academics.data?.years.find((y) => y.isCurrent)?.name ?? "";
-  const school: IdCardSchool = { name: brand.name, location: brand.location, website: brand.website, logoUrl: brand.logo, signatureUrl: principalSignature(), validTill: year.split(/[–-]/)[0] ? String(Number(year.split(/[–-]/)[0]) + 1) : "—" };
+  const school: IdCardSchool = { name: brand.name, location: brand.location, website: brand.website, logoUrl: brand.logo, signatureUrl: principalSignature(), validTill: idCardValidTill(year) };
   const swatches = [{ id: "theme", label: "Theme colour", hex: theme.primaryColor }, ...CARD_COLORS];
   const allSelected = rows.length > 0 && rows.every((r) => selected.includes(r.id));
   const sections = (academics.data?.sections ?? []).filter((s) => s.classId === classId);

@@ -5,6 +5,8 @@ import { ArrowRight, Check, type LucideIcon } from "lucide-react";
 import { AiText } from "@/components/ai/AiBits";
 import { Button } from "@/components/ui/button";
 import { fastTransition, popIn } from "@/lib/motion";
+import { useAIEnabled } from "@/hooks/useAI";
+import type { AiFeatureId } from "@/lib/settings/platform/ops";
 import { cn } from "@/lib/utils";
 
 export type SuggestionState = "idle" | "loading" | "done";
@@ -25,6 +27,8 @@ export interface AISuggestionRowProps {
   /** row: white band inside an AI card · plain: no band (lists inside cards). */
   appearance?: "row" | "plain";
   className?: string;
+  /** The AI feature (Platform Settings → AI); off = hidden. */
+  feature?: AiFeatureId;
 }
 
 /**
@@ -41,10 +45,12 @@ export function AISuggestionRow({
   onDone,
   appearance = "row",
   className,
+  feature = "insights",
 }: AISuggestionRowProps) {
   const [state, setState] = useState<SuggestionState>("idle");
   const doneTimer = useRef<number>();
   useEffect(() => () => window.clearTimeout(doneTimer.current), []);
+  const on = useAIEnabled(feature);
 
   const run = async () => {
     if (!onAction || state !== "idle") return;
@@ -57,6 +63,8 @@ export function AISuggestionRow({
       setState("idle");
     }
   };
+
+  if (!on) return null;
 
   return (
     <div

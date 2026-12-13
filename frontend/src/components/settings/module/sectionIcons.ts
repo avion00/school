@@ -5,6 +5,7 @@ import {
   CalendarCheck,
   CalendarClock,
   CalendarRange,
+  CreditCard,
   CircleUser,
   DatabaseBackup,
   Globe2,
@@ -40,5 +41,6 @@ export const SECTION_ICON: Record<SettingsSectionId, LucideIcon> = {
   timetable: CalendarClock,
   data: DatabaseBackup,
   history: History,
+  billing: CreditCard,
   system: Info,
 };

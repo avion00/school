@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useFeature } from "@/hooks/useFeature";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, ArrowRight, CalendarClock, Eye, FileText, Info, ListChecks, Pencil, Sparkles } from "lucide-react";
@@ -162,12 +163,13 @@ function Builder({ saved }: { saved: SavedReport | null }) {
     e.preventDefault();
     build(text);
   };
+  const newBuilder = useFeature("new-report-builder");
 
   return (
     <ReportsPage
       crumbs={[{ label: "Reports Library", to: "/reports/library" }, { label: saved ? "Edit Custom Report" : "Create Custom Report" }]}
       title={saved ? "Edit Your Report" : "Create Your Own Report"}
-      description="Answer 4 simple questions. The preview updates as you go."
+      description={newBuilder ? "The new report builder (early access): answer 4 simple questions. The preview updates as you go." : "Answer 4 simple questions. The preview updates as you go."}
       actions={
         <>
           <Button asChild variant="outline-primary" size="lg" shape="pill">

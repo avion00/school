@@ -1,10 +1,10 @@
 /** Student lists, official returns and the monthly school pack. */
-import { formatCount, formatPercent, formatMoney } from "@/lib/format";
+import { formatCount, formatDate, formatPercent, formatMoney } from "@/lib/format";
 import { averageOf, groupBy, numbersOf, percent, sumOf } from "@/lib/reports/aggregate";
 import { reportPath } from "@/lib/reports/filters";
 import { longMonth, monthRange, shortMonth, sessionStart } from "@/lib/reports/periods";
 import { getStaffReportFacts } from "@/services/teacherService";
-import type { FilterValues, ReportDefinition, ReportRow } from "@/types/reports";
+import type { FilterValues, ReportDefinition, ReportProfile, ReportRow } from "@/types/reports";
 
 import { attendanceFacts, CAN, classAndSection, classFilter, col, directory, examFacts, feeFacts, monthFilter, oneSection, studentLink, studentsIn, studentsNeedingHelp } from "./shared";
 
@@ -40,6 +40,56 @@ export function schoolFigures(month: string) {
 }
 
 const person = [col("roll", "Roll", "number"), col("name", "Student", "text", "label")];
+
+/** One student's page: details, this year's attendance, the latest published exam and fee dues. */
+function studentProfile(id: string): ReportProfile | null {
+  const s = directory().find((x) => x.id === id);
+  if (!s) return null;
+  const att = attendanceFacts();
+  const exam = examFacts();
+  const fin = feeFacts();
+  const link = s.hasProfile ? `/students/${s.id}` : undefined;
+  const year = att.periodStats(sessionStart(att.today), att.today).get(s.id);
+  const latest = exam.latestPublished();
+  const all = latest ? exam.results(latest.id, s.sectionId) : [];
+  const result = all.find((r) => r.studentId === s.id);
+  const dues = fin.dues.filter((l) => l.studentId === s.id && l.open > 0);
+  return {
+    name: s.name,
+    photoUrl: s.photoUrl,
+    line: `${s.className} ${s.section} · Roll ${s.roll}`,
+    idLine: `Admission no. ${s.admissionNo}`,
+    link,
+    details: [
+      { label: "Class and roll", value: `${s.className} ${s.section} · Roll ${s.roll}` },
+      { label: "Admission number", value: s.admissionNo },
+      { label: "Date of birth", value: formatDate(s.dateOfBirth, { fallback: s.dateOfBirth }) },
+      { label: "Gender", value: s.gender },
+      { label: "Father", value: s.fatherName || "—" },
+      { label: "Mother", value: s.motherName || "—" },
+      { label: "Parent's phone", value: s.guardianPhone || "—" },
+      { label: "Address", value: s.address || "—" },
+    ],
+    attendance: year ? { period: "this school year", pct: year.pct, present: year.present, late: year.late, absent: year.absent, excused: year.excused, link: `/attendance/students/${s.classId}/${s.sectionId}` } : null,
+    exam:
+      latest && result
+        ? {
+            name: latest.name,
+            percentage: result.percentage,
+            gpa: result.gpa,
+            grade: result.grade,
+            rank: result.rank,
+            classSize: all.length,
+            result: result.result,
+            total: result.total,
+            full: result.full,
+            subjects: result.subjects.map((x) => ({ name: exam.subjects.find((v) => v.id === x.subjectId)?.name ?? x.subjectId, marks: x.total, full: x.full, percentage: x.percentage, grade: x.grade, passed: x.passed, absent: x.absent })),
+            link: `/exams/${latest.id}/results`,
+          }
+        : null,
+    fees: { due: sumOf(dues.map((l) => l.open)), lines: dues.length, link: "/finance/dues" },
+  };
+}
 
 export const schoolReports: ReportDefinition[] = [
   {
@@ -259,8 +309,8 @@ export const schoolReports: ReportDefinition[] = [
   },
   {
     id: "student-360",
-    name: "Student 360 Profile",
-    description: "One student's details, attendance, results and fees on a page.",
+    name: "Student Profile",
+    description: "Everything about one student on one page: details, attendance, exam results and fees.",
     occasion: "anytime",
     area: "students",
     icon: "file",
@@ -269,45 +319,36 @@ export const schoolReports: ReportDefinition[] = [
     layout: "portrait",
     source: "Student, attendance, exam and fee records",
     keywords: ["student profile", "360", "student report", "one student"],
-    title: (f) => `Student Profile — ${directory().find((s) => s.id === f.student)?.name ?? ""}`,
-    columns: () => [col("section", "Section"), col("item", "Item", "text", "label"), col("value", "Detail")],
+    title: () => "Student Profile",
+    // The spreadsheet copy: one fact per line, grouped by area.
+    columns: () => [col("section", "Area"), col("item", "What", "text", "label"), col("value", "Value")],
     run: (f) => {
-      const s = directory().find((x) => x.id === f.student);
-      if (!s) return [];
-      const att = attendanceFacts();
-      const exam = examFacts();
-      const fin = feeFacts();
-      const to = s.hasProfile ? `/students/${s.id}` : undefined;
-      const line = (section: string, item: string, value: string, link = to): ReportRow => ({ id: `${section}-${item}`, to: link, cells: { section, item, value } });
-      const year = att.periodStats(sessionStart(att.today), att.today).get(s.id);
-      const latest = exam.latestPublished();
-      const result = latest ? exam.results(latest.id, s.sectionId).find((r) => r.studentId === s.id) : undefined;
-      const due = sumOf(fin.dues.filter((l) => l.studentId === s.id).map((l) => l.open));
+      const p = studentProfile(f.student);
+      if (!p) return [];
+      const line = (section: string, item: string, value: string, link = p.link): ReportRow => ({ id: `${section}-${item}`, to: link, cells: { section, item, value } });
       return [
-        line("Details", "Class and roll", `${s.className} ${s.section} · Roll ${s.roll}`),
-        line("Details", "Admission number", s.admissionNo),
-        line("Details", "Date of birth", s.dateOfBirth),
-        line("Details", "Parents", `${s.fatherName}, ${s.motherName}`),
-        line("Details", "Phone", s.guardianPhone),
-        line("Details", "Address", s.address),
-        line("Attendance", "This school year", year ? `${formatPercent(year.pct)} · ${year.absent} days absent` : "—", `/attendance/students/${s.classId}/${s.sectionId}`),
-        ...(result
+        ...p.details.map((d) => line("Details", d.label, d.value)),
+        line("Attendance", `Attendance, ${p.attendance?.period ?? "this school year"}`, p.attendance ? `${formatPercent(p.attendance.pct)} · ${p.attendance.absent} days absent` : "—", p.attendance?.link),
+        ...(p.exam
           ? [
-              line("Results", latest!.name, `${formatPercent(result.percentage)} · GPA ${result.gpa?.toFixed(2) ?? "—"} · Rank ${result.rank ?? "—"}`),
-              ...result.subjects.map((x) => line("Results", exam.subjects.find((v) => v.id === x.subjectId)?.name ?? x.subjectId, x.absent ? "Absent" : `${x.total} / ${x.full} (${x.grade})`)),
+              line("Results", `${p.exam.name} overall`, `${formatPercent(p.exam.percentage)} · GPA ${p.exam.gpa?.toFixed(2) ?? "—"} · Rank ${p.exam.rank ?? "—"}`, p.exam.link),
+              ...p.exam.subjects.map((x) => line("Results", x.name, x.absent ? "Absent" : `${x.marks} / ${x.full} (${x.grade})`, p.exam!.link)),
             ]
           : [line("Results", "Latest exam", "No published result")]),
-        line("Fees", "Amount due", formatMoney(due), "/finance/dues"),
+        line("Fees", "Amount due", formatMoney(p.fees.due), p.fees.link),
       ];
     },
+    profile: (f) => studentProfile(f.student),
     summary: (_rows, f) => {
-      const s = directory().find((x) => x.id === f.student);
-      if (!s) return [];
-      const att = attendanceFacts();
-      const year = att.periodStats(sessionStart(att.today), att.today).get(s.id);
+      const p = studentProfile(f.student);
+      if (!p) return [];
+      const passed = p.exam ? p.exam.subjects.filter((x) => x.passed && !x.absent).length : 0;
       return [
-        { label: "Student", value: s.name, hint: s.className + " " + s.section, to: s.hasProfile ? `/students/${s.id}` : undefined },
-        { label: "Attendance", value: year ? formatPercent(year.pct) : "—" },
+        { label: "Attendance", value: p.attendance ? formatPercent(p.attendance.pct) : "—", hint: p.attendance ? `${p.attendance.absent} days absent this year` : "No register yet", tone: p.attendance && p.attendance.pct < 75 ? "warning" : undefined, to: p.attendance?.link },
+        { label: "Latest exam", value: p.exam ? formatPercent(p.exam.percentage) : "—", hint: p.exam ? `${p.exam.name} · Grade ${p.exam.grade}` : "No published result", to: p.exam?.link },
+        { label: "Class rank", value: p.exam?.rank ? `${p.exam.rank}` : "—", hint: p.exam ? `out of ${p.exam.classSize} in the section` : undefined },
+        { label: "Subjects passed", value: p.exam ? `${passed} / ${p.exam.subjects.length}` : "—", hint: p.exam ? (passed === p.exam.subjects.length ? "Passed every subject" : `${p.exam.subjects.length - passed} to improve`) : undefined, tone: p.exam && passed < p.exam.subjects.length ? "danger" : undefined },
+        { label: "Fees due", value: formatMoney(p.fees.due), hint: p.fees.due ? "Outstanding" : "All fees cleared", tone: p.fees.due ? "danger" : undefined, to: p.fees.link },
       ];
     },
     signatures: ["Class Teacher", "Principal"],

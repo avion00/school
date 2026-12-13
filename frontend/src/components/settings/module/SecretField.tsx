@@ -18,6 +18,7 @@ export function SecretField({
   onChange,
   onReveal,
   permission,
+  gate,
   id,
   "aria-describedby": describedBy,
 }: {
@@ -29,7 +30,10 @@ export function SecretField({
   value: string;
   onChange: (value: string) => void;
   onReveal: () => Promise<string>;
-  permission: Permission;
+  /** School settings: the permission whose 2-step check guards the key. */
+  permission?: Permission;
+  /** Another 2-step check (the platform console's). */
+  gate?: (title: string, run: () => void) => void;
   id?: string;
   "aria-describedby"?: string;
 }) {
@@ -37,9 +41,10 @@ export function SecretField({
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const typing = editing || !isSet;
+  const check = (title: string, run: () => void) => (gate ? gate(title, run) : withTwoStep(permission!, run));
 
   const reveal = () =>
-    withTwoStep(permission, () => {
+    check(`Show the ${label}`, () => {
       setBusy(true);
       void onReveal()
         .then(setRevealed)
@@ -65,7 +70,7 @@ export function SecretField({
             size="sm"
             variant="outline"
             onClick={() =>
-              withTwoStep(permission, () => {
+              check(`Replace the ${label}`, () => {
                 setRevealed(null);
                 setEditing(true);
               })

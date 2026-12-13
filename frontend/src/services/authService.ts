@@ -11,6 +11,8 @@ import { maskEmail, maskPhone, mobileDigits } from "@/lib/auth/identifier";
 import { clockText, registerFailure, secondsLeft } from "@/lib/auth/lockout";
 import { nextStep, NEW_FLOW, type FlowState, type SignInStep } from "@/lib/auth/flow";
 import { checkOtp, createOtp, otpMessage, resendInMs, type Otp } from "@/lib/auth/otp";
+import type { IdentifierRules, UserTypeId } from "@/lib/settings/platform/schema";
+import { enforcedValues } from "@/services/platform/enforcedRules";
 import { checkPassword } from "@/lib/auth/password";
 import type { IssuedCredential } from "@/lib/auth/slips";
 import { usernameProblem } from "@/lib/auth/username";
@@ -189,11 +191,35 @@ const disabledMessage = (schoolId: SchoolId | null) => `This account has been di
 const lockedError = (seconds: number) =>
   new AuthError(seconds ? `Too many wrong passwords. This account is locked for ${clockText(seconds)}.` : "This account is locked. Contact your school office.", "locked", seconds);
 
+/** A sign-in or reset code, lasting as long as Platform Settings allow. */
+function newOtp(): Otp {
+  const v = enforcedValues();
+  const minutes = (v?.["security.otpExpiryMinutes"] as number | undefined) ?? undefined;
+  return createOtp(Date.now(), undefined, { ttlMs: minutes ? minutes * 60_000 : undefined, attempts: (v?.["security.otpAttempts"] as number | undefined) ?? undefined });
+}
+
+/** Which kind of person an account is, for the sign-in methods allowed to them. */
+function userTypeOf(account: Account): UserTypeId {
+  if (!account.schoolId) return "platform";
+  const roles = rolesOf(account);
+  if (roles.includes("student")) return "students";
+  if (roles.includes("parent")) return "parents";
+  return "staff";
+}
+
+const KIND_WORD = { username: "username", email: "email address", phone: "phone number" } as const;
+
 /** Finds the one account an identifier belongs to; ambiguity is an error. */
 function lookUp(identifier: string): Account | null {
   const found = resolveLogin(credentialIndex(), identifier);
   if (found.status === "ambiguous") throw new AuthError(AMBIGUOUS_MESSAGE[found.kind], "ambiguous");
-  return found.status === "found" ? findAccount(found.accountId) : null;
+  const account = found.status === "found" ? findAccount(found.accountId) : null;
+  // Platform Settings → Sign-in Methods: what each kind of person may type.
+  const allowed = (enforcedValues()?.["signin.identifiers"] as IdentifierRules | undefined)?.[account ? userTypeOf(account) : "staff"];
+  if (account && allowed && !allowed.includes(found.kind)) {
+    throw new AuthError(`You can't sign in with your ${KIND_WORD[found.kind]}. Use your ${allowed.map((k) => KIND_WORD[k]).join(" or ")}.`, "invalid");
+  }
+  return account;
 }
 
 const asActor = (account: Account) => ({ id: account.id, name: account.name, role: account.schoolId ? (rolesOf(account)[0] ?? "staff") : "platform" });
@@ -255,7 +281,7 @@ function stateOf(id: string): SignInState {
   if (step === "two-step") {
     sentTo = codeTarget(account);
     if (!ticket.otp) {
-      ticket.otp = createOtp(Date.now());
+      ticket.otp = newOtp();
       deliver(ticket.otp, sentTo, "Sign-in code");
     }
   }
@@ -476,7 +502,7 @@ export const authService = {
       if (!holder) throw new AuthError("This request has expired. Start again.", "expired");
       const wait = holder.otp ? resendInMs(holder.otp, Date.now()) : 0;
       if (wait) throw new AuthError(`Wait ${Math.ceil(wait / 1000)} seconds before asking again.`, "code");
-      holder.otp = createOtp(Date.now());
+      holder.otp = newOtp();
       if (ticket) deliver(holder.otp, codeTarget(current(ticket.accountId, ticket.schoolId)), "Sign-in code");
       else if (reset!.account) deliver(holder.otp, reset!.sentTo, "Password reset code");
       return holder.otp.sentAt + resendInMs(holder.otp, holder.otp.sentAt);
@@ -524,7 +550,7 @@ export const authService = {
       const sentTo = usable ? destination(usable, identifier.includes("@")) : null;
       if (usable && !sentTo) return { status: "contact-office" };
       const id = newId("reset");
-      const otp = createOtp(Date.now());
+      const otp = newOtp();
       resets.set(id, { account: usable && { id: usable.id, schoolId: usable.schoolId }, otp, sentTo: sentTo ?? "", verified: false });
       if (usable) deliver(otp, sentTo!, "Password reset code");
       return {

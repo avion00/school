@@ -1,6 +1,6 @@
 import { useId, useMemo, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, X } from "lucide-react";
+import { Search, X, type LucideIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 
 import { fieldControlClass } from "@/components/ui/input";
@@ -11,21 +11,39 @@ import { cn } from "@/lib/utils";
 import { SECTION_ICON } from "./sectionIcons";
 import { useVisibleSections } from "./useVisibleSections";
 
+/** One search answer: where it is and the page to open. */
+export interface SearchHit {
+  id: string;
+  label: string;
+  where: string;
+  to: string;
+  icon: LucideIcon;
+}
+
 /**
  * Finds a setting by name, help text or keyword (a few Nepali words too) and
  * jumps to it. A combobox: arrows move, Enter opens, Esc clears.
  */
 export function SettingsSearch({ placeholder = "Search settings…", className }: { placeholder?: string; className?: string }) {
+  const { ids, personal } = useVisibleSections();
+  const find = useMemo(
+    () => (query: string) => searchSettings(query, { sections: ids, personal, limit: 8 }).map((r: SearchResult): SearchHit => ({ id: r.id, label: r.label, where: r.where, to: r.to, icon: SECTION_ICON[r.section] })),
+    [ids, personal],
+  );
+  return <SettingsSearchBox find={find} placeholder={placeholder} className={className} />;
+}
+
+/** The search box itself, over any list of settings (the platform console has its own). */
+export function SettingsSearchBox({ find, placeholder = "Search settings…", className, size = "md" }: { find: (query: string) => SearchHit[]; placeholder?: string; className?: string; size?: "md" | "lg" }) {
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const navigate = useNavigate();
-  const { ids, personal } = useVisibleSections();
   const listId = useId();
-  const results = useMemo(() => searchSettings(query, { sections: ids, personal, limit: 8 }), [query, ids, personal]);
+  const results = useMemo(() => find(query), [find, query]);
   const shown = open && query.trim().length > 0;
 
-  const go = (result: SearchResult) => {
+  const go = (result: SearchHit) => {
     setOpen(false);
     setQuery("");
     navigate(result.to);
@@ -66,7 +84,7 @@ export function SettingsSearch({ placeholder = "Search settings…", className }
         }}
         onFocus={() => setOpen(true)}
         onKeyDown={onKeyDown}
-        className={cn(fieldControlClass, "h-10 w-full pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden")}
+        className={cn(fieldControlClass, "w-full pl-9 pr-9 [&::-webkit-search-cancel-button]:hidden", size === "lg" ? "h-12 text-base" : "h-10")}
       />
       {query && (
         <button
@@ -90,7 +108,7 @@ export function SettingsSearch({ placeholder = "Search settings…", className }
           >
             <ul id={listId} role="listbox" aria-label="Matching settings" className="max-h-80 overflow-y-auto">
               {results.map((r, i) => {
-                const Icon = SECTION_ICON[r.section];
+                const Icon = r.icon;
                 return (
                   <li key={r.id} id={`${listId}-${i}`} role="option" aria-selected={i === active}>
                     <button

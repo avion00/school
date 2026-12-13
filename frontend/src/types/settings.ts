@@ -21,12 +21,13 @@ export type SettingsSectionId =
   | "timetable"
   | "data"
   | "history"
-  | "system";
+  | "system"
+  | "billing";
 
 export type SettingsGroupId = "account" | "school" | "communication" | "modules" | "system";
 
 export type SettingLevel = "school" | "role" | "user";
-export type SettingSource = "default" | "platform" | "school" | "role" | "user";
+export type SettingSource = "default" | "platform" | "school" | "role" | "user" | "enforced";
 export type SettingType = "string" | "enum" | "boolean" | "number" | "color" | "font" | "time" | "date" | "image" | "json" | "action";
 
 /** Stored overrides. A key that is absent at every level falls back to the schema default. */
@@ -38,6 +39,15 @@ export interface SettingsState {
   user: Record<string, Record<string, unknown>>;
   /** The platform's defaults, under every school's own settings (not stored per school). */
   platform?: Record<string, unknown>;
+  /** Values the platform enforces: a school may be stricter ("min"/"max"/"on"), never weaker; "lock" can't change. */
+  enforced?: Record<string, EnforcedSetting>;
+}
+
+export interface EnforcedSetting {
+  kind: "min" | "max" | "on" | "lock";
+  value: unknown;
+  /** "Set by platform (min 10)" */
+  note: string;
 }
 
 export interface SettingsContext {
@@ -180,7 +190,15 @@ export type FeatureFlag =
   | "student.timetable"
   | "student.results"
   | "student.homework"
-  | "student.notices";
+  | "student.notices"
+  | "student.attendance"
+  | "student.messages"
+  | "student.requests"
+  | "student.fees"
+  | "student.aiHelper"
+  | "student.quizzes"
+  | "student.onlineClasses"
+  | "student.leave";
 
 /* ── Notifications and messaging ──────────────────────────────────────── */
 

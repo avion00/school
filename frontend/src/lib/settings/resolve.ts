@@ -5,6 +5,7 @@
  */
 import type { PersonalKey, SettingSource, SettingsContext, SettingsState } from "@/types/settings";
 
+import { enforceValue } from "./platform/enforce";
 import { settingDef, type SettingKey, type SettingValue } from "./schema";
 
 export const EMPTY_STATE: SettingsState = { school: {}, role: {}, user: {} };
@@ -14,6 +15,8 @@ export interface Resolved<T> {
   source: SettingSource;
   /** The role whose default applies (source "role"). */
   roleId?: string;
+  /** The platform holds this setting: "Set by platform (min 10)". */
+  enforced?: string;
 }
 
 const has = (bag: Record<string, unknown> | undefined, key: string): boolean => !!bag && Object.prototype.hasOwnProperty.call(bag, key) && bag[key] !== undefined;
@@ -39,12 +42,23 @@ export function personalKeys(state: SettingsState, roleId: string): PersonalKey[
  */
 export function canOverride(state: SettingsState, key: SettingKey, context: SettingsContext = {}): boolean {
   const def = settingDef(key);
+  if (state.enforced?.[key]?.kind === "lock") return false;
   if (!def.levels.includes("user")) return false;
   if (def.personal) return (context.roleIds ?? []).some((r) => personalKeys(state, r).includes(def.personal!));
   return true;
 }
 
 export function resolveSetting<K extends SettingKey>(state: SettingsState, key: K, context: SettingsContext = {}): Resolved<SettingValue<K>> {
+  const found = resolveOwn(state, key, context);
+  const rule = state.enforced?.[key];
+  if (!rule) return found;
+  const result = enforceValue(rule.kind, rule.value, found.source === "default" ? undefined : found.value);
+  // A locked or clamped value is the platform's; a stricter school value stays the school's, but is still marked as held.
+  if (rule.kind === "lock" || result.clamped || found.source === "default") return { value: result.value as SettingValue<K>, source: "enforced", enforced: rule.note };
+  return { ...found, enforced: rule.note };
+}
+
+function resolveOwn<K extends SettingKey>(state: SettingsState, key: K, context: SettingsContext): Resolved<SettingValue<K>> {
   const def = settingDef(key);
   const as = (value: unknown) => value as SettingValue<K>;
   const { userId, roleIds = [] } = context;

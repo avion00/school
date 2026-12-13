@@ -1,10 +1,11 @@
 /** The platform's search index: platform entities only. */
 import { platformRoleName } from "@/lib/access/platform";
+import { searchPlatformSettings } from "@/lib/settings/platform/sections";
 import { platformState } from "@/services/platform/platformStore";
 
 export interface PlatformHit {
   id: string;
-  kind: "school" | "person" | "page";
+  kind: "school" | "person" | "page" | "setting";
   title: string;
   subtitle: string;
   to: string;
@@ -21,5 +22,8 @@ export function searchPlatform(term: string, pages: { to: string; label: string 
     }),
     ...pages.map((p): PlatformHit => ({ id: `page:${p.to}`, kind: "page", title: p.label, subtitle: "Page", to: p.to })),
   ];
-  return all.filter((h) => !wanted || `${h.title} ${h.subtitle}`.toLowerCase().includes(wanted)).slice(0, 20);
+  const found = all.filter((h) => !wanted || `${h.title} ${h.subtitle}`.toLowerCase().includes(wanted));
+  // Platform settings, by name, keyword or help text (Platform Settings' own search).
+  const settings = wanted ? searchPlatformSettings(wanted, { limit: 8 }).map((r): PlatformHit => ({ id: `setting:${r.id}`, kind: "setting", title: r.label, subtitle: `Platform Settings · ${r.where}`, to: r.to })) : [];
+  return [...found.slice(0, 12), ...settings].slice(0, 20);
 }

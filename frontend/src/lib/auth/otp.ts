@@ -14,9 +14,10 @@ export interface Otp {
   sentAt: number;
 }
 
-export function createOtp(now: number, random: Random = secureRandom): Otp {
+/** `rules`: the platform's code expiry and attempts (Platform Settings → Security Rules). */
+export function createOtp(now: number, random: Random = secureRandom, rules: { ttlMs?: number; attempts?: number } = {}): Otp {
   const code = String(random(10 ** OTP_DIGITS)).padStart(OTP_DIGITS, "0");
-  return { code, expiresAt: now + OTP_TTL_MS, attemptsLeft: OTP_ATTEMPTS, sentAt: now };
+  return { code, expiresAt: now + (rules.ttlMs ?? OTP_TTL_MS), attemptsLeft: rules.attempts ?? OTP_ATTEMPTS, sentAt: now };
 }
 
 export type OtpCheck = { ok: true; otp: Otp } | { ok: false; otp: Otp; reason: "wrong" | "expired" | "used-up" };

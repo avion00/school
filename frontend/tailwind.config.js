@@ -312,6 +312,16 @@ export default {
         spring: "var(--ease-spring)",
       },
       keyframes: {
+        "dialog-in": {
+          from: { opacity: "0", transform: "translateY(14px) scale(0.965)" },
+          to: { opacity: "1", transform: "none" },
+        },
+        "dialog-out": {
+          from: { opacity: "1", transform: "none" },
+          to: { opacity: "0", transform: "translateY(8px) scale(0.98)" },
+        },
+        "overlay-in": { from: { opacity: "0" }, to: { opacity: "1" } },
+        "overlay-out": { from: { opacity: "1" }, to: { opacity: "0" } },
         "accordion-down": {
           from: { height: "0" },
           to: { height: "var(--radix-accordion-content-height)" },
@@ -322,6 +332,10 @@ export default {
         },
       },
       animation: {
+        "dialog-in": "dialog-in 320ms cubic-bezier(0.16, 1, 0.3, 1) both",
+        "dialog-out": "dialog-out 160ms cubic-bezier(0.4, 0, 1, 1) both",
+        "overlay-in": "overlay-in 240ms ease-out both",
+        "overlay-out": "overlay-out 180ms ease-in both",
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
       },

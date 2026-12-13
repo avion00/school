@@ -11,11 +11,13 @@ import { captureSchool, currentSchoolId } from "@/lib/tenancy/context";
 import { scopedService } from "@/services/tenantClient";
 import { seedProfile } from "@/mocks/schools";
 import { tenantState } from "@/lib/tenancy/tenantStore";
-import { formatDate, formatMoney } from "@/lib/format";
+import { formatDate, formatMoney, formatMonth } from "@/lib/format";
 import { ask, parseSpec } from "@/lib/reports/askParser";
 import { columnsOf, normaliseSpec, specProblems, specToDefinition, subjectOf, suggestTitle } from "@/lib/reports/builder";
 import { attendanceFacts, directory, examFacts, feeFacts, studentLink } from "@/lib/reports/catalogue/shared";
-import { fiscalYearOf, formatSerial, nextSerials, templateOf } from "@/lib/reports/certificates";
+import { fiscalYearOf, formatSerial, genderWords, LETTER_STARTERS, nextSerials, templateOf, templateProblems } from "@/lib/reports/certificates";
+import { auditService } from "@/services/auditService";
+import { currentSubject } from "@/services/accessSession";
 import { monthRange, monthsBetween, sessionName, shortMonth, termRange, sessionStart } from "@/lib/reports/periods";
 import { findReport, REPORTS, reportMeta } from "@/lib/reports/registry";
 import { NOT_IN_PLAN_MESSAGE } from "@/lib/tenancy/modules";
@@ -28,13 +30,20 @@ import { scheduleStore } from "@/services/scheduleStore";
 import { mockRequest, QUICK_DELAY, ServiceError } from "@/services/source";
 import { getStaffReportFacts } from "@/services/teacherService";
 import type {
-  AskResult, BuilderRecord, BuilderSpec, CertificateOptions, CertificateOverview, CertificatePerson, CertificateType, DownloadRecord,
-  FilterValues, IssuedCertificate, LibraryData, MonthlyPack, OverviewData, OverviewQuery, ReportClock, ReportDefinition,
+  AskResult, BuilderRecord, BuilderSpec, CertificateOptions, CertificateTemplate, LetterInput, TemplateSummary, CertificateOverview, CertificatePerson, CertificateType, DownloadRecord,
+  FilterValues, IssuedCertificate, LibraryData, MonthlyPack, OverviewData, PackEdit, OverviewQuery, ReportClock, ReportDefinition,
   ReportInfo, ReportReference, ReportResult, ReportScheduleEntry, SavedReport, ScheduleInput, SharedReport,
 } from "@/types/reports";
 
 const DOWNLOAD_DAYS = 90;
-const CERT_TYPES: CertificateType[] = ["transfer", "character", "bonafide", "fee-clearance", "experience"];
+const BUILT_IN_TYPES: CertificateType[] = ["transfer", "character", "bonafide", "fee-clearance", "experience"];
+/** Ready-made letters the demo school already uses (id → status). */
+const DEMO_TEMPLATES: { starter: string; id: string; status: "active" | "draft" }[] = [
+  { starter: "recommendation", id: "tpl-recommendation", status: "active" },
+  { starter: "achievement", id: "tpl-achievement", status: "active" },
+  { starter: "relieving", id: "tpl-relieving", status: "active" },
+  { starter: "salary", id: "tpl-salary", status: "draft" },
+];
 
 interface Store {
   favorites: Set<string>;
@@ -43,7 +52,10 @@ interface Store {
   shared: SharedReport[];
   downloads: DownloadRecord[];
   pack: MonthlyPack["sections"];
+  packTitle: string;
+  packNote: string;
   issued: IssuedCertificate[] | null;
+  templates: CertificateTemplate[] | null;
   seq: number;
 }
 
@@ -56,7 +68,10 @@ const db = (): Store =>
     shared: sharedSeed(),
     downloads: downloadSeed(),
     pack: packSeed(),
+    packTitle: "Monthly School Pack",
+    packNote: "",
     issued: null,
+    templates: null,
     seq: 1,
   });
 
@@ -79,11 +94,12 @@ function takeSerials(issued: IssuedCertificate[], type: CertificateType, date: s
   const school = currentSchoolId();
   const fy = fiscalYearOf(date);
   const key = `certificate:${type}:${fy}`;
-  const fromRegister = nextSerials(issued, type, date, 1)[0];
+  const prefix = findTemplate(type).prefix;
+  const fromRegister = nextSerials(issued, type, date, 1, prefix)[0];
   seedSequence(school, key, Number(/(\d+)$/.exec(fromRegister)?.[1] ?? 1) - 1);
   const first = peekSequence(school, key) + 1;
   if (commit) setSequence(school, key, first + count - 1);
-  return Array.from({ length: count }, (_, i) => formatSerial(type, fy, first + i));
+  return Array.from({ length: count }, (_, i) => formatSerial(prefix, fy, first + i));
 }
 
 /* ── Reference (filter choices) ───────────────────────────────────────── */
@@ -217,8 +233,9 @@ function pack(): MonthlyPack {
   const schedule = scheduleStore.get("reports-pack");
   const month = attendanceFacts().today.slice(0, 7);
   return {
-    title: "Monthly School Pack",
-    monthLabel: `${shortMonth(month)} ${month.slice(0, 4)}`,
+    title: db().packTitle,
+    note: db().packNote,
+    monthLabel: formatMonth(month, { style: "monthYearLong", compact: true }),
     sections: db().pack.map((s) => ({ ...s })),
     scheduleId: schedule?.id ?? null,
     scheduleLabel: schedule?.scheduleLabel ?? "Not scheduled",
@@ -278,6 +295,7 @@ function studentPeople(classId: string): CertificatePerson[] {
           session,
           due: formatMoney(due),
           feeStatus: due ? "Fees due" : "All fees cleared",
+          ...genderWords(s.gender, "student"),
         },
       };
     });
@@ -294,15 +312,151 @@ function staffPeople(): CertificatePerson[] {
       classId: null,
       photoUrl: t.photoUrl,
       feesDue: null,
-      fields: { name: `${t.title} ${t.fullName}`, designation: t.designation, department: departmentName(t.department), joined: longDate(t.joinedOn.slice(0, 10)) },
+      fields: { name: `${t.title} ${t.fullName}`, designation: t.designation, department: departmentName(t.department), joined: longDate(t.joinedOn.slice(0, 10)), ...genderWords(t.gender, "staff"), title: t.title },
     }));
 }
 
-const peopleFor = (type: CertificateType, classId: string) => (templateOf(type).who === "staff" ? staffPeople() : studentPeople(classId));
+const peopleOf = (who: CertificateTemplate["who"], classId: string) => (who === "staff" ? staffPeople() : studentPeople(classId));
+const peopleFor = (type: CertificateType, classId: string) => peopleOf(findTemplate(type).who, classId);
+
+/* ── Templates ────────────────────────────────────────────────────────── */
+
+const builtInCopy = (type: CertificateType): CertificateTemplate => {
+  const t = templateOf(type);
+  return { ...structuredClone(t), status: "active", inputs: [], defaults: { photo: true, qr: true, signature: true } };
+};
+
+function templates(): CertificateTemplate[] {
+  const s = db();
+  if (s.templates) return s.templates;
+  const seededOn = `${documentDate()}T09:00:00`;
+  const by = seedProfile().principal.name;
+  s.templates = [
+    ...BUILT_IN_TYPES.map(builtInCopy),
+    ...DEMO_TEMPLATES.map(({ starter, id, status }) => {
+      const from = LETTER_STARTERS.find((x) => x.id === starter)!.template;
+      return { ...structuredClone(from), type: id, status, updatedAt: seededOn, updatedBy: by };
+    }),
+  ];
+  return s.templates;
+}
+
+/** A template by id; built-ins fall back to their default wording. */
+function findTemplate(type: CertificateType): CertificateTemplate {
+  return templates().find((t) => t.type === type) ?? templateOf(type);
+}
+
+const sameWording = (a: CertificateTemplate, b: CertificateTemplate) => JSON.stringify([a.title, a.body, a.signatures, a.prefix, a.label]) === JSON.stringify([b.title, b.body, b.signatures, b.prefix, b.label]);
+
+function templateSummaries(): TemplateSummary[] {
+  const all = register();
+  const today = documentDate();
+  const fy = fiscalYearOf(today);
+  return templates().map((template) => {
+    const mine = all.filter((c) => c.type === template.type && c.fiscalYear === fy);
+    return {
+      template: structuredClone(template),
+      issued: mine.length,
+      lastIssued: mine.reduce<string | null>((max, c) => (!max || c.issuedOn > max ? c.issuedOn : max), null),
+      nextSerial: takeSerials(all, template.type, today, 1, false)[0],
+      edited: Boolean(template.builtIn) && !sameWording(template, builtInCopy(template.type)),
+    };
+  });
+}
+
+const TEMPLATE_ROUTE = (id: string) => `/reports/templates/${id}`;
+function logTemplate(action: string, t: CertificateTemplate, item: string) {
+  auditService.record({ module: "reports", area: "templates", action, item, record: { module: "reports", type: "letter-template", id: t.type, label: t.label, route: TEMPLATE_ROUTE(t.type) }, targets: [t.type] });
+}
+
+function cleanTemplate(input: CertificateTemplate): CertificateTemplate {
+  const lines = (l: string[]) => l.map((x) => x.trimEnd()).filter((x) => x.trim());
+  return {
+    ...input,
+    label: input.label.trim().slice(0, 60),
+    description: input.description?.trim().slice(0, 120) ?? "",
+    prefix: input.prefix.trim().toUpperCase(),
+    title: { en: input.title.en.trim(), ne: input.title.ne.trim() },
+    body: { en: lines(input.body.en), ne: lines(input.body.ne) },
+    inputs: (input.inputs ?? []).map((i) => ({ ...i, label: i.label.trim(), choices: i.kind === "choice" ? (i.choices ?? []).map((c) => c.trim()).filter(Boolean) : undefined })),
+  };
+}
+
+function saveTemplate(input: CertificateTemplate): CertificateTemplate {
+  const list = templates();
+  const isNew = !list.some((t) => t.type === input.type);
+  const t = cleanTemplate({ ...input, type: isNew ? nextId("tpl") : input.type });
+  const existing = list.find((x) => x.type === t.type);
+  if (existing?.builtIn) {
+    // Built-ins keep who they are for: their details come from the school's records.
+    t.builtIn = true;
+    t.who = existing.who;
+  }
+  const problems = templateProblems(t, list);
+  if (problems.length) throw new ServiceError(problems[0]);
+  t.updatedAt = new Date().toISOString();
+  t.updatedBy = currentSubject().name;
+  if (existing) Object.assign(existing, t);
+  else list.push(t);
+  logTemplate(isNew ? "created" : "updated", t, `${isNew ? "Template created" : "Template updated"}: ${t.label}`);
+  return structuredClone(t);
+}
+
+function uniquePrefix(base: string): string {
+  const taken = new Set(templates().map((t) => t.prefix));
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  if (!taken.has(base)) return base;
+  for (const l of letters) if (!taken.has(`${base.slice(0, 3)}${l}`)) return `${base.slice(0, 3)}${l}`;
+  return base;
+}
+
+function duplicateTemplate(id: string): CertificateTemplate {
+  const from = findTemplate(id);
+  const copy: CertificateTemplate = { ...structuredClone(from), type: nextId("tpl"), builtIn: false, label: `${from.label} (copy)`.slice(0, 60), prefix: uniquePrefix(from.prefix), status: "draft", updatedAt: new Date().toISOString(), updatedBy: currentSubject().name };
+  templates().push(copy);
+  logTemplate("created", copy, `Template copied from ${from.label}: ${copy.label}`);
+  return structuredClone(copy);
+}
+
+function setTemplateStatus(id: string, status: "active" | "draft"): CertificateTemplate {
+  const t = templates().find((x) => x.type === id);
+  if (!t) throw new ServiceError("Template not found.");
+  if (t.builtIn && status === "draft") throw new ServiceError("Built-in documents are always available.");
+  t.status = status;
+  t.updatedAt = new Date().toISOString();
+  t.updatedBy = currentSubject().name;
+  logTemplate("updated", t, `${t.label} ${status === "active" ? "made ready to issue" : "moved to drafts"}`);
+  return structuredClone(t);
+}
+
+function deleteTemplate(id: string): void {
+  const list = templates();
+  const i = list.findIndex((x) => x.type === id);
+  if (i < 0) throw new ServiceError("Template not found.");
+  if (list[i].builtIn) throw new ServiceError("Built-in documents can't be deleted. Restore the default wording instead.");
+  const [gone] = list.splice(i, 1);
+  // Documents already issued keep the wording they were printed with.
+  logTemplate("deleted", gone, `Template deleted: ${gone.label}`);
+}
+
+function restoreTemplate(id: string): CertificateTemplate {
+  const t = templates().find((x) => x.type === id);
+  if (!t?.builtIn) throw new ServiceError("Only built-in documents have a default to restore.");
+  Object.assign(t, builtInCopy(id), { updatedAt: new Date().toISOString(), updatedBy: currentSubject().name });
+  logTemplate("updated", t, `Default wording restored: ${t.label}`);
+  return structuredClone(t);
+}
 
 const DEFAULT_CERT_OPTIONS: CertificateOptions = { language: "en", photo: true, qr: true, signature: true, conduct: "Good", reason: "Completed studies at this level", allowDues: false };
 
 /** The documents already issued this fiscal year (seeded once). */
+/** A believable answer for a seeded document. */
+function sampleAnswer(i: LetterInput, today: string): string {
+  if (i.kind === "choice") return i.choices?.[0] ?? "";
+  if (i.kind === "date") return longDate(today);
+  return i.hint?.replace(/^e\.g\.\s*/, "") ?? i.label;
+}
+
 function register(): IssuedCertificate[] {
   const s = db();
   if (s.issued) return s.issued;
@@ -312,15 +466,19 @@ function register(): IssuedCertificate[] {
   const students = studentPeople("all").filter((p) => !(dues.get(p.id) ?? 0));
   const staff = staffPeople();
   const out: IssuedCertificate[] = [];
-  CERT_TYPES.forEach((type, t) => {
-    const people = templateOf(type).who === "staff" ? staff : students;
-    const serials = nextSerials([], type, today, ISSUED_COUNTS[type]);
+  templates()
+    .filter((x) => x.status === "active")
+    .forEach((template, t) => {
+    const { type, who, prefix } = template;
+    const people = who === "staff" ? staff : students;
+    const serials = nextSerials([], type, today, ISSUED_COUNTS[type] ?? 0, prefix);
+    const answers = Object.fromEntries((template.inputs ?? []).map((i) => [i.key, sampleAnswer(i, today)]));
     serials.forEach((serial, i) => {
       const person = people[(i * 13 + t * 5) % people.length];
       // Oldest first: spread from the start of the fiscal year to last week.
       const span = Math.round((Date.parse(today) - Date.parse(`${fy - 57}-07-17`)) / 86_400_000) - 7;
       const issuedOn = new Date(Date.parse(`${fy - 57}-07-17`) + Math.round((span * (i + 1)) / serials.length) * 86_400_000).toISOString().slice(0, 10);
-      out.push({ id: `cert-${type}-${i + 1}`, serial, type, fiscalYear: fy, personId: person.id, personName: person.name, detail: person.detail, issuedOn, issuedBy: seedProfile().principal.name, fields: { ...person.fields, conduct: "Good", reason: DEFAULT_CERT_OPTIONS.reason, date: longDate(issuedOn) }, options: DEFAULT_CERT_OPTIONS, reprints: 0 });
+      out.push({ id: `cert-${type}-${i + 1}`, serial, type, fiscalYear: fy, personId: person.id, personName: person.name, detail: person.detail, issuedOn, issuedBy: seedProfile().principal.name, fields: { ...person.fields, ...answers, conduct: "Good", reason: DEFAULT_CERT_OPTIONS.reason, date: longDate(issuedOn) }, options: { ...DEFAULT_CERT_OPTIONS, inputs: answers }, reprints: 0, ...(!template.builtIn && { template: structuredClone(template) }) });
     });
   });
   s.issued = out;
@@ -331,14 +489,21 @@ function certificateOverview(): CertificateOverview {
   const all = register();
   const today = documentDate();
   const fy = fiscalYearOf(today);
-  const counts = Object.fromEntries(CERT_TYPES.map((t) => [t, all.filter((c) => c.type === t && c.fiscalYear === fy).length])) as CertificateOverview["counts"];
-  const next = Object.fromEntries(CERT_TYPES.map((t) => [t, takeSerials(all, t, today, 1, false)[0]])) as CertificateOverview["nextSerial"];
+  const types = templates().map((t) => t.type);
+  const counts = Object.fromEntries(types.map((t) => [t, all.filter((c) => c.type === t && c.fiscalYear === fy).length])) as CertificateOverview["counts"];
+  const next = Object.fromEntries(types.map((t) => [t, takeSerials(all, t, today, 1, false)[0]])) as CertificateOverview["nextSerial"];
   return { counts, today, nextSerial: next };
 }
 
 function issue(type: CertificateType, personIds: string[], options: CertificateOptions): IssuedCertificate[] {
   if (!personIds.length) throw new ServiceError("Choose at least one person.");
-  const template = templateOf(type);
+  const template = findTemplate(type);
+  if (template.status === "draft") throw new ServiceError(`${template.label} is a draft. Make it ready to issue first.`);
+  const answers = Object.fromEntries((template.inputs ?? []).map((i) => [i.key, options.inputs?.[i.key]?.trim() ?? ""]));
+  const missing = (template.inputs ?? []).find((i) => i.required && !answers[i.key]);
+  if (missing) throw new ServiceError(`Fill in "${missing.label}".`);
+  // Dates are picked as ISO and printed long.
+  const printed = Object.fromEntries((template.inputs ?? []).map((i) => [i.key, i.kind === "date" && answers[i.key] ? longDate(answers[i.key]) : answers[i.key]]));
   const byId = new Map(peopleFor(type, "all").map((p) => [p.id, p]));
   const chosen = personIds.map((id) => byId.get(id)).filter((p): p is CertificatePerson => Boolean(p));
   if (type === "transfer" && !options.allowDues && chosen.some((p) => (p.feesDue ?? 0) > 0)) {
@@ -358,9 +523,10 @@ function issue(type: CertificateType, personIds: string[], options: CertificateO
     detail: p.detail,
     issuedOn: today,
     issuedBy: seedProfile().principal.name,
-    fields: { ...p.fields, conduct: options.conduct, reason: options.reason, date: longDate(today) },
-    options: { ...options },
+    fields: { ...p.fields, ...printed, conduct: options.conduct, reason: options.reason, date: longDate(today) },
+    options: { ...options, inputs: answers },
     reprints: 0,
+    template: structuredClone(template),
   }));
   all.push(...made);
   return made;
@@ -430,9 +596,19 @@ export const reportService = scopedService({
   run: (reportId: string, filters: FilterValues) => request<ReportResult | null>(() => run(reportId, filters), null),
   /* Monthly pack */
   getPack: () => request<MonthlyPack | null>(pack, null),
-  savePack: (included: string[]) =>
+  /** Pass the included ids, or the whole edit (name, cover note, order and parts). */
+  savePack: (input: string[] | PackEdit) =>
     request(() => {
-      for (const s of db().pack) s.included = included.includes(s.id);
+      const edit: PackEdit = Array.isArray(input) ? { title: db().packTitle, note: db().packNote, order: db().pack.map((s) => s.id), included: input } : input;
+      const title = edit.title.trim();
+      if (!title) throw new ServiceError("Give the pack a name.");
+      if (!edit.included.length) throw new ServiceError("Keep at least one part in the pack.");
+      const byId = new Map(db().pack.map((s) => [s.id as string, s]));
+      const ordered = [...edit.order.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])), ...db().pack.filter((s) => !edit.order.includes(s.id))];
+      for (const s of ordered) s.included = edit.included.includes(s.id);
+      db().pack = ordered;
+      db().packTitle = title.slice(0, 80);
+      db().packNote = edit.note.trim().slice(0, 400);
       return pack();
     }, null),
   buildPack: (month?: string) => request<ReportResult[]>(() => packReports(month), []),
@@ -527,6 +703,15 @@ export const reportService = scopedService({
   getCertificateOverview: () => request<CertificateOverview | null>(certificateOverview, null),
   getCertificatePeople: (type: CertificateType, classId: string) => request<CertificatePerson[]>(() => peopleFor(type, classId), []),
   issueCertificates: (type: CertificateType, personIds: string[], options: CertificateOptions) => request(() => issue(type, personIds, options), []),
+  /* Letter templates */
+  getTemplates: () => request<TemplateSummary[]>(templateSummaries, []),
+  getTemplate: (id: string) => request<CertificateTemplate | null>(() => structuredClone(templates().find((t) => t.type === id) ?? null), null),
+  getTemplatePeople: ({ who, classId }: { who: CertificateTemplate["who"]; classId: string }) => request<CertificatePerson[]>(() => peopleOf(who, classId).slice(0, 60), []),
+  saveTemplate: (t: CertificateTemplate) => request(() => saveTemplate(t), null as CertificateTemplate | null),
+  duplicateTemplate: (id: string) => request(() => duplicateTemplate(id), null as CertificateTemplate | null),
+  setTemplateStatus: ({ id, status }: { id: string; status: "active" | "draft" }) => request(() => setTemplateStatus(id, status), null as CertificateTemplate | null),
+  deleteTemplate: (id: string) => request(() => deleteTemplate(id), undefined),
+  restoreTemplate: (id: string) => request(() => restoreTemplate(id), null as CertificateTemplate | null),
   getRegister: () => request(() => [...register()].sort((a, b) => b.issuedOn.localeCompare(a.issuedOn) || b.serial.localeCompare(a.serial)), [] as IssuedCertificate[]),
   /** A copy is marked "Duplicate" when printed. */
   reprint: (id: string) =>

@@ -10,6 +10,7 @@ import { formatDate, formatDateRange, formatMoney } from "@/lib/format";
 import { currentSchoolId, withTenant } from "@/lib/tenancy/context";
 import { seedProfile, seedSection } from "@/mocks/schools";
 import { accessNow, currentSubject } from "@/services/accessSession";
+import { demoStudentIds } from "@/services/student/demoStudents";
 
 export interface SeedEvent {
   type: NotificationType;
@@ -171,7 +172,19 @@ export async function seedNotifications(): Promise<SeedEvent[]> {
     ].forEach((d, i) => events.push({ type: "teacher-leave-requested", read: true, done: decided, input: { id: `leave-done-${i}`, at: ago(d.hours), actor: null, data: { person: d.person, dates: d.dates, reason: "Family function" } } }));
   };
 
-  for (const section of [staffSection, attendanceSection, financeSection, examSection, generalSection]) {
+  /** What each demo student finds in their bell (student app). */
+  const studentSection = () => {
+    const ids = Object.values(demoStudentIds((id) => access.db().users.some((u) => u.type === "student" && u.status === "active" && u.linkedRecord.id === id)));
+    if (!ids.length) return;
+    const to = { studentIds: ids };
+    add("student-timetable-change", 0.8, { id: `stu-sub:${today}`, member: "sub", auto: "Teacher on leave", to, data: { title: "A substitute teacher today", when: `${formatDate(today)}, Period 3`, detail: "Your usual teacher is away" } }, false);
+    add("student-notice", 3, { id: "stu-notice-winter", actor: null, to, data: { title: "Winter uniform from Sunday", from: "Principal's office" } }, false);
+    add("student-exam-reminder", 6, { id: "stu-exam-remind", auto: "Exam routine published", to, data: { exam: "Second Terminal Exam", when: "in two weeks", detail: "Check the routine and start revising" } }, false);
+    add("student-event-reminder", 26, { id: "stu-event-remind", auto: "Event reminder", to, data: { title: "Inter-house quiz", when: "Friday, 11:00 AM", place: "Main hall" } });
+    add("homework-checked", 30, { id: "stu-hw-checked", actor: null, to, data: { subject: "Science", title: "Plant cell diagram", feedback: "Well labelled!" } });
+  };
+
+  for (const section of [staffSection, attendanceSection, financeSection, examSection, generalSection, studentSection]) {
     await pause();
     withTenant(school, section);
   }

@@ -180,7 +180,7 @@ export function PlatformSchoolPage() {
   );
 }
 
-const SOON: Record<string, string> = { billing: "Plans & Billing", templates: "Templates", support: "Support", settings: "Platform Settings", audit: "Audit" };
+const SOON: Record<string, string> = { templates: "Templates", support: "Support", audit: "Audit" };
 
 export function PlatformSoonPage() {
   const { page = "" } = useParams();

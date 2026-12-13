@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as Collapsible from "@radix-ui/react-collapsible";
-import { ArrowRight, ChevronDown, Sparkles } from "lucide-react";
+import { ArrowRight, ChevronDown, Paperclip, Sparkles } from "lucide-react";
 
 import { AIThinking } from "@/components/ai/AiBits";
 import { LeaveRequestRow } from "@/components/leave/LeaveRequestRow";
@@ -22,12 +22,15 @@ export function LeaveRequestCard({
   leave,
   onApprove,
   onReject,
+  onViewAttachment,
   approving,
   defaultOpen,
 }: {
   leave: LeaveRequest;
   onApprove: () => void;
   onReject: () => void;
+  /** Opens the attached leave application. */
+  onViewAttachment: () => void;
   approving?: boolean;
   defaultOpen?: boolean;
 }) {
@@ -46,6 +49,24 @@ export function LeaveRequestCard({
         chips={<StatusChip tone={type.tone}>{type.label}</StatusChip>}
         meta={formatLeaveRange(leave.from, leave.to, leave.days)}
         reason={leave.reason}
+        attachment={
+          leave.attachment ? (
+            <button
+              type="button"
+              onClick={onViewAttachment}
+              aria-label={`View leave application: ${leave.attachment.name}`}
+              className="inline-flex max-w-[16rem] items-center gap-1.5 rounded-pill border border-border bg-surface px-2.5 py-0.5 text-xs font-medium text-fg transition-colors duration-fast hover:border-primary/40 hover:bg-primary-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+            >
+              <Paperclip className="h-3.5 w-3.5 shrink-0" aria-hidden />
+              <span className="truncate">{leave.attachment.name}</span>
+            </button>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-xs text-fg-muted/80">
+              <Paperclip className="h-3.5 w-3.5" aria-hidden />
+              No application attached
+            </span>
+          )
+        }
         aside={
           <div className="text-right text-xs">
             <p className="text-fg-muted">Balance</p>

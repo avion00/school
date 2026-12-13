@@ -17,6 +17,8 @@ import { tenantKey } from "@/lib/tenancy/storage";
 import { tenantState } from "@/lib/tenancy/tenantStore";
 import { defaultSubject, SEED_ROLES } from "@/mocks/accessRoles";
 import { seedProfile } from "@/mocks/schools";
+import { enforceSecurityRules, type RuleLock } from "@/lib/settings/platform/enforce";
+import { enforcedValues, enforcedVersion, subscribeEnforced } from "@/services/platform/enforcedRules";
 
 export const ACCESS_TODAY = "2025-11-26";
 const START_SECONDS = 10.5 * 3600;
@@ -39,7 +41,12 @@ export interface SessionState {
   /** Entered a 2-step code during this session. */
   verified: boolean;
   roles: Role[];
+  /** The rules in force: the school's own, with the platform's enforced values applied. */
   rules: SecurityRules;
+  /** What the school chose itself (before the platform's rules). */
+  ownRules?: SecurityRules;
+  /** Rules the platform holds, by rule path ("password.minLength"). */
+  ruleLocks?: Record<string, RuleLock>;
 }
 
 const devKey = () => tenantKey("dev-user", currentSchoolId());
@@ -95,7 +102,18 @@ function publish(patch: Partial<SessionState> = {}) {
   listeners.forEach((l) => l());
 }
 
-export const getSession = () => state;
+let enforcedCache: { state: SessionState; version: number; value: SessionState } | null = null;
+
+/** The session, with the platform's enforced security rules applied (stable between changes). */
+export function getSession(): SessionState {
+  const platform = enforcedValues();
+  if (!platform) return state;
+  if (enforcedCache?.state === state && enforcedCache.version === enforcedVersion()) return enforcedCache.value;
+  const { rules, locks } = enforceSecurityRules(state.rules, platform);
+  enforcedCache = { state, version: enforcedVersion(), value: { ...state, rules, ownRules: state.rules, ruleLocks: locks } };
+  return enforcedCache.value;
+}
+subscribeEnforced(() => listeners.forEach((l) => l()));
 export const currentSubject = () => state.user;
 /** The subject mock data must be narrowed to; null = no narrowing. */
 export const scopedSubject = () => (state.override ? state.user : null);
@@ -154,7 +172,7 @@ export const sessionCan = (permission: Permission, resource?: AccessResource) =>
 
 export const sessionAccess = () => effectiveAccess(state.user, { roles: state.roles, now: ACCESS_TODAY });
 
-export const sessionNeedsCode = (permission: Permission) => needsVerification(permission, state.rules, state.verified);
+export const sessionNeedsCode = (permission: Permission) => needsVerification(permission, getSession().rules, state.verified);
 
 /** Mock services: refuse a write the acting user isn't allowed to make. */
 export function assertCan(permission: Permission, resource?: AccessResource) {

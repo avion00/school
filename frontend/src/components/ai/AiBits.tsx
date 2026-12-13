@@ -37,6 +37,16 @@ export function AiBadge({ children = "Powered by AI", className }: { children?: 
   );
 }
 
+/** Shown in place of an AI card while the platform has AI switched off. */
+export function AiUnavailable({ className }: { className?: string }) {
+  return (
+    <p role="status" className={cn("flex items-center gap-2 text-sm text-fg-muted", className)}>
+      <Sparkles className="h-4 w-4 shrink-0 text-ai/60" aria-hidden />
+      AI features are temporarily unavailable.
+    </p>
+  );
+}
+
 /** Small "✨ auto-filled" tag next to a form label (fields filled by AI / automation). */
 export function AutoFilledTag({ label = "auto-filled", className }: { label?: string; className?: string }) {
   return (

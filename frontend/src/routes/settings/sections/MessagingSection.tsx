@@ -3,6 +3,7 @@ import { Bell, MessageSquare, Moon, Send, Wand2, AlarmClock } from "lucide-react
 import { DraftBar } from "@/components/settings/module/DraftBar";
 import { SettingField } from "@/components/settings/module/fields";
 import { SectionHeading } from "@/components/settings/module/SectionHeading";
+import { SenderIdRequest } from "@/components/settings/module/SenderIdRequest";
 import { SettingRow, SettingsCard } from "@/components/settings/module/SettingRow";
 import { Callout } from "@/components/ui/Callout";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -12,6 +13,7 @@ import { useCredits } from "@/hooks/communication/useCommunication";
 import { useFormat } from "@/hooks/useFormat";
 import { NOTIFY_CHANNELS } from "@/lib/settings/notifications";
 import { sectionKeys } from "@/lib/settings/schema";
+import { USE_MOCKS } from "@/services/source";
 import type { MessageType, NotifyChannel } from "@/types/settings";
 
 const KEYS = sectionKeys("messaging");
@@ -46,6 +48,7 @@ export function MessagingSection() {
       <SettingsCard title="Sender" icon={Send}>
         <SettingField draft={draft} field="messaging.senderName" />
         <SettingField draft={draft} field="messaging.smsSenderId" />
+        {USE_MOCKS && <SenderIdRequest />}
         <SettingField draft={draft} field="messaging.replyTo" type="email" />
         <SettingField draft={draft} field="messaging.language" options={[{ value: "en", label: "English" }, { value: "ne", label: "नेपाली" }].filter((o) => languages.includes(o.value as "en" | "ne"))} />
       </SettingsCard>

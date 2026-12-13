@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Copy, Download, Link2 } from "lucide-react";
+import { CalendarCheck, CalendarDays, Check, Clock, Copy, Download, FileSignature, Link2, MapPin, Megaphone, Users, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 
 import { AudienceField } from "@/components/communication/compose/AudienceField";
@@ -11,12 +11,13 @@ import { DateInput } from "@/components/ui/DateInput";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { TimeSelect } from "@/components/ui/TimeSelect";
 import { useCreateEvent, useSendEstimate, useUpdateEvent } from "@/hooks/communication/useCommunication";
 import { downloadIcs } from "@/lib/communication/ics";
+import { formatDateRange, formatTimeRange } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { calendarService, type EventDetails } from "@/services/calendarService";
 import type { AudienceRule, EventCategory } from "@/types/communication";
 import { emailDomain, schoolSlug } from "@/services/branding";
@@ -93,69 +94,131 @@ export function EventDialog({ open, onOpenChange, date, event }: { open: boolean
     }
   };
 
+  const Icon = EVENT_CATEGORY[category].icon;
+  const minutes = toMin(endTime) - toMin(startTime);
+  const when = start
+    ? `${formatDateRange(start, end || start, { style: "weekdayDate" })}${allDay ? " · All day" : ` · ${formatTimeRange(`2000-01-01T${startTime}`, `2000-01-01T${endTime}`)}${minutes > 0 ? ` (${duration(minutes)})` : ""}`}`
+    : "Pick a date to see when it runs.";
+  const timeError = !allDay && minutes <= 0 && (!end || end === start) ? "Ends before it starts." : undefined;
+  const options = [
+    { label: "Collect RSVP", hint: "Ask people if they're coming.", icon: CalendarCheck, value: rsvp, set: setRsvp },
+    { label: "Consent slips", hint: "Parents give permission in the app.", icon: FileSignature, value: consent, set: setConsent },
+    { label: event ? "Tell everyone" : "Announce it", hint: event ? "Send the change to everyone invited." : "Post it in the app when saved.", icon: Megaphone, value: notify, set: setNotify },
+  ];
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{event ? "Edit event" : "Create event"}</DialogTitle>
-          <DialogDescription>Events show on the calendar, the dashboard and, when they change the day, in the timetable.</DialogDescription>
+      <DialogContent className="max-w-2xl gap-6">
+        <DialogHeader className="flex-row items-center gap-4">
+          <span className={cn("hidden h-12 w-12 shrink-0 place-items-center rounded-tile transition-colors duration-normal sm:grid", EVENT_CATEGORY[category].soft, EVENT_CATEGORY[category].text)}>
+            <Icon className="h-6 w-6" aria-hidden />
+          </span>
+          <div className="min-w-0 space-y-1">
+            <DialogTitle>{event ? "Edit event" : "Create event"}</DialogTitle>
+            <DialogDescription>Shows on the calendar and the dashboard{event ? "" : ", and in the timetable when it changes the day"}.</DialogDescription>
+          </div>
         </DialogHeader>
-        <div className="space-y-4">
-          <FormField label="Title" required error={tried && !title.trim() ? "Give the event a title." : undefined}>
-            <Input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Science Exhibition" />
+
+        <div className="space-y-6">
+          <FormField label="Event name" required error={tried && !title.trim() ? "Give the event a name." : undefined}>
+            <Input inputSize="lg" className="text-base font-medium" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. Science Exhibition" autoFocus />
           </FormField>
-          <FormField label="Category">
-            <SegmentedControl ariaLabel="Category" semantics="radio" variant="pills" size="sm" value={category} onChange={(v) => setCategory(v as EventCategory)} options={CATEGORIES.map((c) => ({ value: c, label: EVENT_CATEGORY[c].label, icon: EVENT_CATEGORY[c].icon }))} />
-          </FormField>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="Starts" required error={tried && !start ? "Choose a date." : undefined}>
-              <DateInput value={start} onChange={(e) => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} />
-            </FormField>
-            <FormField label="Ends">
-              <DateInput value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
-            </FormField>
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-fg">Category</p>
+            <div role="radiogroup" aria-label="Category" className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {CATEGORIES.map((c) => {
+                const on = c === category;
+                const C = EVENT_CATEGORY[c];
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => setCategory(c)}
+                    className={cn(
+                      "flex items-center gap-2 rounded-control border px-3 py-2.5 text-sm font-medium transition-[background-color,border-color,color,box-shadow] duration-fast",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60",
+                      on ? cn("border-current shadow-sm", C.soft, C.text) : "border-border bg-surface text-fg hover:border-fg-muted/40 hover:bg-surface-muted/60",
+                    )}
+                  >
+                    <C.icon className={cn("h-4 w-4 shrink-0", !on && C.text)} aria-hidden />
+                    <span className="truncate">{C.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
-          <div className="flex flex-wrap items-end gap-3">
-            <label className="flex h-10 items-center gap-2 text-sm text-fg">
-              <Switch checked={allDay} onCheckedChange={setAllDay} aria-label="All day" />
+
+          <Section icon={Clock} title="When" aside={
+            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-fg">
               All day
+              <Switch checked={allDay} onCheckedChange={setAllDay} aria-label="All day" />
             </label>
-            {!allDay && (
-              <>
-                <FormField label="From" className="w-36">
-                  <TimeSelect value={startTime} onChange={setStartTime} from="06:00" to="20:00" step={15} aria-label="Start time" />
-                </FormField>
-                <FormField label="To" className="w-36">
-                  <TimeSelect value={endTime} onChange={setEndTime} from="06:00" to="21:00" step={15} aria-label="End time" />
-                </FormField>
-              </>
-            )}
-          </div>
-          <FormField label="Location">
-            <Input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. School Ground" />
+          }>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <FormField label="Starts" required error={tried && !start ? "Choose a date." : undefined}>
+                <DateInput value={start} onChange={(e) => { setStart(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value); }} />
+              </FormField>
+              <FormField label="Ends">
+                <DateInput value={end} min={start} onChange={(e) => setEnd(e.target.value)} />
+              </FormField>
+              {!allDay && (
+                <>
+                  <FormField label="From">
+                    <TimeSelect value={startTime} onChange={setStartTime} from="06:00" to="20:00" step={15} aria-label="Start time" />
+                  </FormField>
+                  <FormField label="To" error={timeError}>
+                    <TimeSelect value={endTime} onChange={setEndTime} from="06:00" to="21:00" step={15} aria-label="End time" />
+                  </FormField>
+                </>
+              )}
+            </div>
+            <p className="mt-4 flex items-center gap-2 rounded-control bg-surface px-3 py-2 text-sm text-fg-muted" aria-live="polite">
+              <CalendarDays className="h-4 w-4 shrink-0 text-primary" aria-hidden />
+              <span className={cn(start && "font-medium text-fg")}>{when}</span>
+            </p>
+          </Section>
+
+          <Section icon={Users} title="Where and who">
+            <div className="space-y-4">
+              <FormField label="Location">
+                <div className="relative">
+                  <MapPin className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-muted" aria-hidden />
+                  <Input className="pl-9" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="e.g. School Ground" />
+                </div>
+              </FormField>
+              <FormField label="Who it's for" required error={tried && !rules.length ? "Choose who the event is for." : undefined}>
+                <AudienceField rules={rules} onChange={setRules} reaching={estimate.recipients} />
+              </FormField>
+            </div>
+          </Section>
+
+          <FormField label="Details" hint="Optional — what to bring, dress code, schedule.">
+            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} placeholder="Add anything people should know…" />
           </FormField>
-          <FormField label="Who it's for" required error={tried && !rules.length ? "Choose who the event is for." : undefined}>
-            <AudienceField rules={rules} onChange={setRules} reaching={estimate.recipients} />
-          </FormField>
-          <FormField label="Details">
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
-          </FormField>
-          <div className="flex flex-wrap gap-x-6 gap-y-3">
-            {(
-              [
-                ["Collect RSVP", rsvp, setRsvp],
-                ["Consent slips", consent, setConsent],
-                [event ? "Tell everyone about the change" : "Announce in the app", notify, setNotify],
-              ] as const
-            ).map(([label, value, set]) => (
-              <label key={label} className="flex items-center gap-2 text-sm text-fg">
-                <Switch checked={value} onCheckedChange={set} aria-label={label} />
-                {label}
+
+          <div className="divide-y divide-border/60 overflow-hidden rounded-tile border border-border/60">
+            {options.map((o) => (
+              <label key={o.label} className={cn("flex cursor-pointer items-center gap-3 px-4 py-3 transition-colors duration-fast", o.value ? "bg-primary-soft/40" : "hover:bg-surface-muted/50")}>
+                <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-control transition-colors duration-fast", o.value ? "bg-primary-soft text-primary" : "bg-surface-muted text-fg-muted")}>
+                  <o.icon className="h-4 w-4" aria-hidden />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-fg">{o.label}</span>
+                  <span className="block text-xs text-fg-muted">{o.hint}</span>
+                </span>
+                <Switch checked={o.value} onCheckedChange={o.set} aria-label={o.label} />
               </label>
             ))}
           </div>
         </div>
+
         <DialogFooter>
+          <span className="mr-auto hidden text-xs text-fg-muted sm:block">
+            {estimate.recipients ? `Reaches about ${estimate.recipients.toLocaleString()} people` : ""}
+          </span>
           <Button variant="outline" shape="pill" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
@@ -167,6 +230,23 @@ export function EventDialog({ open, onOpenChange, date, event }: { open: boolean
     </Dialog>
   );
 }
+
+/** A soft, titled group inside the dialog. */
+function Section({ icon: Icon, title, aside, children }: { icon: LucideIcon; title: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <section className="rounded-tile border border-border/60 bg-surface-muted/40 p-4 sm:p-5">
+      <div className="mb-4 flex items-center gap-2">
+        <Icon className="h-4 w-4 text-primary" aria-hidden />
+        <h3 className="flex-1 text-sm font-semibold text-fg">{title}</h3>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const toMin = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+const duration = (m: number) => (m < 60 ? `${m} min` : m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m / 60} h`);
 
 /** iCal feed for Google Calendar / phones: a subscribe link and a one-off download. */
 export function SyncDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {

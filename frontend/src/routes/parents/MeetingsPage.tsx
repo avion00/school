@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useFeature } from "@/hooks/useFeature";
 import { Plus, Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -29,6 +30,7 @@ const errorText = (e: unknown, fallback: string) => (e instanceof Error && e.mes
 /** Parents › Meetings: parent-teacher meetings, appointments and online calls in one place. */
 export function MeetingsPage() {
   const format = useFormat();
+  const parentApp = useFeature("parent-app-meetings");
   const navigate = useNavigate();
   const [state, update] = useUrlState({ range: "day", date: ACCESS_TODAY, m: "", settings: "" });
   const range = state.range === "week" ? "week" : "day";
@@ -67,7 +69,7 @@ export function MeetingsPage() {
       <PageHeader
         size="display"
         title="Meetings"
-        description="Parent-teacher meetings, appointments and online calls in one place."
+        description={parentApp ? "Parent-teacher meetings, appointments and online calls in one place. Parents can also book from their app (early access)." : "Parent-teacher meetings, appointments and online calls in one place."}
         breadcrumbs={[{ label: "Parents", to: "/parents" }, { label: "Meetings" }]}
         actions={
           <>

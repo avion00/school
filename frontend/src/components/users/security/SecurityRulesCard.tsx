@@ -21,6 +21,8 @@ import { useUnsavedChangesGuard } from "@/hooks/useUnsavedChangesGuard";
 import { passwordRuleText } from "@/lib/access/security";
 import { formatTime } from "@/lib/attendance";
 import { accessService, rulesProblem } from "@/services/accessService";
+import { EnforcedBadge } from "@/components/settings/module/SourceBadge";
+import type { RuleLock } from "@/lib/settings/platform/enforce";
 import type { SecurityRules } from "@/types/access";
 import { useDraftSnapshot } from "@/hooks/useDraftSnapshot";
 
@@ -33,14 +35,25 @@ const SECTIONS: SettingsSection<RulesSectionId>[] = [
   { id: "accounts", label: "Accounts", icon: UserCog },
 ];
 
-function Value({ label, children }: { label: string; children: React.ReactNode }) {
+function Value({ label, lock, children }: { label: string; lock?: RuleLock; children: React.ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-b-0">
-      <span className="min-w-[8rem] flex-1 text-sm font-medium text-fg">{label}</span>
+      <span className="flex min-w-[8rem] flex-1 flex-wrap items-center gap-2 text-sm font-medium text-fg">
+        {label}
+        {lock && <EnforcedBadge note={lock.note} />}
+      </span>
       {children}
     </div>
   );
 }
+
+/** A switch title with the platform's lock beside it. */
+const titled = (title: string, lock?: RuleLock) => (
+  <span className="flex flex-wrap items-center gap-2">
+    {title}
+    {lock && <EnforcedBadge note={lock.note} />}
+  </span>
+);
 
 /** What changed, in words, for the confirm dialog. */
 function summarise(before: SecurityRules, after: SecurityRules): string[] {
@@ -65,11 +78,17 @@ function summarise(before: SecurityRules, after: SecurityRules): string[] {
 export function SecurityRulesCard({ section, onSection, highlight }: { section: RulesSectionId; onSection: (s: RulesSectionId) => void; highlight?: boolean }) {
   const query = useSecurityRules();
   const canEdit = useCan("users.edit");
-  const roles = useSession().roles;
+  const session = useSession();
+  const roles = session.roles;
+  // Rules the platform holds (Platform Settings → Security Rules): a school can be stricter, not weaker.
+  const locks = session.ruleLocks ?? {};
+  const held = (path: string) => locks[path];
+  const heldOn = (path: string) => held(path)?.kind === "on";
   const save = useAccessWrite(accessService.saveRules);
   const [draft, setDraft] = useState<SecurityRules | null>(null);
   const [confirm, setConfirm] = useState(false);
-  const saved = query.data;
+  // The session follows platform changes at once; the query only on refetch.
+  const saved = query.data ? session.rules : undefined;
   const savedKey = JSON.stringify(saved ?? null);
   useEffect(() => setDraft(null), [savedKey]);
   const form = draft ?? saved;
@@ -85,15 +104,20 @@ export function SecurityRulesCard({ section, onSection, highlight }: { section: 
     else setConfirm(true);
   };
 
-  const stepper = (label: string, key: "lockoutAttempts" | "lockoutMinutes" | "sessionTimeoutMinutes" | "inactiveDays" | "activationReminderDays" | "expiryReminderDays" | "parentReadOnlyDays", min: number, max: number, step: number, suffix: string) => (
-    <Value label={label}>
+  const stepper = (label: string, key: "lockoutAttempts" | "lockoutMinutes" | "sessionTimeoutMinutes" | "inactiveDays" | "activationReminderDays" | "expiryReminderDays" | "parentReadOnlyDays", min: number, max: number, step: number, suffix: string) => {
+    const lock = held(key);
+    const lo = lock?.kind === "min" ? Math.max(min, lock.value as number) : min;
+    const hi = lock?.kind === "max" ? Math.min(max, lock.value as number) : max;
+    return (
+    <Value label={label} lock={lock}>
       {canEdit ? (
-        <NumberStepper label={label} value={form![key]} onChange={(v) => set({ [key]: v })} min={min} max={max} step={step} suffix={suffix} />
+        <NumberStepper label={label} value={form![key]} onChange={(v) => set({ [key]: v })} min={lo} max={hi} step={step} suffix={suffix} />
       ) : (
         <span className="text-sm tabular text-fg">{form![key]} {suffix}</span>
       )}
     </Value>
-  );
+    );
+  };
 
   return (
     <Card title="Security Rules" icon={SlidersHorizontal} subtitle="Apply to everyone from their next sign-in." className={highlight ? "h-full ring-2 ring-primary/40" : "h-full"}>
@@ -111,10 +135,12 @@ export function SecurityRulesCard({ section, onSection, highlight }: { section: 
                         {["school-admin", "principal", "accountant", "exam-coordinator", "teacher", "cashier"].map((id) => {
                           const role = roles.find((r) => r.id === id);
                           if (!role) return null;
+                          const required = heldOn(`twoStepRoles:${id}`);
                           return (
-                            <label key={id} className="flex items-center gap-2 text-sm text-fg">
-                              <Checkbox disabled={!canEdit} checked={form.twoStepRoles.includes(id)} onCheckedChange={(v) => set({ twoStepRoles: v === true ? [...form.twoStepRoles, id] : form.twoStepRoles.filter((x) => x !== id) })} />
+                            <label key={id} className="flex items-center gap-2 text-sm text-fg" title={required ? "Required by the platform" : undefined}>
+                              <Checkbox disabled={!canEdit || required} checked={form.twoStepRoles.includes(id)} onCheckedChange={(v) => set({ twoStepRoles: v === true ? [...form.twoStepRoles, id] : form.twoStepRoles.filter((x) => x !== id) })} />
                               {role.plural}
+                              {required && <Lock aria-label="Required by the platform" className="h-3 w-3 text-warning" />}
                             </label>
                           );
                         })}
@@ -126,9 +152,9 @@ export function SecurityRulesCard({ section, onSection, highlight }: { section: 
                 )}
                 {section === "passwords" && (
                   <div>
-                    <Value label="Shortest password">
+                    <Value label="Shortest password" lock={held("password.minLength")}>
                       {canEdit ? (
-                        <NumberStepper label="Shortest password" value={form.password.minLength} min={6} max={32} suffix="characters" onChange={(minLength) => set({ password: { ...form.password, minLength } })} />
+                        <NumberStepper label="Shortest password" value={form.password.minLength} min={Math.max(6, (held("password.minLength")?.value as number | undefined) ?? 6)} max={32} suffix="characters" onChange={(minLength) => set({ password: { ...form.password, minLength } })} />
                       ) : (
                         <span className="text-sm text-fg">{form.password.minLength} characters</span>
                       )}
@@ -140,7 +166,7 @@ export function SecurityRulesCard({ section, onSection, highlight }: { section: 
                         ["requireSymbol", "Needs a symbol"],
                       ] as const
                     ).map(([key, label]) => (
-                      <RuleToggleRow key={key} title={label} checked={form.password[key]} disabled={!canEdit} onCheckedChange={(v) => set({ password: { ...form.password, [key]: v } })} />
+                      <RuleToggleRow key={key} title={titled(label, heldOn(`password.${key}`) ? held(`password.${key}`) : undefined)} checked={form.password[key]} disabled={!canEdit || heldOn(`password.${key}`)} onCheckedChange={(v) => set({ password: { ...form.password, [key]: v } })} />
                     ))}
                     <p className="pt-2 text-xs text-fg-muted" aria-live="polite">Rule: {passwordRuleText(form.password)}.</p>
                   </div>
@@ -171,7 +197,7 @@ export function SecurityRulesCard({ section, onSection, highlight }: { section: 
                     {stepper("Temporary role reminder", "expiryReminderDays", 1, 30, 1, "days before")}
                     {stepper("Parent read-only access", "parentReadOnlyDays", 0, 365, 5, "days")}
                     <RuleToggleRow title="Send login details by SMS" description="Username and sign-in link, when an account is created or reset. Never the password." checked={form.sendLoginBySms} disabled={!canEdit} onCheckedChange={(sendLoginBySms) => set({ sendLoginBySms })} />
-                    <RuleToggleRow title="Ask to change password on first login" description="Temporary passwords are replaced by the person's own." checked={form.requirePasswordChange} disabled={!canEdit} onCheckedChange={(requirePasswordChange) => set({ requirePasswordChange })} />
+                    <RuleToggleRow title={titled("Ask to change password on first login", heldOn("requirePasswordChange") ? held("requirePasswordChange") : undefined)} description="Temporary passwords are replaced by the person's own." checked={form.requirePasswordChange} disabled={!canEdit || heldOn("requirePasswordChange")} onCheckedChange={(requirePasswordChange) => set({ requirePasswordChange })} />
                     <Value label="Student username style">
                       {canEdit ? (
                         <PremiumSelect

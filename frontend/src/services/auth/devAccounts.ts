@@ -13,6 +13,7 @@ import { platformAccounts } from "@/services/auth/directory";
 import { platformState } from "@/services/platform/platformStore";
 import { platformRoleName } from "@/lib/access/platform";
 import { DEMO_PASSWORD } from "@/services/secretVault";
+import { DEMO_STUDENT_LABEL, demoStudentIds, type DemoStudentCase } from "@/services/student/demoStudents";
 import type { User } from "@/types/access";
 import type { SchoolId } from "@/types/tenancy";
 
@@ -41,6 +42,16 @@ const passwordOf = (id: string) => (accountRecord(id).passwordHash ? null : DEMO
 const entry = (key: string, label: string, user: User | undefined, extra: Partial<DevAccount> = {}): DevAccount[] =>
   user ? [{ key, label, identifier: user.username, username: user.username, name: user.name, password: passwordOf(user.id), ...extra }] : [];
 
+/** One student per case of the student app (full, junior, too young, senior), else any student. */
+function studentEntries(active: User[]): DevAccount[] {
+  const ids = demoStudentIds((id) => active.some((u) => u.type === "student" && u.linkedRecord.id === id));
+  const out = (Object.keys(DEMO_STUDENT_LABEL) as DemoStudentCase[]).flatMap((key) => {
+    const id = ids[key];
+    return id ? entry(`student-${key}`, DEMO_STUDENT_LABEL[key], active.find((u) => u.type === "student" && u.linkedRecord.id === id)) : [];
+  });
+  return out.length ? out : entry("student", "Student", active.find((u) => u.type === "student"));
+}
+
 function schoolAccounts(schoolId: SchoolId): DevAccount[] {
   return withTenant(schoolId, () => {
     const users = accessDb().users;
@@ -59,7 +70,7 @@ function schoolAccounts(schoolId: SchoolId): DevAccount[] {
       ...entry("accountant", "Accountant", holding("accountant")),
       ...entry("class-teacher", "Class Teacher", classTeacher),
       ...entry("teacher", "Teacher", teacher),
-      ...entry("student", "Student", active.find((u) => u.type === "student")),
+      ...studentEntries(active),
       ...entry("parent", "Parent", parent),
     ];
   });

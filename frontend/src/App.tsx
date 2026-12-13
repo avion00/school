@@ -9,6 +9,7 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import { RequireClass } from "@/components/access/RequirePermission";
 import { AppLayout } from "@/components/AppLayout";
 import { HomeRedirect } from "@/components/HomeRedirect";
+import { LegacyStudentRedirect } from "@/components/student/LegacyStudentRedirect";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { StudentLayout } from "@/components/StudentLayout";
 import { TeacherLayout } from "@/components/TeacherLayout";
@@ -30,6 +31,7 @@ import { SessionExpiredPage } from "@/routes/system/SessionExpiredPage";
 // Every page is its own chunk, fetched on first visit (see lib/lazyRoute).
 const PlatformLayout = lazyNamed(() => import("@/components/platform/PlatformLayout"), "PlatformLayout");
 const ForgotPasswordPage = lazyNamed(() => import("@/routes/auth/ForgotPasswordPage"), "ForgotPasswordPage");
+const LegalPage = lazyNamed(() => import("@/routes/legal/LegalPage"), "LegalPage");
 const PlatformDashboardPage = lazyNamed(() => import("@/routes/platform/PlatformPages"), "PlatformDashboardPage");
 const PlatformSchoolsPage = lazyNamed(() => import("@/routes/platform/PlatformPages"), "PlatformSchoolsPage");
 const PlatformSchoolPage = lazyNamed(() => import("@/routes/platform/PlatformPages"), "PlatformSchoolPage");
@@ -42,7 +44,37 @@ const PlatformParentsPage = lazyNamed(() => import("@/routes/platform/PlatformPe
 const PlatformUsersPage = lazyNamed(() => import("@/routes/platform/PlatformPeoplePages"), "PlatformUsersPage");
 const PlatformSupportPage = lazyNamed(() => import("@/routes/platform/PlatformSupportPages"), "PlatformSupportPage");
 const PlatformSupportTicketPage = lazyNamed(() => import("@/routes/platform/PlatformSupportPages"), "PlatformSupportTicketPage");
+const BillingOverviewPage = lazyNamed(() => import("@/routes/platform/billing/BillingOverviewPage"), "BillingOverviewPage");
+const PlansPage = lazyNamed(() => import("@/routes/platform/billing/PlansPage"), "PlansPage");
+const PlanEditorPage = lazyNamed(() => import("@/routes/platform/billing/PlanEditorPage"), "PlanEditorPage");
+const SubscriptionsPage = lazyNamed(() => import("@/routes/platform/billing/SubscriptionsPage"), "SubscriptionsPage");
+const SubscriptionDetailPage = lazyNamed(() => import("@/routes/platform/billing/SubscriptionDetailPage"), "SubscriptionDetailPage");
+const InvoicesPage = lazyNamed(() => import("@/routes/platform/billing/InvoicesPage"), "InvoicesPage");
+const InvoiceDetailPage = lazyNamed(() => import("@/routes/platform/billing/InvoiceDetailPage"), "InvoiceDetailPage");
+const PlatformPaymentsPage = lazyNamed(() => import("@/routes/platform/billing/PaymentsPage"), "PaymentsPage");
+const BillingSoonPage = lazyNamed(() => import("@/routes/platform/billing/BillingSoonPage"), "BillingSoonPage");
+const PlatformSettingsHomePage = lazyNamed(() => import("@/routes/platform/settings/PlatformSettingsHomePage"), "PlatformSettingsHomePage");
+const PlatformSettingsSectionPage = lazyNamed(() => import("@/routes/platform/settings/PlatformSettingsSectionPage"), "PlatformSettingsSectionPage");
 const SP = lazyModule(() => import("@/portals/StudentPortal"));
+// The student app (/s/*) on demo data.
+const StudentHomePage = lazyNamed(() => import("@/routes/student-app/StudentHomePage"), "StudentHomePage");
+const StudentTimetableApp = lazyNamed(() => import("@/routes/student-app/StudentTimetablePage"), "StudentTimetablePage");
+const StudentIdPage = lazyNamed(() => import("@/routes/student-app/StudentProfilePage"), "StudentProfilePage");
+const StudentMorePage = lazyNamed(() => import("@/routes/student-app/StudentMorePages"), "StudentMorePage");
+const StudentNotificationsPage = lazyNamed(() => import("@/routes/student-app/StudentMorePages"), "StudentNotificationsPage");
+const StudentSettingsPage = lazyNamed(() => import("@/routes/student-app/StudentMorePages"), "StudentSettingsPage");
+const StudentFallbackPage = lazyNamed(() => import("@/routes/student-app/StudentMorePages"), "StudentFallbackPage");
+const StudentHomeworkPage = lazyNamed(() => import("@/routes/student-app/StudentHomeworkPage"), "StudentHomeworkPage");
+const StudentHomeworkDetailPage = lazyNamed(() => import("@/routes/student-app/StudentHomeworkDetailPage"), "StudentHomeworkDetailPage");
+const StudentHomeworkSubmitPage = lazyNamed(() => import("@/routes/student-app/StudentHomeworkSubmitPage"), "StudentHomeworkSubmitPage");
+const StudentResultsPage = lazyNamed(() => import("@/routes/student-app/StudentResultsPage"), "StudentResultsPage");
+const StudentResultDetailPage = lazyNamed(() => import("@/routes/student-app/StudentResultDetailPage"), "StudentResultDetailPage");
+const StudentSubjectResultPage = lazyNamed(() => import("@/routes/student-app/StudentSubjectResultPage"), "StudentSubjectResultPage");
+const StudentReportCardPage = lazyNamed(() => import("@/routes/student-app/StudentReportCardPage"), "StudentReportCardPage");
+const StudentExamsPage = lazyNamed(() => import("@/routes/student-app/StudentExamsPage"), "StudentExamsPage");
+const StudentAttendanceApp = lazyNamed(() => import("@/routes/student-app/StudentAttendancePage"), "StudentAttendancePage");
+const StudentNoticesApp = lazyNamed(() => import("@/routes/student-app/StudentNoticesPage"), "StudentNoticesPage");
+const StudentSearchPage = lazyNamed(() => import("@/routes/student-app/StudentSearchPage"), "StudentSearchPage");
 const TP = lazyModule(() => import("@/portals/TeacherPortal"));
 const PP = lazyModule(() => import("@/portals/ParentPortal"));
 const PortalMessages = lazyNamed(() => import("@/portals/PortalMessages"), "PortalMessages");
@@ -178,6 +210,8 @@ const ReportsOverviewPage = lazyNamed(() => import("@/routes/reports/ReportsOver
 const ReportsLibraryPage = lazyNamed(() => import("@/routes/reports/ReportsLibraryPage"), "ReportsLibraryPage");
 const RunReportPage = lazyNamed(() => import("@/routes/reports/RunReportPage"), "RunReportPage");
 const ReportBuilderPage = lazyNamed(() => import("@/routes/reports/ReportBuilderPage"), "ReportBuilderPage");
+const LetterTemplatesPage = lazyNamed(() => import("@/routes/reports/LetterTemplatesPage"), "LetterTemplatesPage");
+const LetterTemplateEditorPage = lazyNamed(() => import("@/routes/reports/LetterTemplateEditorPage"), "LetterTemplateEditorPage");
 const CertificatesPage = lazyNamed(() => import("@/routes/reports/CertificatesPage"), "CertificatesPage");
 const MyReportsPage = lazyNamed(() => import("@/routes/reports/MyReportsPage"), "MyReportsPage");
 const UsersListPage = lazyNamed(() => import("@/routes/users/UsersListPage"), "UsersListPage");
@@ -229,6 +263,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/login" element={<SignIn />} />
+        <Route path="/legal/:doc" element={<LegalPage />} />
         <Route
           path="*"
           element={
@@ -249,6 +284,7 @@ export default function App() {
     <>
       <Route path="/login" element={<SignIn />} />
       {MOCK_AUTH && <Route path="/forgot-password" element={<ForgotPasswordPage />} />}
+      <Route path="/legal/:doc" element={<LegalPage />} />
       <Route path="/session-expired" element={<SessionExpiredPage />} />
       <Route path="/link-expired" element={<LinkExpiredPage />} />
       <Route path="/link/:token" element={<LinkExpiredPage />} />
@@ -268,6 +304,19 @@ export default function App() {
             <Route path="/platform/account" element={<PlatformAccountPage />} />
             <Route path="/platform/support" element={<PlatformSupportPage />} />
             <Route path="/platform/support/:schoolId/:id" element={<PlatformSupportTicketPage />} />
+            <Route path="/platform/billing" element={<BillingOverviewPage />} />
+            <Route path="/platform/billing/plans" element={<PlansPage />} />
+            <Route path="/platform/billing/plans/:id" element={<PlanEditorPage />} />
+            <Route path="/platform/billing/subscriptions" element={<SubscriptionsPage />} />
+            <Route path="/platform/billing/subscriptions/:id" element={<SubscriptionDetailPage />} />
+            <Route path="/platform/billing/invoices" element={<InvoicesPage />} />
+            <Route path="/platform/billing/invoices/:id" element={<InvoiceDetailPage />} />
+            <Route path="/platform/billing/payments" element={<PlatformPaymentsPage />} />
+            <Route path="/platform/billing/dunning" element={<BillingSoonPage />} />
+            <Route path="/platform/billing/coupons" element={<BillingSoonPage />} />
+            <Route path="/platform/billing/settings" element={<BillingSoonPage />} />
+            <Route path="/platform/settings" element={<PlatformSettingsHomePage />} />
+            <Route path="/platform/settings/:section" element={<PlatformSettingsSectionPage />} />
             <Route path="/platform/:page" element={<PlatformSoonPage />} />
           </Route>
         </Route>
@@ -276,19 +325,42 @@ export default function App() {
        <Route element={<SchoolGate />}>
         {user?.is_student ? (
           <Route element={<StudentLayout />}>
-            <Route path="/student/dashboard"   element={<SP.StudentDashboardPage />} />
-            <Route path="/student/today"       element={<SP.StudentTodayPage />} />
-            <Route path="/student/profile"     element={<SP.StudentProfilePage />} />
-            <Route path="/student/attendance"  element={<SP.StudentAttendancePage />} />
-            <Route path="/student/timetable"   element={<SP.StudentTimetablePage />} />
-            <Route path="/student/assignments" element={<SP.StudentAssignmentsPage />} />
-            <Route path="/student/materials"   element={<SP.StudentMaterialsPage />} />
-            <Route path="/student/results"     element={<SP.StudentResultsPage />} />
-            <Route path="/student/fees"        element={<SP.StudentFeesPage />} />
-            <Route path="/student/notices"     element={<SP.StudentNoticesPage />} />
-            <Route path="/student/messages/:conversationId?" element={<PortalMessages base="/student/messages" tabs={["All", "Unread", "Teachers", "Groups"]} />} />
-            <Route path="/student/help"        element={<SP.StudentHelpPage />} />
-            <Route path="/student/account"     element={<SP.StudentAccountPage />} />
+            {USE_MOCKS && <Route path="/student"               element={<StudentHomePage />} />}
+            {USE_MOCKS && <Route path="/student/timetable"     element={<FeatureGate flag="student.timetable"><StudentTimetableApp /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/homework"      element={<FeatureGate flag="student.homework"><StudentHomeworkPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/homework/:id"  element={<FeatureGate flag="student.homework"><StudentHomeworkDetailPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/homework/:id/submit" element={<FeatureGate flag="student.homework"><StudentHomeworkSubmitPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/results"       element={<FeatureGate flag="student.results"><StudentResultsPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/results/:examId" element={<FeatureGate flag="student.results"><StudentResultDetailPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/results/:examId/report-card" element={<FeatureGate flag="student.results"><StudentReportCardPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/results/:examId/:subjectId" element={<FeatureGate flag="student.results"><StudentSubjectResultPage /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/exams"         element={<StudentExamsPage />} />}
+            {USE_MOCKS && <Route path="/student/attendance"    element={<FeatureGate flag="student.attendance"><StudentAttendanceApp /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/notices"       element={<FeatureGate flag="student.notices"><StudentNoticesApp /></FeatureGate>} />}
+            {USE_MOCKS && <Route path="/student/search"        element={<StudentSearchPage />} />}
+            {USE_MOCKS && <Route path="/student/more"          element={<StudentMorePage />} />}
+            {USE_MOCKS && <Route path="/student/profile"       element={<StudentIdPage />} />}
+            {USE_MOCKS && <Route path="/student/notifications" element={<StudentNotificationsPage />} />}
+            {USE_MOCKS && <Route path="/student/settings"      element={<StudentSettingsPage />} />}
+            {!USE_MOCKS && <Route path="/student/dashboard"   element={<SP.StudentDashboardPage />} />}
+            {!USE_MOCKS && <Route path="/student/today"       element={<SP.StudentTodayPage />} />}
+            {!USE_MOCKS && <Route path="/student/profile"     element={<SP.StudentProfilePage />} />}
+            {!USE_MOCKS && <Route path="/student/attendance"  element={<SP.StudentAttendancePage />} />}
+            {!USE_MOCKS && <Route path="/student/timetable"   element={<SP.StudentTimetablePage />} />}
+            {!USE_MOCKS && <Route path="/student/assignments" element={<SP.StudentAssignmentsPage />} />}
+            {!USE_MOCKS && <Route path="/student/materials"   element={<SP.StudentMaterialsPage />} />}
+            {!USE_MOCKS && <Route path="/student/results"     element={<SP.StudentResultsPage />} />}
+            {!USE_MOCKS && <Route path="/student/fees"        element={<SP.StudentFeesPage />} />}
+            {!USE_MOCKS && <Route path="/student/notices"     element={<SP.StudentNoticesPage />} />}
+            {!USE_MOCKS && <Route path="/student/messages/:conversationId?" element={<PortalMessages base="/student/messages" tabs={["All", "Unread", "Teachers", "Groups"]} />} />}
+            {!USE_MOCKS && <Route path="/student/help"        element={<SP.StudentHelpPage />} />}
+            {!USE_MOCKS && <Route path="/student/account"     element={<SP.StudentAccountPage />} />}
+            <Route path="/s/*"                 element={<LegacyStudentRedirect />} />
+            {USE_MOCKS && <Route path="/student/dashboard"   element={<Navigate to="/student" replace />} />}
+            {USE_MOCKS && <Route path="/student/today"       element={<Navigate to="/student" replace />} />}
+            {USE_MOCKS && <Route path="/student/assignments" element={<Navigate to="/student/homework" replace />} />}
+            {USE_MOCKS && <Route path="/student/account"     element={<Navigate to="/student/settings" replace />} />}
+            {!USE_MOCKS && <Route path="/student"            element={<Navigate to="/student/dashboard" replace />} />}
             {USE_MOCKS && settingsRoutes(false)}
             <Route path="/notifications"       element={<NotificationsPage />} />
             {USE_MOCKS && <Route path="/activity" element={<ActivityPage />} />}
@@ -299,7 +371,7 @@ export default function App() {
             <Route path="/offline" element={<OfflinePage />} />
             <Route path="/feature-disabled" element={<FeatureDisabledPage />} />
             <Route path="/" element={<HomeRedirect />} />
-            <Route path="*" element={<NotFoundPage />} />
+            <Route path="*" element={USE_MOCKS ? <StudentFallbackPage /> : <NotFoundPage />} />
           </Route>
         ) : user?.is_guardian && !isStaff ? (
           <Route element={<ParentLayout />}>
@@ -591,6 +663,8 @@ export default function App() {
             <Route path="/reports/run/:reportId"      element={<RunReportPage />} />
             <Route path="/reports/builder/:savedId?"  element={<ReportBuilderPage />} />
             <Route path="/reports/certificates"       element={<CertificatesPage />} />
+            <Route path="/reports/templates"          element={<LetterTemplatesPage />} />
+            <Route path="/reports/templates/:id"      element={<LetterTemplateEditorPage />} />
             <Route path="/reports/mine"               element={<MyReportsPage />} />
             {/* Communication */}
             <Route path="/communication" element={<CommunicationHubPage />} />
